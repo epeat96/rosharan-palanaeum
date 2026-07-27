@@ -7,7 +7,7 @@ services:
     restart: unless-stopped
     # Replace 'traefik-public' with the actual network Traefik uses in your infra
     networks:
-      - traefik-public
+      - proxy
     labels:
       - "traefik.enable=true"
       # Route for projects.epeat.com.py/rosharan-palanaeum
@@ -23,5 +23,5 @@ services:
 
 networks:
   # This network must match the one Traefik is attached to
-  traefik-public:
+  proxy:
     external: true
