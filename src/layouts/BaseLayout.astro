@@ -1,0 +1,132 @@
+---
+// BaseLayout.astro — foundational layout for all pages
+import '../styles/global.css';
+import AuthGate from '../components/AuthGate';
+
+interface Props {
+  title: string;
+  description?: string;
+  activeNav?: string;
+}
+
+const {
+  title,
+  description = 'The Rosharan Palanaeum — Knowledge base and utility dashboard for the Rosharan Alliance faction.',
+  activeNav = '',
+} = Astro.props;
+
+const navLinks = [
+  { href: '/', label: 'Home' },
+  { href: '/wiki', label: 'Wiki' },
+  { href: '/guides', label: 'Guides' },
+  { href: '/tools/dashboard', label: 'Dashboard' },
+  { href: '/roster', label: 'Roster' },
+  { href: '/history', label: 'History' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <title>{title} | Rosharan Palanaeum</title>
+
+    <!-- Google Fonts: Cinzel (headings) + EB Garamond (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+
+  <body class="bg-stone-texture min-h-screen flex flex-col">
+
+    <!-- ═══════════════════════════════════════
+         AUTH GATE — guards every page client-side
+    ═══════════════════════════════════════ -->
+    <AuthGate client:only="react" />
+
+    <!-- ═══════════════════════════════════════
+         HEADER / ARCH
+    ═══════════════════════════════════════ -->
+    <header class="arch-frame">
+      <!-- Gem bar at very top -->
+      <div class="flex items-center justify-center gap-3 py-1 border-b border-stone-700/50">
+        <span class="gem-diamond animate-gem-pulse"></span>
+        <span style="width:60px; height:1px; background: linear-gradient(90deg, transparent, var(--gold-mid), transparent);"></span>
+        <span class="gem-diamond" style="background: var(--gold-bright); box-shadow: 0 0 8px var(--gold-shine);"></span>
+        <span style="width:60px; height:1px; background: linear-gradient(90deg, var(--gold-mid), transparent);"></span>
+        <span class="gem-diamond animate-gem-pulse"></span>
+      </div>
+
+      <!-- Title -->
+      <div class="text-center py-6 px-4 relative">
+        <!-- Flanking ornament lines -->
+        <div class="absolute left-8 top-1/2 -translate-y-1/2 hidden md:flex items-center gap-2 opacity-60">
+          <div style="width:80px; height:1px; background:linear-gradient(90deg, transparent, var(--gold-mid));"></div>
+          <div class="gem-diamond" style="background: var(--gem-bright);"></div>
+        </div>
+        <div class="absolute right-8 top-1/2 -translate-y-1/2 hidden md:flex items-center gap-2 opacity-60">
+          <div class="gem-diamond" style="background: var(--gem-bright);"></div>
+          <div style="width:80px; height:1px; background:linear-gradient(90deg, var(--gold-mid), transparent);"></div>
+        </div>
+
+        <h1 class="header-title text-4xl md:text-5xl font-black tracking-widest uppercase leading-tight">
+          Rosharan<br class="md:hidden" /> Palanaeum
+        </h1>
+        <p class="text-parchment-mid text-xs tracking-[0.3em] uppercase mt-1 font-light opacity-70">
+          Alliance Knowledge Archive &amp; Utilities
+        </p>
+      </div>
+
+      <!-- Gem divider -->
+      <div class="gem-divider px-8 pb-3 opacity-50">
+        <span class="gem-diamond" style="background: var(--gold-bright); width:6px; height:6px;"></span>
+      </div>
+
+      <!-- Navigation -->
+      <nav aria-label="Main navigation" class="flex items-center justify-center gap-6 md:gap-10 py-3 px-4">
+        {navLinks.map(({ href, label }) => (
+          <a
+            href={href}
+            class={`nav-link ${activeNav === href ? 'active' : ''}`}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+    </header>
+
+    <!-- ═══════════════════════════════════════
+         MAIN CONTENT
+    ═══════════════════════════════════════ -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-8">
+      <slot />
+    </main>
+
+    <!-- ═══════════════════════════════════════
+         FOOTER
+    ═══════════════════════════════════════ -->
+    <footer class="arch-frame mt-auto">
+      <div class="gem-divider px-8 pt-3 opacity-40">
+        <span class="gem-diamond" style="background: var(--gold-bright); width:5px; height:5px;"></span>
+      </div>
+      <div class="flex items-center justify-between px-8 py-4 text-xs text-parchment-mid/60">
+        <p style="font-family: 'Cinzel', serif; letter-spacing: 0.15em; font-size: 0.65rem;">
+          © Rosharan Alliance Archivists
+        </p>
+        <div class="flex gap-6">
+          {navLinks.map(({ href, label }) => (
+            <a href={href} class="nav-link opacity-60 hover:opacity-100">{label}</a>
+          ))}
+        </div>
+      </div>
+    </footer>
+
+  </body>
+</html>

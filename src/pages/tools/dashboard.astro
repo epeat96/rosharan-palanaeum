@@ -1,0 +1,194 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ApiKeyManager from '../../components/ApiKeyManager';
+---
+
+<BaseLayout title="Dashboard" description="Rosharan Palanaeum — Torn.com utility dashboard" activeNav="/tools/dashboard">
+
+  <!-- Page header -->
+  <div class="mb-8 animate-fade-in-up">
+    <div class="gem-divider mb-4">
+      <span class="text-xs tracking-widest uppercase px-4" style="color: var(--gold-bright); font-family: 'Cinzel', serif;">
+        Tools &amp; Utilities
+      </span>
+    </div>
+    <h2 class="header-title text-3xl md:text-4xl font-black text-center mb-2">
+      Dashboard
+    </h2>
+    <p class="text-center text-sm" style="color: var(--parchment-mid); font-style: italic;">
+      Connect your Torn API key to unlock live faction data
+    </p>
+  </div>
+
+  <!-- Two-column layout: sidebar + main -->
+  <div class="flex flex-col md:flex-row gap-6">
+
+    <!-- ══════════ LEFT: Catalogue Sidebar ══════════ -->
+    <aside class="md:w-64 shrink-0">
+      <div class="parchment-panel rounded-lg p-5 animate-fade-in-up delay-100">
+        <h3 class="section-heading text-sm font-semibold mb-4">Catalogue</h3>
+
+        <nav aria-label="Tool catalogue" class="space-y-5">
+          <!-- General Lore -->
+          <div class="catalogue-item">
+            <a href="/" class="flex items-center gap-3 py-2 group">
+              <span class="text-xl">📖</span>
+              <div>
+                <p class="font-semibold text-sm" style="font-family: 'Cinzel', serif; color: var(--ink-mid);">General Lore</p>
+                <p class="text-xs" style="color: var(--ink-light); opacity: 0.8;">Alliance rules &amp; info</p>
+              </div>
+            </a>
+          </div>
+
+          <!-- Combat Guides -->
+          <div class="catalogue-item">
+            <a href="/guides" class="flex items-center gap-3 py-2 group">
+              <span class="text-xl">⚔️</span>
+              <div>
+                <p class="font-semibold text-sm" style="font-family: 'Cinzel', serif; color: var(--ink-mid);">Combat Guides</p>
+                <p class="text-xs" style="color: var(--ink-light); opacity: 0.8;">Strategies &amp; builds</p>
+              </div>
+            </a>
+          </div>
+
+          <!-- Dashboard (active) -->
+          <div class="catalogue-item">
+            <a href="/tools/dashboard" class="flex items-center gap-3 py-2 group" aria-current="page">
+              <span class="text-xl">🔮</span>
+              <div>
+                <p class="font-semibold text-sm" style="font-family: 'Cinzel', serif; color: var(--gold-bright);">Dashboard</p>
+                <p class="text-xs" style="color: var(--ink-light); opacity: 0.8;">Live torn.com data</p>
+              </div>
+            </a>
+          </div>
+
+          <!-- History -->
+          <div class="catalogue-item">
+            <a href="/history" class="flex items-center gap-3 py-2 group">
+              <span class="text-xl">🏛️</span>
+              <div>
+                <p class="font-semibold text-sm" style="font-family: 'Cinzel', serif; color: var(--ink-mid);">History</p>
+                <p class="text-xs" style="color: var(--ink-light); opacity: 0.8;">Faction chronicles</p>
+              </div>
+            </a>
+          </div>
+        </nav>
+
+        <!-- Divider -->
+        <div class="gem-divider mt-5 opacity-40">
+          <span class="gem-diamond" style="width:5px; height:5px; background: var(--gold-mid);"></span>
+        </div>
+
+        <!-- Quick stats placeholder -->
+        <div class="mt-4 space-y-2">
+          <p class="text-xs tracking-widest uppercase mb-3" style="color: var(--ink-light); font-family: 'Cinzel', serif;">
+            Quick Info
+          </p>
+          {[
+            { label: 'Faction', value: 'Rosharan Alliance' },
+            { label: 'Members', value: '—' },
+            { label: 'Rank', value: '—' },
+          ].map(({ label, value }) => (
+            <div class="flex justify-between text-xs py-1" style="border-bottom: 1px solid rgba(92,61,30,0.2);">
+              <span style="color: var(--ink-light);">{label}</span>
+              <span style="color: var(--ink-mid); font-weight: 600;">{value}</span>
+            </div>
+          ))}
+          <p class="text-xs text-center pt-2" style="color: var(--ink-light); font-style: italic; opacity: 0.7;">
+            Connect API key to populate
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ══════════ RIGHT: Main Content ══════════ -->
+    <div class="flex-1 space-y-6">
+
+      <!-- API Key Manager (client-side only via React island) -->
+      <div class="animate-fade-in-up delay-200">
+        <ApiKeyManager client:only="react" />
+      </div>
+
+      <!-- Stat cards row -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 animate-fade-in-up delay-300">
+        {[
+          { icon: '⚔️', label: 'OC Level', value: '—', hint: 'Organised Crime' },
+          { icon: '🏹', label: 'Chain', value: '—', hint: 'Current chain' },
+          { icon: '💊', label: 'Med Bay', value: '—', hint: 'Members in bay' },
+          { icon: '🛡️', label: 'Wars', value: '—', hint: 'Active ranked wars' },
+        ].map(({ icon, label, value, hint }) => (
+          <div class="stat-card rounded-lg p-4 text-center">
+            <div class="text-2xl mb-1">{icon}</div>
+            <p class="text-xs mb-1" style="color: var(--parchment-mid); font-family: 'Cinzel', serif; letter-spacing: 0.05em;">{label}</p>
+            <p class="text-xl font-bold" style="color: var(--gold-shine);">{value}</p>
+            <p class="text-xs mt-1" style="color: var(--parchment-mid); opacity: 0.5; font-style: italic;">{hint}</p>
+          </div>
+        ))}
+      </div>
+
+      <!-- Alliance Guidelines panel -->
+      <div class="parchment-panel rounded-lg p-6 animate-fade-in-up delay-400">
+        <h3 class="section-heading text-base font-semibold mb-5" style="font-family: 'Cinzel', serif;">
+          Alliance Guidelines &amp; Roster
+        </h3>
+
+        <div class="space-y-3 mb-6">
+          {[
+            { icon: '🛡️', term: 'Armor Armory:', desc: 'Starter Combat Gear for Squires' },
+            { icon: '⚔️', term: 'Weapon Armory:', desc: 'RW Weapons Available to Knights' },
+            { icon: '❤️', term: 'Med Armory:', desc: 'Free to Use' },
+            { icon: '🏰', term: 'Temp Armory:', desc: 'Free for Wars' },
+            { icon: '💊', term: 'Drug Armory:', desc: 'General Drugs Free to Use, Xanax for Wars' },
+            { icon: '💪', term: '+2% Gym Training:', desc: 'STR, DEF, SPD, DEX' },
+          ].map(({ icon, term, desc }) => (
+            <div class="flex items-start gap-3 text-sm" style="color: var(--ink-mid);">
+              <span class="text-base shrink-0 mt-0.5">{icon}</span>
+              <p><strong style="color: var(--ink-dark);">{term}</strong> {desc}</p>
+            </div>
+          ))}
+        </div>
+
+        <!-- OC Payout -->
+        <div class="mb-6">
+          <div class="flex items-start gap-3 text-sm" style="color: var(--ink-mid);">
+            <span class="text-base shrink-0 mt-0.5">🔄</span>
+            <div>
+              <p class="font-semibold mb-1" style="color: var(--ink-dark);">OC Payout:</p>
+              <ul class="space-y-1 pl-2" style="color: var(--ink-mid);">
+                <li>80% for levels 1 &amp; 2</li>
+                <li>70% for level 3</li>
+                <li>60% for level 4</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="gem-divider my-5 opacity-40">
+          <span class="gem-diamond" style="width:5px; height:5px; background: var(--gold-mid);"></span>
+        </div>
+
+        <!-- Requirements -->
+        <div>
+          <h4 class="font-semibold text-sm mb-3" style="font-family: 'Cinzel', serif; color: var(--ink-dark); letter-spacing: 0.06em;">
+            Requirements:
+          </h4>
+          <ul class="space-y-2">
+            {[
+              'Be Active 1/day (more during wars)',
+              'Participate in OCs, Chaining, & Ranked Wars',
+              'Communicate clearly on Discord',
+            ].map(req => (
+              <li class="flex items-start gap-2 text-sm" style="color: var(--ink-mid);">
+                <span class="shrink-0 mt-1" style="color: var(--gold-mid);">◆</span>
+                {req}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</BaseLayout>

@@ -1,0 +1,173 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const guides = await getCollection('guides');
+  return guides.map(entry => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { title, description, author, pubDate, tags, featured } = entry.data;
+---
+
+<BaseLayout title={title} description={description} activeNav="/guides">
+
+  <article class="max-w-3xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="text-xs mb-6 animate-fade-in-up" style="color: var(--parchment-mid); font-family: 'Cinzel', serif; letter-spacing: 0.08em;">
+      <a href="/" class="hover:text-gold">Home</a>
+      <span class="mx-2 opacity-50">◆</span>
+      <a href="/guides" class="hover:text-gold">Guides</a>
+      <span class="mx-2 opacity-50">◆</span>
+      <span style="color: var(--gold-bright);">{title}</span>
+    </nav>
+
+    <div class="parchment-panel rounded-lg p-8 animate-fade-in-up delay-100">
+      <!-- Featured badge -->
+      {featured && (
+        <div class="text-center mb-4">
+          <span class="text-xs px-3 py-1 rounded-full" style="background: var(--gold-mid); color: var(--ink-dark); font-family: 'Cinzel', serif; letter-spacing: 0.1em;">
+            ✦ Featured Guide
+          </span>
+        </div>
+      )}
+
+      <!-- Title -->
+      <h1 class="text-2xl md:text-3xl font-black text-center mb-2" style="font-family: 'Cinzel', serif; color: var(--ink-dark);">
+        {title}
+      </h1>
+
+      <!-- Meta -->
+      <div class="flex items-center justify-center gap-4 text-xs mb-2" style="color: var(--ink-light); font-style: italic;">
+        <span>by {author}</span>
+        <span class="opacity-50">◆</span>
+        <time datetime={pubDate.toISOString()}>
+          {pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+        </time>
+      </div>
+
+      <!-- Tags -->
+      {tags && tags.length > 0 && (
+        <div class="flex flex-wrap justify-center gap-2 mb-4">
+          {tags.map(tag => (
+            <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(42,139,139,0.15); color: var(--gem-light); border: 1px solid var(--gem-deep);">
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div class="gem-divider my-5 opacity-50">
+        <span class="gem-diamond" style="width:5px; height:5px; background: var(--gold-mid);"></span>
+      </div>
+
+      <!-- Description -->
+      <p class="text-sm mb-6 leading-relaxed text-center" style="color: var(--ink-light); font-style: italic;">
+        {description}
+      </p>
+
+      <!-- Rendered MDX content -->
+      <div
+        class="prose-guide"
+        style="
+          color: var(--ink-mid);
+          font-family: 'EB Garamond', serif;
+          font-size: 1.05rem;
+          line-height: 1.8;
+        "
+      >
+        <Content />
+      </div>
+    </div>
+
+    <!-- Back link -->
+    <div class="text-center mt-6 animate-fade-in-up delay-200">
+      <a href="/guides" class="btn-gold px-6 py-2 rounded inline-block text-xs">
+        ← Back to Guides
+      </a>
+    </div>
+  </article>
+
+</BaseLayout>
+
+<style>
+  /* Prose styles scoped to guide content */
+  .prose-guide :global(h2) {
+    font-family: 'Cinzel', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink-dark);
+    border-bottom: 1px solid var(--bronze-frame);
+    padding-bottom: 0.25rem;
+    margin-top: 1.75rem;
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.04em;
+  }
+  .prose-guide :global(h3) {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-dark);
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+  .prose-guide :global(p) {
+    margin-bottom: 0.85rem;
+  }
+  .prose-guide :global(ul),
+  .prose-guide :global(ol) {
+    margin-left: 1.25rem;
+    margin-bottom: 0.85rem;
+  }
+  .prose-guide :global(li) {
+    margin-bottom: 0.3rem;
+  }
+  .prose-guide :global(strong) {
+    color: var(--ink-dark);
+    font-weight: 600;
+  }
+  .prose-guide :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
+  .prose-guide :global(th) {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    background: rgba(92,61,30,0.15);
+    color: var(--ink-dark);
+    border: 1px solid var(--bronze-frame);
+  }
+  .prose-guide :global(td) {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid rgba(92,61,30,0.3);
+    color: var(--ink-mid);
+  }
+  .prose-guide :global(tr:nth-child(even) td) {
+    background: rgba(92,61,30,0.05);
+  }
+  .prose-guide :global(code) {
+    font-family: monospace;
+    font-size: 0.85em;
+    background: rgba(92,61,30,0.1);
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    color: var(--ink-dark);
+  }
+  .prose-guide :global(blockquote) {
+    border-left: 3px solid var(--gold-mid);
+    padding-left: 1rem;
+    font-style: italic;
+    color: var(--ink-light);
+    margin: 1rem 0;
+  }
+</style>

@@ -1,0 +1,125 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Home" activeNav="/">
+
+  <!-- Hero section -->
+  <div class="text-center mb-12 animate-fade-in-up">
+    <div class="gem-divider mb-6">
+      <span class="text-sm tracking-widest uppercase px-4" style="color: var(--gold-bright); font-family: 'Cinzel', serif;">
+        Welcome, Archivist
+      </span>
+    </div>
+
+    <p class="text-base max-w-2xl mx-auto leading-relaxed" style="color: var(--parchment-mid); font-style: italic;">
+      Within these halls lie the collected wisdom of the Rosharan Alliance — battle strategies,
+      faction lore, roster records, and tools to aid your service to the cause.
+    </p>
+  </div>
+
+  <!-- Two-column layout matching reference image -->
+  <div class="flex flex-col md:flex-row gap-6">
+
+    <!-- LEFT: Catalogue sidebar -->
+    <aside class="md:w-64 shrink-0">
+      <div class="parchment-panel rounded-lg p-5 animate-fade-in-up delay-100">
+        <h2 class="section-heading text-sm font-bold mb-4">Catalogue</h2>
+
+        <nav aria-label="Catalogue navigation" class="space-y-6">
+          <div class="catalogue-item text-center py-2">
+            <a href="/" class="flex flex-col items-center gap-2 group">
+              <span class="text-4xl">📖</span>
+              <p class="font-bold text-sm" style="font-family: 'Cinzel', serif; color: var(--ink-mid);">General Lore</p>
+            </a>
+          </div>
+
+          <div class="gem-divider opacity-30">
+            <span class="gem-diamond" style="width:4px; height:4px; background: var(--bronze-frame);"></span>
+          </div>
+
+          <div class="catalogue-item text-center py-2">
+            <a href="/guides" class="flex flex-col items-center gap-2 group">
+              <span class="text-4xl">📜</span>
+              <p class="font-bold text-sm" style="font-family: 'Cinzel', serif; color: var(--ink-mid);">Combat Guides</p>
+            </a>
+          </div>
+
+          <div class="gem-divider opacity-30">
+            <span class="gem-diamond" style="width:4px; height:4px; background: var(--bronze-frame);"></span>
+          </div>
+
+          <div class="catalogue-item text-center py-2">
+            <a href="/history" class="flex flex-col items-center gap-2 group">
+              <span class="text-4xl">🏛️</span>
+              <p class="font-bold text-sm" style="font-family: 'Cinzel', serif; color: var(--ink-mid);">History</p>
+            </a>
+          </div>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Main parchment panel -->
+    <div class="flex-1 space-y-6">
+
+      <!-- Alliance Guidelines -->
+      <div class="parchment-panel rounded-lg p-6 animate-fade-in-up delay-200">
+        <h2 class="section-heading text-lg font-bold mb-5" style="font-family: 'Cinzel', serif;">
+          Alliance Guidelines &amp; Roster
+        </h2>
+
+        <div class="space-y-3 mb-6">
+          {[
+            { icon: '🛡️', term: 'Armor Armory:', desc: 'Starter Combat Gear for Squires' },
+            { icon: '⚔️', term: 'Weapon Armory:', desc: 'RW Weapons Available to Knights' },
+            { icon: '❤️', term: 'Med Armory:', desc: 'Free to Use' },
+            { icon: '🏰', term: 'Temp Armory:', desc: 'Free for Wars' },
+            { icon: '💊', term: 'Drug Armory:', desc: 'General Drugs Free to Use, Xanax for Wars' },
+            { icon: '💪', term: '+2% Gym Training:', desc: 'STR, DEF, SPD, DEX' },
+          ].map(({ icon, term, desc }) => (
+            <div class="flex items-start gap-3 text-sm" style="color: var(--ink-mid);">
+              <span class="text-base shrink-0 mt-0.5">{icon}</span>
+              <p><strong style="color: var(--ink-dark);">{term}</strong> {desc}</p>
+            </div>
+          ))}
+        </div>
+
+        <!-- OC Payout -->
+        <div class="mb-6 flex items-start gap-3 text-sm" style="color: var(--ink-mid);">
+          <span class="text-base shrink-0 mt-0.5">🔄</span>
+          <div>
+            <p class="font-semibold mb-1" style="color: var(--ink-dark);">OC Payout:</p>
+            <ul class="space-y-0.5 pl-1">
+              <li>80% for levels 1 &amp; 2</li>
+              <li>70% for level 3</li>
+              <li>60% for level 4</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Requirements -->
+        <div class="gem-divider my-4 opacity-40">
+          <span class="gem-diamond" style="width:5px; height:5px; background: var(--gold-mid);"></span>
+        </div>
+
+        <h3 class="font-semibold text-sm mb-3" style="font-family: 'Cinzel', serif; color: var(--ink-dark); letter-spacing: 0.06em;">
+          Requirements:
+        </h3>
+        <ul class="space-y-2">
+          {[
+            'Be Active 1/day (more during wars)',
+            'Participate in OCs, Chaining, & Ranked Wars',
+            'Communicate clearly on Discord',
+          ].map(req => (
+            <li class="flex items-start gap-2 text-sm" style="color: var(--ink-mid);">
+              <span class="shrink-0 mt-1" style="color: var(--gold-mid);">◆</span>
+              {req}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+</BaseLayout>

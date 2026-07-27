@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RosterView from '../components/RosterView';
+---
+
+<BaseLayout
+  title="Roster"
+  description="Live Rosharan Vanguard faction roster — member status, positions, and activity."
+  activeNav="/roster"
+>
+
+  <!-- Page header -->
+  <div class="mb-8 animate-fade-in-up">
+    <div class="gem-divider mb-4">
+      <span class="text-xs tracking-widest uppercase px-4" style="color: var(--gold-bright); font-family: 'Cinzel', serif;">
+        Live Data
+      </span>
+    </div>
+    <h2 class="header-title text-3xl md:text-4xl font-black text-center mb-2">
+      Faction Roster
+    </h2>
+    <p class="text-center text-sm" style="color: var(--parchment-mid); font-style: italic;">
+      Real-time member status pulled from the Torn API
+    </p>
+  </div>
+
+  <!-- React island — client-only, uses localStorage API key -->
+  <RosterView client:only="react" />
+
+</BaseLayout>
