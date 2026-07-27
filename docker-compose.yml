@@ -10,8 +10,8 @@ services:
       - traefik-public
     labels:
       - "traefik.enable=true"
-      # Route for epeat.com.py/rosharan-palanaeum
-      - "traefik.http.routers.rosharan-palanaeum.rule=Host(`epeat.com.py`) && PathPrefix(`/rosharan-palanaeum`)"
+      # Route for projects.epeat.com.py/rosharan-palanaeum
+      - "traefik.http.routers.rosharan-palanaeum.rule=Host(`projects.epeat.com.py`) && PathPrefix(`/rosharan-palanaeum`)"
       # Use the appropriate entrypoint for your Traefik setup (e.g., websecure for HTTPS)
       - "traefik.http.routers.rosharan-palanaeum.entrypoints=websecure"
       - "traefik.http.routers.rosharan-palanaeum.tls=true"

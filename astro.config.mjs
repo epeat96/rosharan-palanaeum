@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://epeat.com.py',
+  site: 'https://projects.epeat.com.py',
   base: '/rosharan-palanaeum',
   output: 'static',
   integrations: [react()],
