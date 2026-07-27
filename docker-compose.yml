@@ -12,6 +12,9 @@ services:
       - "traefik.enable=true"
       # Route for projects.epeat.com.py/rosharan-palanaeum
       - "traefik.http.routers.rosharan-palanaeum.rule=Host(`projects.epeat.com.py`) && PathPrefix(`/rosharan-palanaeum`)"
+      # Basic Auth Middleware
+      - "traefik.http.middlewares.rosharan-auth.basicauth.users=admin:$$2y$$05$$s6bKD30j8yHM1.efyWKfhuPoj7.5wjitNFJk0lLx3C7TXO5BZD14e"
+      - "traefik.http.routers.rosharan-palanaeum.middlewares=rosharan-auth"
       # Use the appropriate entrypoint for your Traefik setup (e.g., websecure for HTTPS)
       - "traefik.http.routers.rosharan-palanaeum.entrypoints=websecure"
       - "traefik.http.routers.rosharan-palanaeum.tls=true"
