@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  rosharan-palanaeum:
+    build: .
+    container_name: rosharan-palanaeum
+    restart: unless-stopped
+    # Replace 'traefik-public' with the actual network Traefik uses in your infra
+    networks:
+      - traefik-public
+    labels:
+      - "traefik.enable=true"
+      # Route for epeat.com.py/rosharan-palanaeum
+      - "traefik.http.routers.rosharan-palanaeum.rule=Host(`epeat.com.py`) && PathPrefix(`/rosharan-palanaeum`)"
+      # Use the appropriate entrypoint for your Traefik setup (e.g., websecure for HTTPS)
+      - "traefik.http.routers.rosharan-palanaeum.entrypoints=websecure"
+      - "traefik.http.routers.rosharan-palanaeum.tls=true"
+      # Point Traefik to the Nginx port
+      - "traefik.http.services.rosharan-palanaeum.loadbalancer.server.port=80"
+
+networks:
+  # This network must match the one Traefik is attached to
+  traefik-public:
+    external: true
