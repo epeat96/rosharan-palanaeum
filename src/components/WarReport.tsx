@@ -214,7 +214,7 @@ export default function WarReport() {
       setStatusMsg(`✗ Error fetching attacks: ${err instanceof Error ? err.message : 'Unknown error'}`);
       setAttackStatus('error');
     }
-  }, [base, startDate, startTime, endDate, endTime, headers, initDb]);
+  }, [base, startDate, startTime, endDate, endTime, initDb]);
 
   // ── Fetch Revives ────────────────────────────────────────────────────────
   const fetchRevives = useCallback(async () => {
@@ -236,7 +236,7 @@ export default function WarReport() {
       setStatusMsg(`✗ Error fetching revives: ${err instanceof Error ? err.message : 'Unknown error'}`);
       setReviveStatus('error');
     }
-  }, [base, startDate, startTime, endDate, endTime, headers, initDb]);
+  }, [base, startDate, startTime, endDate, endTime, initDb]);
 
   // ── Clear Data ───────────────────────────────────────────────────────────
   const clearData = useCallback(async () => {
