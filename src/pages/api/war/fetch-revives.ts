@@ -96,19 +96,7 @@ export const POST: APIRoute = async ({ request }) => {
     await initSchema();
     const pool = getPool();
 
-    // Determine enemy faction from first ranked-war attack
-    const warRow = await pool.query(
-      'SELECT defender_faction_id FROM attacks WHERE mod_war = 2 ORDER BY started ASC LIMIT 1'
-    );
-    const warFactionId = warRow.rows[0]?.defender_faction_id;
-
-    if (!warFactionId) {
-      return new Response(JSON.stringify({
-        error: 'Could not determine enemy faction. Fetch attacks first and ensure there is at least one ranked-war hit.'
-      }), { status: 400 });
-    }
-
-    let url = `https://api.torn.com/v2/faction/revives?limit=100&sort=ASC&from=${from}&to=${to}&key=${apiKey}`;
+    let url = `https://api.torn.com/v2/faction/revives?limit=100&filters=outgoing&sort=ASC&from=${from}&to=${to}&key=${apiKey}`;
     let page = 0;
     let totalInserted = 0;
 
@@ -126,12 +114,7 @@ export const POST: APIRoute = async ({ request }) => {
 
       const allRevives: TornRevive[] = data.revives ?? [];
 
-      // Filter: only revives where the target belongs to the war faction
-      const warRevives = allRevives.filter(
-        r => (r.target?.faction?.id) === warFactionId
-      );
-
-      for (const revive of warRevives) {
+      for (const revive of allRevives) {
         try {
           await pool.query(UPSERT_SQL, flattenRevive(revive));
           totalInserted++;

@@ -154,7 +154,7 @@ function classifyAttacks(attacks: AttackRow[]): {
   return { classified, memberSummaries };
 }
 
-function computeReviveSummaries(revives: ReviveRow[]): MemberReviveSummary[] {
+function computeReviveSummaries(revives: ReviveRow[], opposingFactionName: string): MemberReviveSummary[] {
   if (revives.length === 0) return [];
 
   const memberMap = new Map<number, {
@@ -165,6 +165,8 @@ function computeReviveSummaries(revives: ReviveRow[]): MemberReviveSummary[] {
   }>();
 
   for (const r of revives) {
+    if (r.target_faction_name !== opposingFactionName) continue;
+
     const id = r.reviver_id;
     if (!id) continue;
     if (!memberMap.has(id)) {
@@ -225,12 +227,13 @@ export const GET: APIRoute = async ({ request }) => {
       'SELECT id, timestamp, reviver_id, reviver_name, reviver_skill, target_id, target_name, target_faction_name, success_chance, result FROM revives WHERE timestamp >= $1 AND timestamp <= $2 ORDER BY timestamp ASC',
       [from, to]
     );
-    const reviveSummaries = computeReviveSummaries(revivesResult.rows);
+    const warRevives = revivesResult.rows.filter(r => r.target_faction_name === opposingFactionName);
+    const reviveSummaries = computeReviveSummaries(warRevives, opposingFactionName);
 
-    const totalRevives = revivesResult.rows.length;
-    const totalSuccessful = revivesResult.rows.filter(r => (r.result ?? '').toLowerCase() === 'success').length;
+    const totalRevives = warRevives.length;
+    const totalSuccessful = warRevives.filter(r => (r.result ?? '').toLowerCase() === 'success').length;
     const totalFailed = totalRevives - totalSuccessful;
-    const uniqueRevivers = new Set(revivesResult.rows.map(r => r.reviver_id).filter(Boolean)).size;
+    const uniqueRevivers = new Set(warRevives.map(r => r.reviver_id).filter(Boolean)).size;
 
     return new Response(JSON.stringify({
       meta: {
