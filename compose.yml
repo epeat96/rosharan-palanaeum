@@ -12,8 +12,8 @@ services:
       - "4321:4321"
     environment:
       - DATABASE_URL=postgresql://rosharan:secret_pass@db:5432/rosharan_db
-    # Run the astro dev server in the background so it hot reloads
-    command: npm run dev -- --host 0.0.0.0
+    # Install deps then start the dev server with hot reload
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
     depends_on:
       - db
     networks:
