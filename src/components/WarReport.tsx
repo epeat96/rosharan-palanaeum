@@ -362,6 +362,22 @@ export default function WarReport() {
 
   const isRunning = attackStatus === 'running' || reviveStatus === 'running' || clearStatus === 'running';
 
+  const exportToCsv = (columns: {key: string, label: string}[], rows: any[], filename: string) => {
+    if (!rows || !rows.length) return;
+    const header = columns.map(c => `"${c.label}"`).join(',');
+    const csvRows = rows.map(row => columns.map(c => `"${row[c.key] !== undefined ? row[c.key] : ''}"`).join(','));
+    const csvContent = [header, ...csvRows].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   // ── Attack table columns ─────────────────────────────────────────────────
   const attackColumns = [
     { key: 'member', label: 'Member' },
@@ -606,9 +622,17 @@ export default function WarReport() {
 
                 {/* Table */}
                 <div className="stat-card rounded-lg p-4">
-                  <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold-bright)', marginBottom: '1rem' }}>
-                    Hits per Member
-                  </h3>
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold-bright)' }}>
+                      Hits per Member
+                    </h3>
+                    <button 
+                      onClick={() => exportToCsv(attackColumns, report.attacks.members, 'attacks_report.csv')}
+                      className="px-3 py-1 parchment-button rounded text-xs"
+                    >
+                      Export CSV
+                    </button>
+                  </div>
                   <DataTable columns={attackColumns} rows={report.attacks.members} />
                 </div>
               </>
@@ -666,9 +690,17 @@ export default function WarReport() {
 
                 {/* Table */}
                 <div className="stat-card rounded-lg p-4">
-                  <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold-bright)', marginBottom: '1rem' }}>
-                    Revives per Member
-                  </h3>
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold-bright)' }}>
+                      Revives per Member
+                    </h3>
+                    <button 
+                      onClick={() => exportToCsv(reviveColumns, report.revives.members, 'revives_report.csv')}
+                      className="px-3 py-1 parchment-button rounded text-xs"
+                    >
+                      Export CSV
+                    </button>
+                  </div>
                   <DataTable columns={reviveColumns} rows={report.revives.members} />
                 </div>
               </>
