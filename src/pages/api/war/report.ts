@@ -188,20 +188,26 @@ function computeReviveSummaries(revives: ReviveRow[]): MemberReviveSummary[] {
     .sort((a, b) => b.total - a.total);
 }
 
-export const GET: APIRoute = async () => {
+export const GET: APIRoute = async ({ request }) => {
   try {
+    const url = new URL(request.url);
+    const from = parseInt(url.searchParams.get('from') || '0', 10);
+    const to = parseInt(url.searchParams.get('to') || '2147483647', 10);
+
     await initSchema();
     const pool = getPool();
 
-    // Fetch all attacks
+    // Fetch all attacks within range
     const attacksResult = await pool.query<AttackRow>(
-      'SELECT id, started, attacker_id, attacker_name, mod_war, chain, result, respect_gain FROM attacks ORDER BY started ASC'
+      'SELECT id, started, attacker_id, attacker_name, mod_war, chain, result, respect_gain FROM attacks WHERE started >= $1 AND started <= $2 ORDER BY started ASC',
+      [from, to]
     );
     const { classified, memberSummaries: attackSummaries } = classifyAttacks(attacksResult.rows);
 
-    // Get opposing faction name
+    // Get opposing faction name within range
     const warRow = await pool.query(
-      'SELECT defender_faction_name FROM attacks WHERE mod_war = 2 ORDER BY started ASC LIMIT 1'
+      'SELECT defender_faction_name FROM attacks WHERE mod_war = 2 AND started >= $1 AND started <= $2 ORDER BY started ASC LIMIT 1',
+      [from, to]
     );
     const opposingFactionName = warRow.rows[0]?.defender_faction_name || 'Unknown Faction';
 
@@ -214,9 +220,10 @@ export const GET: APIRoute = async () => {
     const totalInvalid = totalAttacks - totalValid;
     const uniqueAttackers = new Set(classified.map(a => a.attacker_id).filter(Boolean)).size;
 
-    // Fetch all revives
+    // Fetch all revives within range
     const revivesResult = await pool.query<ReviveRow>(
-      'SELECT id, timestamp, reviver_id, reviver_name, reviver_skill, target_id, target_name, target_faction_name, success_chance, result FROM revives ORDER BY timestamp ASC'
+      'SELECT id, timestamp, reviver_id, reviver_name, reviver_skill, target_id, target_name, target_faction_name, success_chance, result FROM revives WHERE timestamp >= $1 AND timestamp <= $2 ORDER BY timestamp ASC',
+      [from, to]
     );
     const reviveSummaries = computeReviveSummaries(revivesResult.rows);
 

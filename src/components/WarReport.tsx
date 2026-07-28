@@ -269,7 +269,9 @@ export default function WarReport() {
     setCurrentReportName(null);
     try {
       await initDb();
-      const res = await fetch(`${base}/api/war/report`);
+      const fromTs = toUTCTimestamp(startDate, startTime);
+      const toTs = toUTCTimestamp(endDate, endTime);
+      const res = await fetch(`${base}/api/war/report?from=${fromTs}&to=${toTs}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
       setReport(data);
