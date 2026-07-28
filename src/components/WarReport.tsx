@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid,
 } from 'recharts';
+import { apiFetch } from '../lib/api-client';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -189,14 +190,9 @@ export default function WarReport() {
   const [saveNameInput, setSaveNameInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  const headers = useCallback(() => {
-    const key = getApiKey();
-    return key ? { 'Authorization': `ApiKey ${key}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
-  }, []);
-
   const initDb = useCallback(async () => {
-    await fetch(`${base}/api/war/init-db`, { method: 'POST', credentials: 'same-origin' });
-  }, [base]);
+    await apiFetch(`/api/war/init-db`, { method: 'POST' });
+  }, []);
 
   // ── Fetch Attacks ────────────────────────────────────────────────────────
   const fetchAttacks = useCallback(async () => {
@@ -206,11 +202,9 @@ export default function WarReport() {
       await initDb();
       const fromTs = toUTCTimestamp(startDate, startTime);
       const toTs = toUTCTimestamp(endDate, endTime);
-      const res = await fetch(`${base}/api/war/fetch-attacks`, {
+      const res = await apiFetch(`/api/war/fetch-attacks`, {
         method: 'POST',
-        headers: headers(),
         body: JSON.stringify({ from: fromTs, to: toTs }),
-        credentials: 'same-origin',
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
@@ -230,11 +224,9 @@ export default function WarReport() {
       await initDb();
       const fromTs = toUTCTimestamp(startDate, startTime);
       const toTs = toUTCTimestamp(endDate, endTime);
-      const res = await fetch(`${base}/api/war/fetch-revives`, {
+      const res = await apiFetch(`/api/war/fetch-revives`, {
         method: 'POST',
-        headers: headers(),
         body: JSON.stringify({ from: fromTs, to: toTs }),
-        credentials: 'same-origin',
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
@@ -252,7 +244,7 @@ export default function WarReport() {
     setClearStatus('running');
     setStatusMsg('Clearing all data…');
     try {
-      const res = await fetch(`${base}/api/war/clear`, { method: 'POST', credentials: 'same-origin' });
+      const res = await apiFetch(`/api/war/clear`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
       setStatusMsg('✓ All data cleared.');
@@ -272,7 +264,7 @@ export default function WarReport() {
       await initDb();
       const fromTs = toUTCTimestamp(startDate, startTime);
       const toTs = toUTCTimestamp(endDate, endTime);
-      const res = await fetch(`${base}/api/war/report?from=${fromTs}&to=${toTs}`, { credentials: 'same-origin' });
+      const res = await apiFetch(`/api/war/report?from=${fromTs}&to=${toTs}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
       setReport(data);
@@ -281,7 +273,7 @@ export default function WarReport() {
     } finally {
       setLoadingReport(false);
     }
-  }, [base, initDb]);
+  }, [initDb, startDate, startTime, endDate, endTime]);
 
   // Set default save name when a new live report is loaded
   useEffect(() => {
@@ -295,7 +287,7 @@ export default function WarReport() {
   
   const loadSavedReportsList = useCallback(async () => {
     try {
-      const res = await fetch(`${base}/api/war/reports`, { credentials: 'same-origin' });
+      const res = await apiFetch(`/api/war/reports`);
       if (res.ok) {
         const data = await res.json();
         setSavedReports(data);
@@ -312,7 +304,7 @@ export default function WarReport() {
   const loadReportByName = useCallback(async (name: string) => {
     setLoadingReport(true);
     try {
-      const res = await fetch(`${base}/api/war/reports/${encodeURIComponent(name)}`, { credentials: 'same-origin' });
+      const res = await apiFetch(`/api/war/reports/${encodeURIComponent(name)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
       setReport(data);
@@ -328,7 +320,7 @@ export default function WarReport() {
   const deleteReport = useCallback(async (name: string) => {
     if (!confirm(`Are you sure you want to delete the report '${name}'?`)) return;
     try {
-      const res = await fetch(`${base}/api/war/reports/${encodeURIComponent(name)}`, { method: 'DELETE', credentials: 'same-origin' });
+      const res = await apiFetch(`/api/war/reports/${encodeURIComponent(name)}`, { method: 'DELETE' });
       if (!res.ok) {
         const data = await res.json();
         throw new Error(data.error || 'Failed');
@@ -342,18 +334,16 @@ export default function WarReport() {
     } catch (err) {
       setStatusMsg(`✗ Error deleting report '${name}': ${err instanceof Error ? err.message : 'Unknown error'}`);
     }
-  }, [base, currentReportName, loadSavedReportsList]);
+  }, [currentReportName, loadSavedReportsList]);
 
   const saveReport = useCallback(async () => {
     if (!report || !saveNameInput.trim()) return;
     setIsSaving(true);
     try {
       const name = saveNameInput.trim();
-      const res = await fetch(`${base}/api/war/reports`, {
+      const res = await apiFetch(`/api/war/reports`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, data: report }),
-        credentials: 'same-origin',
       });
       if (!res.ok) {
         const data = await res.json();
@@ -368,7 +358,7 @@ export default function WarReport() {
     } finally {
       setIsSaving(false);
     }
-  }, [base, report, saveNameInput, loadSavedReportsList]);
+  }, [report, saveNameInput, loadSavedReportsList]);
 
   const isRunning = attackStatus === 'running' || reviveStatus === 'running' || clearStatus === 'running';
 
