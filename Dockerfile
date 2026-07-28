@@ -10,22 +10,22 @@ RUN npm ci
 # Copy the rest of the application
 COPY . .
 
-# Build the static site
+# Build the Astro site (now in SSR mode)
 RUN npm run build
 
-# Stage 2: Serve with Nginx
-FROM nginx:alpine
+# Stage 2: Serve the Astro site using Node
+FROM node:22-alpine
 
-# Remove default nginx static assets
-RUN rm -rf /usr/share/nginx/html/*
+WORKDIR /app
 
-# Create the directory for the subpath
-RUN mkdir -p /usr/share/nginx/html/rosharan-palanaeum
+# Copy the built output from the builder stage
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
 
-# Copy the built output from the builder stage into the subpath directory
-COPY --from=builder /app/dist/ /usr/share/nginx/html/rosharan-palanaeum/
-
-# Expose port 80
+# Expose port 80 and set host/port env variables for the Node adapter
+ENV HOST=0.0.0.0
+ENV PORT=80
 EXPOSE 80
 
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["node", "./dist/server/entry.mjs"]

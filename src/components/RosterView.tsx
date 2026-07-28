@@ -304,7 +304,11 @@ export default function RosterView() {
       // Fetch all three factions in parallel
       const results = await Promise.allSettled(
         FACTIONS.map(f =>
-          fetch(`https://api.torn.com/v2/faction/${f.id}/members?key=${encodeURIComponent(key)}`)
+          fetch(`/rosharan-palanaeum/api/torn/faction/${f.id}/members`, {
+            headers: {
+              'Authorization': `ApiKey ${key}`
+            }
+          })
             .then(r => r.json())
             .then(data => ({ faction: f, data }))
         )

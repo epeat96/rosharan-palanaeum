@@ -62,7 +62,12 @@ async function verifyWithTorn(apiKey: string): Promise<{
   try {
     // Torn API v2 — selections=basic returns profile obj, faction returns faction obj
     const res = await fetch(
-      `https://api.torn.com/v2/user?selections=basic,faction&key=${encodeURIComponent(apiKey)}`
+      `/rosharan-palanaeum/api/torn/user?selections=basic,faction`,
+      {
+        headers: {
+          'Authorization': `ApiKey ${apiKey}`
+        }
+      }
     );
 
     if (!res.ok) {
