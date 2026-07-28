@@ -26,6 +26,9 @@ interface MemberRevive {
 }
 
 interface ReportData {
+  meta?: {
+    opposingFactionName: string;
+  };
   attacks: {
     total: number;
     totalValid: number;
@@ -277,6 +280,14 @@ export default function WarReport() {
     }
   }, [base, initDb]);
 
+  // Set default save name when a new live report is loaded
+  useEffect(() => {
+    if (report && !currentReportName) {
+      const oppFaction = report.meta?.opposingFactionName || 'Unknown Faction';
+      setSaveNameInput(`${oppFaction} ${startDate} to ${endDate}`);
+    }
+  }, [report, currentReportName, startDate, endDate]);
+
   // ── Saved Reports Management ─────────────────────────────────────────────
   
   const loadSavedReportsList = useCallback(async () => {
@@ -527,7 +538,7 @@ export default function WarReport() {
                   placeholder="Report Name..." 
                   value={saveNameInput}
                   onChange={e => setSaveNameInput(e.target.value)}
-                  className="parchment-input rounded px-2 py-1 text-sm w-48"
+                  className="parchment-input rounded px-2 py-1 text-sm w-64"
                 />
                 <button 
                   onClick={saveReport} 

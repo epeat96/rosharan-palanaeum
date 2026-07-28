@@ -199,6 +199,12 @@ export const GET: APIRoute = async () => {
     );
     const { classified, memberSummaries: attackSummaries } = classifyAttacks(attacksResult.rows);
 
+    // Get opposing faction name
+    const warRow = await pool.query(
+      'SELECT defender_faction_name FROM attacks WHERE mod_war = 2 ORDER BY started ASC LIMIT 1'
+    );
+    const opposingFactionName = warRow.rows[0]?.defender_faction_name || 'Unknown Faction';
+
     // Overall attack stats
     const totalAttacks = classified.length;
     const inside = classified.filter(a => a.category === 'inside').length;
@@ -220,6 +226,9 @@ export const GET: APIRoute = async () => {
     const uniqueRevivers = new Set(revivesResult.rows.map(r => r.reviver_id).filter(Boolean)).size;
 
     return new Response(JSON.stringify({
+      meta: {
+        opposingFactionName,
+      },
       attacks: {
         total: totalAttacks,
         totalValid,
