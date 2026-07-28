@@ -10,6 +10,7 @@ services:
     environment:
       # In production, these should ideally come from an .env file
       - DATABASE_URL=postgresql://rosharan:secret_pass@db:5432/rosharan_db
+    command: sh -c "npx drizzle-kit push && node ./dist/server/entry.mjs"
     # Replace 'proxy' with the actual network Traefik uses in your infra
     networks:
       - proxy

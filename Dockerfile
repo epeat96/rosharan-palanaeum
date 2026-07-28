@@ -25,6 +25,9 @@ WORKDIR /app
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
+COPY drizzle.config.ts ./
+COPY drizzle ./drizzle
+COPY src/lib/schema.ts ./src/lib/
 
 # Expose port 80 and set host/port env variables for the Node adapter
 ENV HOST=0.0.0.0
