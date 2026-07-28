@@ -201,7 +201,10 @@ export default function AuthGate() {
       setGateState('success');
 
       // Dismiss after showing success animation
-      setTimeout(() => setGateState('authenticated'), 2800);
+      setTimeout(() => {
+        setGateState('authenticated');
+        window.dispatchEvent(new Event('rosharan_auth_success'));
+      }, 2800);
     } else {
       if (result.reason === 'bad_key') {
         setErrorDetail('The key was rejected by Torn. Verify it is correct and has at minimum Public access.');
