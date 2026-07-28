@@ -248,6 +248,7 @@ export const GET: APIRoute = async ({ request }) => {
         invalidOutside,
         uniqueAttackers,
         members: attackSummaries,
+        raw: classified,
       },
       revives: {
         total: totalRevives,
@@ -255,6 +256,7 @@ export const GET: APIRoute = async ({ request }) => {
         failed: totalFailed,
         uniqueRevivers,
         members: reviveSummaries,
+        raw: warRevives,
       },
     }), {
       status: 200,

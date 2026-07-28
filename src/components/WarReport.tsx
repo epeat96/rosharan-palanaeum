@@ -39,6 +39,7 @@ interface ReportData {
     invalidOutside: number;
     uniqueAttackers: number;
     members: MemberAttack[];
+    raw?: any[];
   };
   revives: {
     total: number;
@@ -46,6 +47,7 @@ interface ReportData {
     failed: number;
     uniqueRevivers: number;
     members: MemberRevive[];
+    raw?: any[];
   };
 }
 
@@ -183,6 +185,8 @@ export default function WarReport() {
   // Report data
   const [report, setReport] = useState<ReportData | null>(null);
   const [loadingReport, setLoadingReport] = useState(false);
+  const [viewMode, setViewMode] = useState<'summary' | 'raw'>('summary');
+  const [rawSearch, setRawSearch] = useState('');
 
   // Saved Reports
   const [savedReports, setSavedReports] = useState<{ name: string; created_at: number }[]>([]);
@@ -536,10 +540,25 @@ export default function WarReport() {
         <>
           {/* ═══════════ SAVE / HEADER SECTION ═══════════ */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-stone-900/50 p-4 rounded-lg border border-bronze-frame">
-            <div>
-              <h3 style={{ fontFamily: "'Cinzel', serif", color: 'var(--gold-bright)', fontSize: '1.1rem' }}>
-                {currentReportName ? `Viewing Saved Report: ${currentReportName}` : 'Viewing Live Report Data'}
+            <div className="flex flex-col md:flex-row items-center gap-4 w-full">
+              <h3 style={{ fontFamily: "'Cinzel', serif", color: 'var(--gold-bright)', fontSize: '1.1rem' }} className="whitespace-nowrap">
+                {currentReportName ? `Viewing: ${currentReportName}` : 'Viewing Live Data'}
               </h3>
+              
+              <div className="flex bg-stone-900 border border-stone-700 rounded p-1 ml-auto shrink-0">
+                <button
+                  onClick={() => setViewMode('summary')}
+                  className={`px-4 py-1 text-xs rounded transition-colors ${viewMode === 'summary' ? 'bg-stone-700 text-stone-100' : 'text-stone-400 hover:text-stone-300'}`}
+                >
+                  Summary
+                </button>
+                <button
+                  onClick={() => setViewMode('raw')}
+                  className={`px-4 py-1 text-xs rounded transition-colors ${viewMode === 'raw' ? 'bg-stone-700 text-stone-100' : 'text-stone-400 hover:text-stone-300'}`}
+                >
+                  Raw Data
+                </button>
+              </div>
             </div>
             {!currentReportName && (
               <div className="flex items-center gap-2">
@@ -562,6 +581,66 @@ export default function WarReport() {
             )}
           </div>
 
+          {viewMode === 'raw' ? (
+            <div className="space-y-6 mt-6">
+              <div className="bg-stone-900/50 p-4 rounded-lg border border-bronze-frame flex items-center justify-between">
+                <input 
+                  type="text" 
+                  placeholder="Search raw data (e.g. name, result)..." 
+                  value={rawSearch} 
+                  onChange={e => setRawSearch(e.target.value)} 
+                  className="parchment-input rounded px-3 py-1.5 text-sm w-full max-w-md"
+                />
+              </div>
+
+              {/* Raw Attacks */}
+              <div className="stat-card rounded-lg p-4">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 style={{ fontFamily: "'Cinzel', serif", color: 'var(--gold-bright)', fontSize: '1rem' }}>Raw Attacks</h3>
+                </div>
+                <DataTable 
+                  columns={[
+                    { key: 'started', label: 'Time' },
+                    { key: 'attacker_name', label: 'Attacker' },
+                    { key: 'category', label: 'Category' },
+                    { key: 'result', label: 'Result' },
+                    { key: 'chain', label: 'Chain' },
+                    { key: 'respect_gain', label: 'Respect' },
+                  ]}
+                  rows={(report.attacks.raw || [])
+                    .filter(a => JSON.stringify(a).toLowerCase().includes(rawSearch.toLowerCase()))
+                    .map(a => ({
+                      ...a,
+                      started: new Date(a.started * 1000).toLocaleString(),
+                    }))}
+                />
+              </div>
+
+              {/* Raw Revives */}
+              <div className="stat-card rounded-lg p-4">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 style={{ fontFamily: "'Cinzel', serif", color: 'var(--gold-bright)', fontSize: '1rem' }}>Raw Revives</h3>
+                </div>
+                <DataTable 
+                  columns={[
+                    { key: 'timestamp', label: 'Time' },
+                    { key: 'reviver_name', label: 'Reviver' },
+                    { key: 'target_name', label: 'Target' },
+                    { key: 'target_faction_name', label: 'Target Faction' },
+                    { key: 'result', label: 'Result' },
+                    { key: 'success_chance', label: 'Chance %' },
+                  ]}
+                  rows={(report.revives.raw || [])
+                    .filter(r => JSON.stringify(r).toLowerCase().includes(rawSearch.toLowerCase()))
+                    .map(r => ({
+                      ...r,
+                      timestamp: new Date(r.timestamp * 1000).toLocaleString(),
+                    }))}
+                />
+              </div>
+            </div>
+          ) : (
+            <>
           {/* ═══════════ ATTACKS SECTION ═══════════ */}
           <div>
             <div className="gem-divider px-2 mb-6">
@@ -708,6 +787,8 @@ export default function WarReport() {
               </>
             )}
           </div>
+            </>
+          )}
         </>
       )}
     </div>
