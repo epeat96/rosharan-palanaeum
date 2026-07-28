@@ -308,7 +308,8 @@ export default function RosterView() {
           fetch(`${base}/api/torn/faction/${f.id}/members`, {
             headers: {
               'Authorization': `ApiKey ${key}`
-            }
+            },
+            credentials: 'same-origin'
           })
             .then(r => r.json())
             .then(data => ({ faction: f, data }))

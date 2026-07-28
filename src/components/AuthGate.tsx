@@ -67,7 +67,8 @@ async function verifyWithTorn(apiKey: string): Promise<{
       {
         headers: {
           'Authorization': `ApiKey ${apiKey}`
-        }
+        },
+        credentials: 'same-origin'
       }
     );
 
