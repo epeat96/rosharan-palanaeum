@@ -1,12 +1,12 @@
 import type { APIRoute } from 'astro';
-import { getPool, initSchema } from '../../../../lib/db';
+import { db } from '../../../../lib/db';
+import { reports } from '../../../../lib/schema';
+import { desc } from 'drizzle-orm';
 
 export const GET: APIRoute = async () => {
   try {
-    await initSchema();
-    const pool = getPool();
-    const result = await pool.query('SELECT name, created_at FROM reports ORDER BY created_at DESC');
-    return new Response(JSON.stringify(result.rows), {
+    const result = await db.select({ name: reports.name, created_at: reports.created_at }).from(reports).orderBy(desc(reports.created_at));
+    return new Response(JSON.stringify(result), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -24,14 +24,11 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'Missing name or data' }), { status: 400 });
     }
 
-    await initSchema();
-    const pool = getPool();
     const createdAt = Math.floor(Date.now() / 1000);
-    
-    await pool.query(
-      'INSERT INTO reports (name, created_at, data) VALUES ($1, $2, $3) ON CONFLICT (name) DO UPDATE SET data = $3, created_at = $2',
-      [name, createdAt, JSON.stringify(data)]
-    );
+    await db.insert(reports).values({ name, created_at: createdAt, data }).onConflictDoUpdate({
+      target: reports.name,
+      set: { data, created_at: createdAt }
+    });
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,

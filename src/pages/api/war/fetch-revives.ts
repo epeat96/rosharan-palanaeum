@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { getPool, initSchema } from '../../../lib/db';
+import { db } from '../../../lib/db';
+import { revives } from '../../../lib/schema';
 import {
   getNextUrl,
   isExhausted,
@@ -30,48 +31,31 @@ interface TornRevive {
   result?: string;
 }
 
-const UPSERT_SQL = `
-INSERT INTO revives (
-  id, timestamp,
-  reviver_id, reviver_name, reviver_faction_id, reviver_faction_name, reviver_skill,
-  target_id, target_name, target_faction_id, target_faction_name,
-  target_hospital_reason, target_early_discharge, target_last_action, target_online_status,
-  success_chance, result
-) VALUES (
-  $1, $2,
-  $3, $4, $5, $6, $7,
-  $8, $9, $10, $11,
-  $12, $13, $14, $15,
-  $16, $17
-)
-ON CONFLICT (id) DO NOTHING;
-`;
-
-function flattenRevive(r: TornRevive): unknown[] {
+function flattenReviveToDrizzle(r: TornRevive) {
   const reviver = r.reviver ?? {};
   const revFac = reviver.faction ?? {};
   const target = r.target ?? {};
   const tgtFac = target.faction ?? {};
 
-  return [
-    r.id,
-    r.timestamp ?? null,
-    reviver.id ?? null,
-    reviver.name ?? null,
-    revFac.id ?? null,
-    revFac.name ?? null,
-    reviver.skill ?? null,
-    target.id ?? null,
-    target.name ?? null,
-    tgtFac.id ?? null,
-    tgtFac.name ?? null,
-    target.hospital_reason ?? null,
-    target.early_discharge ?? false,
-    target.last_action ?? null,
-    target.online_status ?? null,
-    r.success_chance ?? null,
-    r.result ?? null,
-  ];
+  return {
+    id: r.id,
+    timestamp: r.timestamp ?? null,
+    reviver_id: reviver.id ?? null,
+    reviver_name: reviver.name ?? null,
+    reviver_faction_id: revFac.id ?? null,
+    reviver_faction_name: revFac.name ?? null,
+    reviver_skill: reviver.skill ?? null,
+    target_id: target.id ?? null,
+    target_name: target.name ?? null,
+    target_faction_id: tgtFac.id ?? null,
+    target_faction_name: tgtFac.name ?? null,
+    target_hospital_reason: target.hospital_reason ?? null,
+    target_early_discharge: target.early_discharge ?? false,
+    target_last_action: target.last_action ?? null,
+    target_online_status: target.online_status ?? null,
+    success_chance: r.success_chance ?? null,
+    result: r.result ?? null,
+  };
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -93,8 +77,7 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    await initSchema();
-    const pool = getPool();
+
 
     let url = `https://api.torn.com/v2/faction/revives?limit=100&filters=outgoing&sort=ASC&from=${from}&to=${to}&key=${apiKey}`;
     let page = 0;
@@ -114,12 +97,13 @@ export const POST: APIRoute = async ({ request }) => {
 
       const allRevives: TornRevive[] = data.revives ?? [];
 
-      for (const revive of allRevives) {
+      if (allRevives.length > 0) {
+        const values = allRevives.map(flattenReviveToDrizzle);
         try {
-          await pool.query(UPSERT_SQL, flattenRevive(revive));
-          totalInserted++;
+          await db.insert(revives).values(values).onConflictDoNothing();
+          totalInserted += values.length;
         } catch {
-          // Skip errors on individual rows
+          // Skip errors
         }
       }
 

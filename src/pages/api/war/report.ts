@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro';
-import { getPool, initSchema } from '../../../lib/db';
+import { db } from '../../../lib/db';
+import { attacks, revives } from '../../../lib/schema';
+import { and, gte, lte, eq, asc } from 'drizzle-orm';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const BONUS_COUNTS = new Set([10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]);
@@ -196,22 +198,30 @@ export const GET: APIRoute = async ({ request }) => {
     const from = parseInt(url.searchParams.get('from') || '0', 10);
     const to = parseInt(url.searchParams.get('to') || '2147483647', 10);
 
-    await initSchema();
-    const pool = getPool();
-
     // Fetch all attacks within range
-    const attacksResult = await pool.query<AttackRow>(
-      'SELECT id, started, attacker_id, attacker_name, mod_war, chain, result, respect_gain FROM attacks WHERE started >= $1 AND started <= $2 ORDER BY started ASC',
-      [from, to]
-    );
-    const { classified, memberSummaries: attackSummaries } = classifyAttacks(attacksResult.rows);
+    const attacksResult = await db.select({
+      id: attacks.id,
+      started: attacks.started,
+      attacker_id: attacks.attacker_id,
+      attacker_name: attacks.attacker_name,
+      mod_war: attacks.mod_war,
+      chain: attacks.chain,
+      result: attacks.result,
+      respect_gain: attacks.respect_gain
+    }).from(attacks)
+      .where(and(gte(attacks.started, from), lte(attacks.started, to)))
+      .orderBy(asc(attacks.started));
+
+    const { classified, memberSummaries: attackSummaries } = classifyAttacks(attacksResult as AttackRow[]);
 
     // Get opposing faction name within range
-    const warRow = await pool.query(
-      'SELECT defender_faction_name FROM attacks WHERE mod_war = 2 AND started >= $1 AND started <= $2 ORDER BY started ASC LIMIT 1',
-      [from, to]
-    );
-    const opposingFactionName = warRow.rows[0]?.defender_faction_name || 'Unknown Faction';
+    const warRow = await db.select({
+      defender_faction_name: attacks.defender_faction_name
+    }).from(attacks)
+      .where(and(eq(attacks.mod_war, 2), gte(attacks.started, from), lte(attacks.started, to)))
+      .orderBy(asc(attacks.started))
+      .limit(1);
+    const opposingFactionName = warRow[0]?.defender_faction_name || 'Unknown Faction';
 
     // Overall attack stats
     const totalAttacks = classified.length;
@@ -223,11 +233,21 @@ export const GET: APIRoute = async ({ request }) => {
     const uniqueAttackers = new Set(classified.map(a => a.attacker_id).filter(Boolean)).size;
 
     // Fetch all revives within range
-    const revivesResult = await pool.query<ReviveRow>(
-      'SELECT id, timestamp, reviver_id, reviver_name, reviver_skill, target_id, target_name, target_faction_name, success_chance, result FROM revives WHERE timestamp >= $1 AND timestamp <= $2 ORDER BY timestamp ASC',
-      [from, to]
-    );
-    const warRevives = revivesResult.rows.filter(r => r.target_faction_name === opposingFactionName);
+    const revivesResult = await db.select({
+      id: revives.id,
+      timestamp: revives.timestamp,
+      reviver_id: revives.reviver_id,
+      reviver_name: revives.reviver_name,
+      reviver_skill: revives.reviver_skill,
+      target_id: revives.target_id,
+      target_name: revives.target_name,
+      target_faction_name: revives.target_faction_name,
+      success_chance: revives.success_chance,
+      result: revives.result
+    }).from(revives)
+      .where(and(gte(revives.timestamp, from), lte(revives.timestamp, to)))
+      .orderBy(asc(revives.timestamp));
+    const warRevives = (revivesResult as ReviveRow[]).filter(r => r.target_faction_name === opposingFactionName);
     const reviveSummaries = computeReviveSummaries(warRevives, opposingFactionName);
 
     const totalRevives = warRevives.length;

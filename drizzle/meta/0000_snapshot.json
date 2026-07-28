@@ -1,0 +1,364 @@
+{
+  "id": "c84635cd-877c-4f78-86a2-8c7d3a7987bb",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.attacks": {
+      "name": "attacks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "started": {
+          "name": "started",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended": {
+          "name": "ended",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attacker_id": {
+          "name": "attacker_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attacker_name": {
+          "name": "attacker_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attacker_level": {
+          "name": "attacker_level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attacker_faction_id": {
+          "name": "attacker_faction_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attacker_faction_name": {
+          "name": "attacker_faction_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "defender_id": {
+          "name": "defender_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "defender_name": {
+          "name": "defender_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "defender_level": {
+          "name": "defender_level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "defender_faction_id": {
+          "name": "defender_faction_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "defender_faction_name": {
+          "name": "defender_faction_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "respect_gain": {
+          "name": "respect_gain",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "respect_loss": {
+          "name": "respect_loss",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chain": {
+          "name": "chain",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_interrupted": {
+          "name": "is_interrupted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "is_stealthed": {
+          "name": "is_stealthed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "is_raid": {
+          "name": "is_raid",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "is_ranked_war": {
+          "name": "is_ranked_war",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "mod_fair_fight": {
+          "name": "mod_fair_fight",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mod_war": {
+          "name": "mod_war",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mod_retaliation": {
+          "name": "mod_retaliation",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mod_group": {
+          "name": "mod_group",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mod_overseas": {
+          "name": "mod_overseas",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mod_chain": {
+          "name": "mod_chain",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mod_warlord": {
+          "name": "mod_warlord",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finishing_hit_effects": {
+          "name": "finishing_hit_effects",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'[]'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.reports": {
+      "name": "reports",
+      "schema": "",
+      "columns": {
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data": {
+          "name": "data",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.revives": {
+      "name": "revives",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "timestamp": {
+          "name": "timestamp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviver_id": {
+          "name": "reviver_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviver_name": {
+          "name": "reviver_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviver_faction_id": {
+          "name": "reviver_faction_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviver_faction_name": {
+          "name": "reviver_faction_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviver_skill": {
+          "name": "reviver_skill",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_name": {
+          "name": "target_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_faction_id": {
+          "name": "target_faction_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_faction_name": {
+          "name": "target_faction_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_hospital_reason": {
+          "name": "target_hospital_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_early_discharge": {
+          "name": "target_early_discharge",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "target_last_action": {
+          "name": "target_last_action",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_online_status": {
+          "name": "target_online_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "success_chance": {
+          "name": "success_chance",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

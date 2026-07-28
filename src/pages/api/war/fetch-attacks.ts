@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { getPool, initSchema } from '../../../lib/db';
+import { db } from '../../../lib/db';
+import { attacks } from '../../../lib/schema';
 import {
   getNextUrl,
   isExhausted,
@@ -45,69 +46,45 @@ interface TornAttack {
   finishing_hit_effects?: unknown[];
 }
 
-const UPSERT_SQL = `
-INSERT INTO attacks (
-  id, code, started, ended,
-  attacker_id, attacker_name, attacker_level,
-  attacker_faction_id, attacker_faction_name,
-  defender_id, defender_name, defender_level,
-  defender_faction_id, defender_faction_name,
-  result, respect_gain, respect_loss, chain,
-  is_interrupted, is_stealthed, is_raid, is_ranked_war,
-  mod_fair_fight, mod_war, mod_retaliation, mod_group,
-  mod_overseas, mod_chain, mod_warlord,
-  finishing_hit_effects
-) VALUES (
-  $1, $2, $3, $4,
-  $5, $6, $7, $8, $9,
-  $10, $11, $12, $13, $14,
-  $15, $16, $17, $18,
-  $19, $20, $21, $22,
-  $23, $24, $25, $26, $27, $28, $29,
-  $30
-)
-ON CONFLICT (id) DO NOTHING;
-`;
-
-function flattenAttack(a: TornAttack): unknown[] {
+function flattenAttackToDrizzle(a: TornAttack) {
   const attacker = a.attacker ?? {};
   const attFac = attacker.faction ?? {};
   const defender = a.defender ?? {};
   const defFac = defender.faction ?? {};
   const mods = a.modifiers ?? {};
 
-  return [
-    a.id,
-    a.code ?? null,
-    a.started ?? null,
-    a.ended ?? null,
-    attacker.id ?? null,
-    attacker.name ?? null,
-    attacker.level ?? null,
-    attFac.id ?? null,
-    attFac.name ?? null,
-    defender.id ?? null,
-    defender.name ?? null,
-    defender.level ?? null,
-    defFac.id ?? null,
-    defFac.name ?? null,
-    a.result ?? null,
-    a.respect_gain ?? null,
-    a.respect_loss ?? null,
-    a.chain ?? null,
-    a.is_interrupted ?? false,
-    a.is_stealthed ?? false,
-    a.is_raid ?? false,
-    a.is_ranked_war ?? false,
-    mods.fair_fight ?? null,
-    mods.war ?? null,
-    mods.retaliation ?? null,
-    mods.group ?? null,
-    mods.overseas ?? null,
-    mods.chain ?? null,
-    mods.warlord ?? null,
-    JSON.stringify(a.finishing_hit_effects ?? []),
-  ];
+  return {
+    id: a.id,
+    code: a.code ?? null,
+    started: a.started ?? null,
+    ended: a.ended ?? null,
+    attacker_id: attacker.id ?? null,
+    attacker_name: attacker.name ?? null,
+    attacker_level: attacker.level ?? null,
+    attacker_faction_id: attFac.id ?? null,
+    attacker_faction_name: attFac.name ?? null,
+    defender_id: defender.id ?? null,
+    defender_name: defender.name ?? null,
+    defender_level: defender.level ?? null,
+    defender_faction_id: defFac.id ?? null,
+    defender_faction_name: defFac.name ?? null,
+    result: a.result ?? null,
+    respect_gain: a.respect_gain ?? null,
+    respect_loss: a.respect_loss ?? null,
+    chain: a.chain ?? null,
+    is_interrupted: a.is_interrupted ?? false,
+    is_stealthed: a.is_stealthed ?? false,
+    is_raid: a.is_raid ?? false,
+    is_ranked_war: a.is_ranked_war ?? false,
+    mod_fair_fight: mods.fair_fight ?? null,
+    mod_war: mods.war ?? null,
+    mod_retaliation: mods.retaliation ?? null,
+    mod_group: mods.group ?? null,
+    mod_overseas: mods.overseas ?? null,
+    mod_chain: mods.chain ?? null,
+    mod_warlord: mods.warlord ?? null,
+    finishing_hit_effects: a.finishing_hit_effects ?? [],
+  };
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -129,8 +106,7 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    await initSchema();
-    const pool = getPool();
+
 
     let url = `https://api.torn.com/v2/faction/attacks?filters=outgoing&limit=100&sort=ASC&from=${from}&to=${to}&key=${apiKey}`;
     let page = 0;
@@ -151,12 +127,13 @@ export const POST: APIRoute = async ({ request }) => {
       const attacks: TornAttack[] = data.attacks ?? [];
 
       // Upsert each attack
-      for (const attack of attacks) {
+      if (attacks.length > 0) {
+        const values = attacks.map(flattenAttackToDrizzle);
         try {
-          await pool.query(UPSERT_SQL, flattenAttack(attack));
-          totalInserted++;
+          await db.insert(attacks).values(values).onConflictDoNothing();
+          totalInserted += values.length;
         } catch {
-          // Skip duplicates / errors on individual rows
+          // Skip duplicates / errors
         }
       }
 

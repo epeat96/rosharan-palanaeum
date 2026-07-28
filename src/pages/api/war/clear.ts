@@ -1,11 +1,11 @@
 import type { APIRoute } from 'astro';
-import { getPool, initSchema } from '../../../lib/db';
+import { db } from '../../../lib/db';
+import { attacks, revives } from '../../../lib/schema';
 
 export const POST: APIRoute = async () => {
   try {
-    await initSchema();
-    const pool = getPool();
-    await pool.query('TRUNCATE TABLE attacks, revives');
+    await db.delete(attacks);
+    await db.delete(revives);
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },

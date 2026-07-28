@@ -1,0 +1,69 @@
+import { pgTable, bigint, text, integer, doublePrecision, boolean, jsonb } from 'drizzle-orm/pg-core';
+
+export const attacks = pgTable('attacks', {
+  id: bigint('id', { mode: 'number' }).primaryKey(),
+  code: text('code'),
+  started: bigint('started', { mode: 'number' }),
+  ended: bigint('ended', { mode: 'number' }),
+
+  attacker_id: bigint('attacker_id', { mode: 'number' }),
+  attacker_name: text('attacker_name'),
+  attacker_level: integer('attacker_level'),
+  attacker_faction_id: bigint('attacker_faction_id', { mode: 'number' }),
+  attacker_faction_name: text('attacker_faction_name'),
+
+  defender_id: bigint('defender_id', { mode: 'number' }),
+  defender_name: text('defender_name'),
+  defender_level: integer('defender_level'),
+  defender_faction_id: bigint('defender_faction_id', { mode: 'number' }),
+  defender_faction_name: text('defender_faction_name'),
+
+  result: text('result'),
+  respect_gain: doublePrecision('respect_gain'),
+  respect_loss: doublePrecision('respect_loss'),
+  chain: integer('chain'),
+  is_interrupted: boolean('is_interrupted').default(false),
+  is_stealthed: boolean('is_stealthed').default(false),
+  is_raid: boolean('is_raid').default(false),
+  is_ranked_war: boolean('is_ranked_war').default(false),
+
+  mod_fair_fight: doublePrecision('mod_fair_fight'),
+  mod_war: doublePrecision('mod_war'),
+  mod_retaliation: doublePrecision('mod_retaliation'),
+  mod_group: doublePrecision('mod_group'),
+  mod_overseas: doublePrecision('mod_overseas'),
+  mod_chain: doublePrecision('mod_chain'),
+  mod_warlord: doublePrecision('mod_warlord'),
+
+  finishing_hit_effects: jsonb('finishing_hit_effects').default('[]'),
+});
+
+export const revives = pgTable('revives', {
+  id: bigint('id', { mode: 'number' }).primaryKey(),
+  timestamp: bigint('timestamp', { mode: 'number' }),
+
+  reviver_id: bigint('reviver_id', { mode: 'number' }),
+  reviver_name: text('reviver_name'),
+  reviver_faction_id: bigint('reviver_faction_id', { mode: 'number' }),
+  reviver_faction_name: text('reviver_faction_name'),
+  reviver_skill: doublePrecision('reviver_skill'),
+
+  target_id: bigint('target_id', { mode: 'number' }),
+  target_name: text('target_name'),
+  target_faction_id: bigint('target_faction_id', { mode: 'number' }),
+  target_faction_name: text('target_faction_name'),
+
+  target_hospital_reason: text('target_hospital_reason'),
+  target_early_discharge: boolean('target_early_discharge').default(false),
+  target_last_action: bigint('target_last_action', { mode: 'number' }),
+  target_online_status: text('target_online_status'),
+
+  success_chance: doublePrecision('success_chance'),
+  result: text('result'),
+});
+
+export const reports = pgTable('reports', {
+  name: text('name').primaryKey(),
+  created_at: bigint('created_at', { mode: 'number' }),
+  data: jsonb('data'),
+});

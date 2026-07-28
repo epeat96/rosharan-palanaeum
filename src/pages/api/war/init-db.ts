@@ -1,10 +1,9 @@
 import type { APIRoute } from 'astro';
-import { getPool, initSchema } from '../../../lib/db';
+
 
 export const POST: APIRoute = async () => {
   try {
-    await initSchema();
-    return new Response(JSON.stringify({ ok: true }), {
+        return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
