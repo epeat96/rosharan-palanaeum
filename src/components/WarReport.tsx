@@ -168,7 +168,7 @@ export default function WarReport() {
   const [startDate, setStartDate] = useState(formatDate(weekAgo));
   const [startTime, setStartTime] = useState('00:00');
   const [endDate, setEndDate] = useState(formatDate(today));
-  const [endTime, setEndTime] = useState('23:59');
+  const [endTime, setEndTime] = useState('23:59:59');
 
   // Status
   const [attackStatus, setAttackStatus] = useState<JobStatus>('idle');
@@ -319,7 +319,7 @@ export default function WarReport() {
             </div>
             <div>
               <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>Start Time</label>
-              <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)}
+              <input type="time" step="1" value={startTime} onChange={e => setStartTime(e.target.value)}
                 className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
             </div>
             <div>
@@ -329,7 +329,7 @@ export default function WarReport() {
             </div>
             <div>
               <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>End Time</label>
-              <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)}
+              <input type="time" step="1" value={endTime} onChange={e => setEndTime(e.target.value)}
                 className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
             </div>
           </div>
