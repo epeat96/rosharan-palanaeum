@@ -147,7 +147,6 @@ export const POST: APIRoute = async ({ request }) => {
       ok: true,
       pages: page,
       inserted: totalInserted,
-      warFactionId,
     }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
