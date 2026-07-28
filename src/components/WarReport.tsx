@@ -628,9 +628,10 @@ export default function WarReport() {
                     </h3>
                     <button 
                       onClick={() => exportToCsv(attackColumns, report.attacks.members, 'attacks_report.csv')}
-                      className="px-3 py-1 parchment-button rounded text-xs"
+                      className="px-3 py-1.5 rounded flex items-center gap-2 transition-all bg-sky-900/30 hover:bg-sky-800/50 text-sky-200 border border-sky-800/50 shadow-sm"
                     >
-                      Export CSV
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      <span className="text-xs font-medium uppercase tracking-wider">Export CSV</span>
                     </button>
                   </div>
                   <DataTable columns={attackColumns} rows={report.attacks.members} />
@@ -696,9 +697,10 @@ export default function WarReport() {
                     </h3>
                     <button 
                       onClick={() => exportToCsv(reviveColumns, report.revives.members, 'revives_report.csv')}
-                      className="px-3 py-1 parchment-button rounded text-xs"
+                      className="px-3 py-1.5 rounded flex items-center gap-2 transition-all bg-emerald-900/30 hover:bg-emerald-800/50 text-emerald-300 border border-emerald-800/50 shadow-sm"
                     >
-                      Export CSV
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      <span className="text-xs font-medium uppercase tracking-wider">Export CSV</span>
                     </button>
                   </div>
                   <DataTable columns={reviveColumns} rows={report.revives.members} />
