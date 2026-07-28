@@ -5,9 +5,15 @@ services:
     build: .
     container_name: rosharan-palanaeum
     restart: unless-stopped
-    # Replace 'traefik-public' with the actual network Traefik uses in your infra
+    depends_on:
+      - db
+    environment:
+      # In production, these should ideally come from an .env file
+      - DATABASE_URL=postgresql://rosharan:secret_pass@db:5432/rosharan_db
+    # Replace 'proxy' with the actual network Traefik uses in your infra
     networks:
       - proxy
+      - db-network
     labels:
       - "traefik.enable=true"
       # Route for projects.epeat.com.py/rosharan-palanaeum
@@ -21,7 +27,25 @@ services:
       # Point Traefik to the Nginx port
       - "traefik.http.services.rosharan-palanaeum.loadbalancer.server.port=80"
 
+  db:
+    image: postgres:16-alpine
+    container_name: rosharan-db-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rosharan
+      POSTGRES_PASSWORD: secret_pass
+      POSTGRES_DB: rosharan_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - db-network
+
 networks:
   # This network must match the one Traefik is attached to
   proxy:
     external: true
+  db-network:
+    driver: bridge
+
+volumes:
+  pgdata:

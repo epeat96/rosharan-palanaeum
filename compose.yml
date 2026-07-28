@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  app:
+    image: node:22-alpine
+    container_name: rosharan-app-dev
+    working_dir: /app
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    ports:
+      - "4321:4321"
+    environment:
+      - DATABASE_URL=postgresql://rosharan:secret_pass@db:5432/rosharan_db
+    # Run the astro dev server in the background so it hot reloads
+    command: npm run dev -- --host 0.0.0.0
+    depends_on:
+      - db
+    networks:
+      - dev-network
+
+  db:
+    image: postgres:16-alpine
+    container_name: rosharan-db-dev
+    environment:
+      POSTGRES_USER: rosharan
+      POSTGRES_PASSWORD: secret_pass
+      POSTGRES_DB: rosharan_db
+    ports:
+      - "5432:5432" # Expose so you can connect via GUI tools locally
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+    networks:
+      - dev-network
+
+networks:
+  dev-network:
+    driver: bridge
+
+volumes:
+  pgdata-dev:
