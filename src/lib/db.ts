@@ -77,6 +77,12 @@ CREATE TABLE IF NOT EXISTS revives (
     success_chance          DOUBLE PRECISION,
     result                  TEXT
 );
+
+CREATE TABLE IF NOT EXISTS reports (
+    name TEXT PRIMARY KEY,
+    created_at BIGINT,
+    data JSONB
+);
 `;
 
 export async function initSchema(): Promise<void> {

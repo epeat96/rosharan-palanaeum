@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid,
 } from 'recharts';
@@ -180,6 +180,12 @@ export default function WarReport() {
   const [report, setReport] = useState<ReportData | null>(null);
   const [loadingReport, setLoadingReport] = useState(false);
 
+  // Saved Reports
+  const [savedReports, setSavedReports] = useState<{ name: string; created_at: number }[]>([]);
+  const [currentReportName, setCurrentReportName] = useState<string | null>(null);
+  const [saveNameInput, setSaveNameInput] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
   const headers = useCallback(() => {
     const key = getApiKey();
     return key ? { 'Authorization': `ApiKey ${key}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
@@ -257,6 +263,7 @@ export default function WarReport() {
   // ── Load Report ──────────────────────────────────────────────────────────
   const loadReport = useCallback(async () => {
     setLoadingReport(true);
+    setCurrentReportName(null);
     try {
       await initDb();
       const res = await fetch(`${base}/api/war/report`);
@@ -269,6 +276,84 @@ export default function WarReport() {
       setLoadingReport(false);
     }
   }, [base, initDb]);
+
+  // ── Saved Reports Management ─────────────────────────────────────────────
+  
+  const loadSavedReportsList = useCallback(async () => {
+    try {
+      const res = await fetch(`${base}/api/war/reports`);
+      if (res.ok) {
+        const data = await res.json();
+        setSavedReports(data);
+      }
+    } catch (err) {
+      console.error('Failed to load saved reports list', err);
+    }
+  }, [base]);
+
+  useEffect(() => {
+    loadSavedReportsList();
+  }, [loadSavedReportsList]);
+
+  const loadReportByName = useCallback(async (name: string) => {
+    setLoadingReport(true);
+    try {
+      const res = await fetch(`${base}/api/war/reports/${encodeURIComponent(name)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed');
+      setReport(data);
+      setCurrentReportName(name);
+      setStatusMsg(`✓ Loaded saved report: ${name}`);
+    } catch (err) {
+      setStatusMsg(`✗ Error loading report '${name}': ${err instanceof Error ? err.message : 'Unknown error'}`);
+    } finally {
+      setLoadingReport(false);
+    }
+  }, [base]);
+
+  const deleteReport = useCallback(async (name: string) => {
+    if (!confirm(`Are you sure you want to delete the report '${name}'?`)) return;
+    try {
+      const res = await fetch(`${base}/api/war/reports/${encodeURIComponent(name)}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed');
+      }
+      setStatusMsg(`✓ Deleted report: ${name}`);
+      if (currentReportName === name) {
+        setReport(null);
+        setCurrentReportName(null);
+      }
+      loadSavedReportsList();
+    } catch (err) {
+      setStatusMsg(`✗ Error deleting report '${name}': ${err instanceof Error ? err.message : 'Unknown error'}`);
+    }
+  }, [base, currentReportName, loadSavedReportsList]);
+
+  const saveReport = useCallback(async () => {
+    if (!report || !saveNameInput.trim()) return;
+    setIsSaving(true);
+    try {
+      const name = saveNameInput.trim();
+      const res = await fetch(`${base}/api/war/reports`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, data: report }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed');
+      }
+      setStatusMsg(`✓ Report saved as '${name}'`);
+      setCurrentReportName(name);
+      setSaveNameInput('');
+      loadSavedReportsList();
+    } catch (err) {
+      setStatusMsg(`✗ Error saving report: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [base, report, saveNameInput, loadSavedReportsList]);
 
   const isRunning = attackStatus === 'running' || reviveStatus === 'running' || clearStatus === 'running';
 
@@ -292,6 +377,48 @@ export default function WarReport() {
 
   return (
     <div className="space-y-8">
+
+      {/* ── Saved Reports Panel ─────────────────────────────────────────── */}
+      {savedReports.length > 0 && (
+        <div className="stat-card rounded-lg p-6">
+          <h2 style={{
+            fontFamily: "'Cinzel Decorative', 'Cinzel', serif",
+            fontSize: '1.1rem',
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+            color: 'var(--gold-bright)',
+            marginBottom: '1rem',
+          }}>
+            📁 Saved Reports
+          </h2>
+          <div className="flex flex-wrap gap-3">
+            {savedReports.map(sr => (
+              <div key={sr.name} className="flex items-center" style={{
+                background: 'rgba(20,15,8,0.8)',
+                border: '1px solid var(--bronze-frame)',
+                borderRadius: '6px',
+                overflow: 'hidden'
+              }}>
+                <button 
+                  onClick={() => loadReportByName(sr.name)}
+                  className="px-3 py-1.5 hover:bg-stone-800 transition-colors"
+                  style={{ color: currentReportName === sr.name ? 'var(--gold-shine)' : 'var(--parchment-bright)', fontSize: '0.85rem' }}
+                >
+                  {sr.name}
+                </button>
+                <button 
+                  onClick={() => deleteReport(sr.name)}
+                  className="px-2 py-1.5 hover:bg-red-900/30 transition-colors border-l border-bronze-frame"
+                  style={{ color: 'var(--crimson-bright)', fontSize: '0.75rem' }}
+                  title="Delete Report"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Data Controls Panel ─────────────────────────────────────────── */}
       <div className="stat-card rounded-lg p-6">
@@ -386,6 +513,34 @@ export default function WarReport() {
 
       {report && (
         <>
+          {/* ═══════════ SAVE / HEADER SECTION ═══════════ */}
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-stone-900/50 p-4 rounded-lg border border-bronze-frame">
+            <div>
+              <h3 style={{ fontFamily: "'Cinzel', serif", color: 'var(--gold-bright)', fontSize: '1.1rem' }}>
+                {currentReportName ? `Viewing Saved Report: ${currentReportName}` : 'Viewing Live Report Data'}
+              </h3>
+            </div>
+            {!currentReportName && (
+              <div className="flex items-center gap-2">
+                <input 
+                  type="text" 
+                  placeholder="Report Name..." 
+                  value={saveNameInput}
+                  onChange={e => setSaveNameInput(e.target.value)}
+                  className="parchment-input rounded px-2 py-1 text-sm w-48"
+                />
+                <button 
+                  onClick={saveReport} 
+                  disabled={isSaving || !saveNameInput.trim()}
+                  className="btn-gold rounded px-3 py-1 text-xs"
+                  style={{ opacity: isSaving || !saveNameInput.trim() ? 0.5 : 1 }}
+                >
+                  {isSaving ? 'Saving...' : '💾 Save As'}
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* ═══════════ ATTACKS SECTION ═══════════ */}
           <div>
             <div className="gem-divider px-2 mb-6">
