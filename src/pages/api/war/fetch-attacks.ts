@@ -124,11 +124,11 @@ export const POST: APIRoute = async ({ request }) => {
         return new Response(JSON.stringify({ error: data.error.error || 'Torn API error' }), { status: 502 });
       }
 
-      const attacks: TornAttack[] = data.attacks ?? [];
+      const tornAttacks: TornAttack[] = data.attacks ?? [];
 
       // Upsert each attack
-      if (attacks.length > 0) {
-        const values = attacks.map(flattenAttackToDrizzle);
+      if (tornAttacks.length > 0) {
+        const values = tornAttacks.map(flattenAttackToDrizzle);
         try {
           await db.insert(attacks).values(values).onConflictDoNothing();
           totalInserted += values.length;

@@ -713,7 +713,7 @@ export default function WarReport() {
                       <span className="text-xs font-medium uppercase tracking-wider">Export CSV</span>
                     </button>
                   </div>
-                  <DataTable columns={attackColumns} rows={report.attacks.members} />
+                  <DataTable columns={attackColumns} rows={report.attacks.members as unknown as Record<string, unknown>[]} />
                 </div>
               </>
             )}
@@ -782,7 +782,7 @@ export default function WarReport() {
                       <span className="text-xs font-medium uppercase tracking-wider">Export CSV</span>
                     </button>
                   </div>
-                  <DataTable columns={reviveColumns} rows={report.revives.members} />
+                  <DataTable columns={reviveColumns} rows={report.revives.members as unknown as Record<string, unknown>[]} />
                 </div>
               </>
             )}
