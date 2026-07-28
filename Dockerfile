@@ -10,6 +10,9 @@ RUN npm ci
 # Copy the rest of the application
 COPY . .
 
+# Set base path for prod build
+ENV BASE_PATH=/rosharan-palanaeum
+
 # Build the Astro site (now in SSR mode)
 RUN npm run build
 

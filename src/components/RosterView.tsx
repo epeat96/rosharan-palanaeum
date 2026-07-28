@@ -302,9 +302,10 @@ export default function RosterView() {
       }
 
       // Fetch all three factions in parallel
+      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
       const results = await Promise.allSettled(
         FACTIONS.map(f =>
-          fetch(`/rosharan-palanaeum/api/torn/faction/${f.id}/members`, {
+          fetch(`${base}/api/torn/faction/${f.id}/members`, {
             headers: {
               'Authorization': `ApiKey ${key}`
             }

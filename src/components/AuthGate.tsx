@@ -61,8 +61,9 @@ async function verifyWithTorn(apiKey: string): Promise<{
 }> {
   try {
     // Torn API v2 — selections=basic returns profile obj, faction returns faction obj
+    const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
     const res = await fetch(
-      `/rosharan-palanaeum/api/torn/user?selections=basic,faction`,
+      `${base}/api/torn/user?selections=basic,faction`,
       {
         headers: {
           'Authorization': `ApiKey ${apiKey}`

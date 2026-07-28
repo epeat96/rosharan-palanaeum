@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 
 const guides = await getCollection('guides');
 const sorted = guides.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 ---
 
 <BaseLayout title="Combat Guides" description="Rosharan Alliance combat strategies and faction guides" activeNav="/guides">
@@ -33,7 +34,7 @@ const sorted = guides.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.v
         <article class={`parchment-panel rounded-lg p-5 animate-fade-in-up delay-${Math.min(i * 100 + 100, 500)}`}>
           <div class="flex items-start justify-between gap-3 mb-2">
             <h3 class="text-base font-bold leading-snug" style="font-family: 'Cinzel', serif; color: var(--ink-dark);">
-              <a href={`/rosharan-palanaeum/guides/${id}`} class="hover:text-gold transition-colors">{data.title}</a>
+              <a href={`${base}/guides/${id}`} class="hover:text-gold transition-colors">{data.title}</a>
             </h3>
             {data.featured && (
               <span class="text-xs px-2 py-0.5 rounded-full shrink-0" style="background: var(--gold-mid); color: var(--ink-dark); font-family: 'Cinzel', serif;">

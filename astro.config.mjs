@@ -8,7 +8,7 @@ import node from '@astrojs/node';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://projects.epeat.com.py',
-  base: '/rosharan-palanaeum',
+  base: process.env.BASE_PATH || '/',
   output: 'server',
   integrations: [react()],
 

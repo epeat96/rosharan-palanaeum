@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ApiKeyManager from '../../components/ApiKeyManager';
+import ApiKeyManager from '../../components/ApiKeyManager.tsx';
+const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 ---
 
 <BaseLayout title="Dashboard" description="Rosharan Palanaeum — Torn.com utility dashboard" activeNav="/tools/dashboard">
@@ -31,7 +32,7 @@ import ApiKeyManager from '../../components/ApiKeyManager';
         <nav aria-label="Tool catalogue" class="space-y-5">
           <!-- General Lore -->
           <div class="catalogue-item">
-            <a href="/rosharan-palanaeum/" class="flex items-center gap-3 py-2 group">
+            <a href={`${base}/`} class="flex items-center gap-3 py-2 group">
               <span class="text-xl">📖</span>
               <div>
                 <p class="font-semibold text-sm" style="font-family: 'Cinzel', serif; color: var(--ink-mid);">General Lore</p>
@@ -42,7 +43,7 @@ import ApiKeyManager from '../../components/ApiKeyManager';
 
           <!-- Combat Guides -->
           <div class="catalogue-item">
-            <a href="/rosharan-palanaeum/guides" class="flex items-center gap-3 py-2 group">
+            <a href={`${base}/guides`} class="flex items-center gap-3 py-2 group">
               <span class="text-xl">⚔️</span>
               <div>
                 <p class="font-semibold text-sm" style="font-family: 'Cinzel', serif; color: var(--ink-mid);">Combat Guides</p>
@@ -53,7 +54,7 @@ import ApiKeyManager from '../../components/ApiKeyManager';
 
           <!-- Dashboard (active) -->
           <div class="catalogue-item">
-            <a href="/rosharan-palanaeum/tools/dashboard" class="flex items-center gap-3 py-2 group" aria-current="page">
+            <a href={`${base}/tools/dashboard`} class="flex items-center gap-3 py-2 group" aria-current="page">
               <span class="text-xl">🔮</span>
               <div>
                 <p class="font-semibold text-sm" style="font-family: 'Cinzel', serif; color: var(--gold-bright);">Dashboard</p>
@@ -64,7 +65,7 @@ import ApiKeyManager from '../../components/ApiKeyManager';
 
           <!-- History -->
           <div class="catalogue-item">
-            <a href="/rosharan-palanaeum/history" class="flex items-center gap-3 py-2 group">
+            <a href={`${base}/history`} class="flex items-center gap-3 py-2 group">
               <span class="text-xl">🏛️</span>
               <div>
                 <p class="font-semibold text-sm" style="font-family: 'Cinzel', serif; color: var(--ink-mid);">History</p>
