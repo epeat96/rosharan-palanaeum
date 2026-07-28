@@ -66,7 +66,7 @@ async function verifyWithTorn(apiKey: string): Promise<{
       `${base}/api/torn/user?selections=basic,faction`,
       {
         headers: {
-          'Authorization': `ApiKey ${apiKey}`
+          'X-Torn-ApiKey': apiKey
         },
         credentials: 'same-origin'
       }

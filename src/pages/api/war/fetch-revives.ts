@@ -76,11 +76,10 @@ function flattenRevive(r: TornRevive): unknown[] {
 
 export const POST: APIRoute = async ({ request }) => {
   // Auth
-  const authHeader = request.headers.get('Authorization');
-  if (!authHeader?.startsWith('ApiKey ')) {
-    return new Response(JSON.stringify({ error: 'Missing API key' }), { status: 401 });
+  const apiKey = request.headers.get('X-Torn-ApiKey');
+  if (!apiKey) {
+    return new Response(JSON.stringify({ error: 'Missing or invalid X-Torn-ApiKey header' }), { status: 401 });
   }
-  const apiKey = authHeader.replace('ApiKey ', '').trim();
 
   // Body
   let from: number, to: number;

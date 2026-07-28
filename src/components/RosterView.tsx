@@ -307,7 +307,7 @@ export default function RosterView() {
         FACTIONS.map(f =>
           fetch(`${base}/api/torn/faction/${f.id}/members`, {
             headers: {
-              'Authorization': `ApiKey ${key}`
+              'X-Torn-ApiKey': key
             },
             credentials: 'same-origin'
           })

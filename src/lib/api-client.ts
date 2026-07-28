@@ -23,7 +23,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}): Pro
 
   const defaultHeaders: Record<string, string> = {};
   if (apiKey) {
-    defaultHeaders['Authorization'] = `ApiKey ${apiKey}`;
+    defaultHeaders['X-Torn-ApiKey'] = apiKey;
   }
   
   if (options.method && options.method.toUpperCase() !== 'GET') {

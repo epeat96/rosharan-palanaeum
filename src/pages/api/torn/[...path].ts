@@ -6,14 +6,12 @@ export const GET: APIRoute = async ({ params, request }) => {
     return new Response(JSON.stringify({ error: 'Missing API path' }), { status: 400 });
   }
 
-  // Get the API key from the Authorization header sent by the client
-  const authHeader = request.headers.get('Authorization');
-  let apiKey = '';
-  
-  if (authHeader && authHeader.startsWith('ApiKey ')) {
-    apiKey = authHeader.replace('ApiKey ', '').trim();
-  } else {
-    return new Response(JSON.stringify({ error: 'Missing or invalid Authorization header' }), { status: 401 });
+  // Get the API key from the X-Torn-ApiKey header sent by the client
+  const apiKey = request.headers.get('X-Torn-ApiKey');
+
+  // Verify it exists
+  if (!apiKey) {
+    return new Response(JSON.stringify({ error: 'Missing or invalid X-Torn-ApiKey header' }), { status: 401 });
   }
 
   // Construct the Torn API URL, forwarding any query parameters (like selections)
