@@ -108,7 +108,7 @@ export const POST: APIRoute = async ({ request }) => {
   try {
 
 
-    let url = `https://api.torn.com/v2/faction/attacks?filters=outgoing&limit=100&sort=ASC&from=${from}&to=${to}&key=${apiKey}`;
+    let url = `https://api.torn.com/v2/faction/attacks?limit=100&sort=ASC&from=${from}&to=${to}&key=${apiKey}`;
     let page = 0;
     let totalInserted = 0;
 
