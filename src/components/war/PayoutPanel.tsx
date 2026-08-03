@@ -106,7 +106,7 @@ export const PayoutPanel = ({ members, meta, reportName }: PayoutPanelProps) => 
         <thead>
           <tr>
             <th>Member</th>
-            <th>Shares</th>
+            <th>Earned Shares</th>
             <th>Amount ($)</th>
             <th>Action</th>
           </tr>
