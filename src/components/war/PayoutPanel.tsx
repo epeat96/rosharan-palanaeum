@@ -169,8 +169,10 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
       return;
     }
     
+    const payerName = localStorage.getItem('rosharan_player_name') || 'Unknown';
+
     // Update local state to strike out the member
-    const newRows = rows.map(r => r.memberId === memberId ? { ...r, paid: true } : r);
+    const newRows = rows.map(r => r.memberId === memberId ? { ...r, paid: true, paidBy: payerName } : r);
     setRows(newRows);
     
     // Save state back to backend so we don't lose progress
@@ -229,7 +231,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                 />
               </td>
               <td className={!row.enabled ? 'line-through text-gray-500' : ''}>
-                {row.member}
+                {row.member} {row.paid && <span className="ml-2 text-green-400 text-xs">(Paid by {row.paidBy || 'Unknown'})</span>}
               </td>
               <td>
                 <input 

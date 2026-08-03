@@ -74,4 +74,5 @@ export interface PayoutRow {
   amount: number;
   enabled: boolean;
   paid: boolean;
+  paidBy?: string;
 }
