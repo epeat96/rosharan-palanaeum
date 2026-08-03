@@ -87,6 +87,8 @@ export default function WarReport() {
   const [endDate, setEndDate] = useState(formatDate(today));
   const [endTime, setEndTime] = useState('23:59:59');
 
+  const [warId, setWarId] = useState('');
+
   // Status
   const [attackStatus, setAttackStatus] = useState<JobStatus>('idle');
   const [reviveStatus, setReviveStatus] = useState<JobStatus>('idle');
@@ -110,13 +112,13 @@ export default function WarReport() {
   }, []);
 
   // ── Fetch Attacks ────────────────────────────────────────────────────────
-  const fetchAttacks = useCallback(async () => {
+  const fetchAttacks = useCallback(async (overrideFrom?: number, overrideTo?: number) => {
     setAttackStatus('running');
     setStatusMsg('Fetching attacks from Torn API… This may take a while.');
     try {
       await initDb();
-      const fromTs = toUTCTimestamp(startDate, startTime);
-      const toTs = toUTCTimestamp(endDate, endTime);
+      const fromTs = overrideFrom ?? toUTCTimestamp(startDate, startTime);
+      const toTs = overrideTo ?? toUTCTimestamp(endDate, endTime);
       const res = await apiFetch(`/api/war/fetch-attacks`, {
         method: 'POST',
         body: JSON.stringify({ from: fromTs, to: toTs }),
@@ -132,13 +134,13 @@ export default function WarReport() {
   }, [base, startDate, startTime, endDate, endTime, initDb]);
 
   // ── Fetch Revives ────────────────────────────────────────────────────────
-  const fetchRevives = useCallback(async () => {
+  const fetchRevives = useCallback(async (overrideFrom?: number, overrideTo?: number) => {
     setReviveStatus('running');
     setStatusMsg('Fetching revives from Torn API… This may take a while.');
     try {
       await initDb();
-      const fromTs = toUTCTimestamp(startDate, startTime);
-      const toTs = toUTCTimestamp(endDate, endTime);
+      const fromTs = overrideFrom ?? toUTCTimestamp(startDate, startTime);
+      const toTs = overrideTo ?? toUTCTimestamp(endDate, endTime);
       const res = await apiFetch(`/api/war/fetch-revives`, {
         method: 'POST',
         body: JSON.stringify({ from: fromTs, to: toTs }),
@@ -172,13 +174,13 @@ export default function WarReport() {
   }, [base]);
 
   // ── Load Report ──────────────────────────────────────────────────────────
-  const loadReport = useCallback(async () => {
+  const loadReport = useCallback(async (overrideFrom?: number, overrideTo?: number) => {
     setLoadingReport(true);
     setCurrentReportName(null);
     try {
       await initDb();
-      const fromTs = toUTCTimestamp(startDate, startTime);
-      const toTs = toUTCTimestamp(endDate, endTime);
+      const fromTs = overrideFrom ?? toUTCTimestamp(startDate, startTime);
+      const toTs = overrideTo ?? toUTCTimestamp(endDate, endTime);
       const res = await apiFetch(`/api/war/report?from=${fromTs}&to=${toTs}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
@@ -190,7 +192,36 @@ export default function WarReport() {
     }
   }, [initDb, startDate, startTime, endDate, endTime]);
 
+  const loadFromWarId = useCallback(async () => {
+    setStatusMsg(`Fetching war details for ID ${warId}...`);
+    try {
+      const res = await apiFetch(`/api/war/get-war-times?warId=${encodeURIComponent(warId)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to fetch war details');
+      
+      const { start, end } = data;
+      
+      // Update inputs for UX
+      const startDateObj = new Date(start * 1000);
+      const endDateObj = new Date(end * 1000);
+      setStartDate(formatDate(startDateObj));
+      setStartTime(startDateObj.toISOString().substr(11, 8));
+      setEndDate(formatDate(endDateObj));
+      setEndTime(endDateObj.toISOString().substr(11, 8));
+
+      // Run pipeline
+      await fetchAttacks(start, end);
+      await fetchRevives(start, end);
+      await loadReport(start, end);
+      
+      setStatusMsg(`✓ Successfully loaded data for War ID ${warId}`);
+    } catch (err) {
+      setStatusMsg(`✗ Error: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    }
+  }, [warId, fetchAttacks, fetchRevives, loadReport]);
+
   // Set default save name when a new live report is loaded
+
   useEffect(() => {
     if (report && !currentReportName) {
       const oppFaction = report.meta?.opposingFactionName || 'Unknown Faction';
@@ -349,41 +380,58 @@ export default function WarReport() {
           <p style={{ fontFamily: "'Cinzel', serif", fontSize: '0.7rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--parchment-mid)', marginBottom: '0.5rem' }}>
             Time Range (UTC)
           </p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div>
-              <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>Start Date</label>
-              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
-                className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
+          <div className="flex flex-col md:flex-row gap-4 mb-4">
+            <div className="flex items-end gap-3 flex-1 bg-stone-900/40 p-3 rounded border border-stone-800">
+              <div className="flex-1">
+                <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>Start Date</label>
+                <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
+                  className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
+              </div>
+              <div className="flex-1">
+                <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>Start Time</label>
+                <input type="text" placeholder="HH:MM:SS" pattern="[0-2][0-9]:[0-5][0-9]:[0-5][0-9]" value={startTime} onChange={e => setStartTime(e.target.value)}
+                  className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
+              </div>
+              <div className="flex-1">
+                <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>End Date</label>
+                <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
+                  className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
+              </div>
+              <div className="flex-1">
+                <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>End Time</label>
+                <input type="text" placeholder="HH:MM:SS" pattern="[0-2][0-9]:[0-5][0-9]:[0-5][0-9]" value={endTime} onChange={e => setEndTime(e.target.value)}
+                  className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
+              </div>
             </div>
-            <div>
-              <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>Start Time</label>
-              <input type="text" placeholder="HH:MM:SS" pattern="[0-2][0-9]:[0-5][0-9]:[0-5][0-9]" value={startTime} onChange={e => setStartTime(e.target.value)}
-                className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
-            </div>
-            <div>
-              <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>End Date</label>
-              <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
-                className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
-            </div>
-            <div>
-              <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>End Time</label>
-              <input type="text" placeholder="HH:MM:SS" pattern="[0-2][0-9]:[0-5][0-9]:[0-5][0-9]" value={endTime} onChange={e => setEndTime(e.target.value)}
-                className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
+
+            <div className="flex items-end gap-2 shrink-0 bg-stone-900/40 p-3 rounded border border-stone-800">
+              <div>
+                <label style={{ fontSize: '0.7rem', color: 'var(--parchment-mid)' }}>War ID (Auto-Config)</label>
+                <input type="text" placeholder="e.g. 46631" value={warId} onChange={e => setWarId(e.target.value)}
+                  className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
+              </div>
+              <button 
+                onClick={loadFromWarId} 
+                disabled={isRunning || !warId.trim()} 
+                className="btn-gold rounded px-3 py-1.5 text-sm h-[32px] shrink-0"
+                style={{ opacity: isRunning || !warId.trim() ? 0.5 : 1, cursor: isRunning || !warId.trim() ? 'not-allowed' : 'pointer' }}>
+                Load from ID
+              </button>
             </div>
           </div>
         </div>
 
         {/* Action Buttons */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <button onClick={fetchAttacks} disabled={isRunning} className="btn-gold rounded py-2 px-3"
+          <button onClick={() => fetchAttacks()} disabled={isRunning} className="btn-gold rounded py-2 px-3"
             style={{ opacity: isRunning ? 0.5 : 1, cursor: isRunning ? 'not-allowed' : 'pointer' }}>
             {attackStatus === 'running' ? '⏳ Fetching…' : '⚔️ Fetch Attacks'}
           </button>
-          <button onClick={fetchRevives} disabled={isRunning} className="btn-gold rounded py-2 px-3"
+          <button onClick={() => fetchRevives()} disabled={isRunning} className="btn-gold rounded py-2 px-3"
             style={{ opacity: isRunning ? 0.5 : 1, cursor: isRunning ? 'not-allowed' : 'pointer' }}>
             {reviveStatus === 'running' ? '⏳ Fetching…' : '💉 Fetch Revives'}
           </button>
-          <button onClick={loadReport} disabled={isRunning || loadingReport} className="btn-gold rounded py-2 px-3"
+          <button onClick={() => loadReport()} disabled={isRunning || loadingReport} className="btn-gold rounded py-2 px-3"
             style={{ opacity: isRunning || loadingReport ? 0.5 : 1, cursor: isRunning || loadingReport ? 'not-allowed' : 'pointer' }}>
             {loadingReport ? '⏳ Loading…' : '📊 Load Report'}
           </button>
