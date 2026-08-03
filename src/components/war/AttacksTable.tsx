@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import type { MemberAttackMetrics } from './types';
+import { WAR_CONFIG } from '../../lib/warConfig';
 
 interface AttacksTableProps {
   members: MemberAttackMetrics[];
@@ -62,7 +63,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
             <tr>
               {[
                 { key: 'member', label: 'Member' },
-                { key: 'rank', label: 'Rank' },
+                { key: 'rank', label: 'Rank (Min)' },
                 { key: 'inside', label: 'Inside' },
                 { key: 'validOutside', label: 'Valid Outside' },
                 { key: 'invalidOutside', label: 'Invalid Outside' },
@@ -70,8 +71,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                 { key: 'defensiveRevives', label: 'Def. Revives' },
                 { key: 'offensiveRevives', label: 'Off. Revives' },
                 { key: 'validScore', label: 'Valid Score' },
-                { key: 'shareTier', label: 'Share Tier' },
-                { key: 'effectiveShares', label: 'Eff. Shares' },
+                { key: 'effectiveShares', label: 'Earned Shares' },
                 { key: 'losses', label: 'Hits Fed' },
               ].map(col => (
                 <th key={col.key} onClick={() => requestSort(col.key as keyof MemberAttackMetrics)} style={{
@@ -94,24 +94,29 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
             </tr>
           </thead>
           <tbody>
-            {sortedMembers.map((m, i) => (
-              <tr key={i} style={{ borderBottom: '1px solid rgba(92,61,30,0.2)' }}>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'left', whiteSpace: 'nowrap' }}>{m.member}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.rank}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.inside}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.validOutside}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.invalidOutside}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.defensiveHosps}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.defensiveRevives}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.offensiveRevives}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.validScore.toFixed(1)}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: TIER_COLORS[m.shareTier] || 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.shareTier}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.effectiveShares.toFixed(2)}x</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  {m.losses === 0 ? '—' : <span style={{ color: 'var(--red-alert, #f87171)' }}>{m.losses}</span>}
-                </td>
-              </tr>
-            ))}
+            {sortedMembers.map((m, i) => {
+              const rankFloor = WAR_CONFIG.rankFloors[m.rank];
+              const floorDisplay = rankFloor !== undefined ? `(${rankFloor})` : '(0)';
+              return (
+                <tr key={i} style={{ borderBottom: '1px solid rgba(92,61,30,0.2)' }}>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'left', whiteSpace: 'nowrap' }}>{m.member}</td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {m.rank} <span style={{ opacity: 0.6, fontSize: '0.9em' }}>{floorDisplay}</span>
+                  </td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.inside}</td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.validOutside}</td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.invalidOutside}</td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.defensiveHosps}</td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.defensiveRevives}</td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.offensiveRevives}</td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.validScore.toFixed(1)}</td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: TIER_COLORS[m.shareTier] || 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 'bold' }}>{m.effectiveShares.toFixed(2)}x</td>
+                  <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {m.losses === 0 ? '—' : <span style={{ color: 'var(--red-alert, #f87171)' }}>{m.losses}</span>}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
