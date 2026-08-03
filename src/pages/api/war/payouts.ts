@@ -2,6 +2,8 @@ import type { APIRoute } from 'astro';
 import { db } from '../../../lib/db';
 import { reports } from '../../../lib/schema';
 
+import { eq } from 'drizzle-orm';
+
 export const POST: APIRoute = async ({ request }) => {
   try {
     const body = await request.json();
@@ -10,14 +12,17 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'Missing name, budget, or distribution' }), { status: 400 });
     }
 
-    const createdAt = Math.floor(Date.now() / 1000);
-    const dbName = `payout:${name}:${createdAt}`;
-    const data = { type: 'payout', name, budget, distribution, createdAt };
+    // Fetch existing report
+    const existing = await db.select().from(reports).where(eq(reports.name, name)).limit(1);
+    if (!existing.length) {
+      return new Response(JSON.stringify({ error: 'Report not found. You must save the report before saving payouts.' }), { status: 404 });
+    }
+    const reportData = existing[0].data as any;
+    reportData.payout = { budget, distribution };
 
-    await db.insert(reports).values({ name: dbName, created_at: createdAt, data }).onConflictDoUpdate({
-      target: reports.name,
-      set: { data, created_at: createdAt }
-    });
+    await db.update(reports)
+      .set({ data: reportData })
+      .where(eq(reports.name, name));
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,

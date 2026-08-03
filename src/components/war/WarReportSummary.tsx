@@ -90,7 +90,7 @@ export function WarReportSummary({ report, reportName }: WarReportSummaryProps) 
       <div className="gem-divider" />
 
       <section>
-        <PayoutPanel members={report.attacks.members} meta={report.meta} reportName={reportName} />
+        <PayoutPanel members={report.attacks.members} meta={report.meta} reportName={reportName} initialPayout={report.payout} />
       </section>
 
       <div className="gem-divider" />

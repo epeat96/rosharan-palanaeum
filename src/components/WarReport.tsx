@@ -245,7 +245,7 @@ export default function WarReport() {
       const res = await apiFetch(`/api/war/reports/${encodeURIComponent(name)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
-      setReport(data);
+      setReport(data.data);
       setCurrentReportName(name);
       setStatusMsg(`✓ Loaded saved report: ${name}`);
     } catch (err) {

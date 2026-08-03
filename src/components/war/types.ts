@@ -61,6 +61,10 @@ export interface ReportData {
     members: MemberReviveMetrics[];
     raw: any[];
   };
+  payout?: {
+    budget: number;
+    distribution: PayoutRow[];
+  };
 }
 
 export interface PayoutRow {
@@ -69,4 +73,5 @@ export interface PayoutRow {
   shares: number;
   amount: number;
   enabled: boolean;
+  paid: boolean;
 }
