@@ -269,7 +269,8 @@ export function buildWarMetrics(
   allAttacks: RawAttack[],
   allRevives: RawRevive[],
   ourFactionId: number,
-  memberRoles: Map<number, string>
+  memberRoles: Map<number, string>,
+  memberNames: Map<number, string> = new Map()
 ): WarMetricsResult {
   const classifiedAttacks = classifyOutgoingAttacks(allAttacks, ourFactionId);
   const lossesMap = computeLosses(allAttacks, ourFactionId);
@@ -347,6 +348,9 @@ export function buildWarMetrics(
 
   // Build name lookup
   const nameMap = new Map<number, string>();
+  for (const [id, name] of memberNames.entries()) {
+    nameMap.set(id, name);
+  }
   for (const a of allAttacks) {
     if (a.attacker_id && a.attacker_name) nameMap.set(a.attacker_id, a.attacker_name);
     if (a.defender_id && a.defender_name) nameMap.set(a.defender_id, a.defender_name);

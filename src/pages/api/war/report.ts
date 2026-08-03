@@ -14,6 +14,7 @@ export const GET: APIRoute = async ({ request }) => {
 
     let ourFactionId = 0;
     const memberRoles = new Map<number, string>();
+    const memberNames = new Map<number, string>();
 
     if (apiKey) {
       try {
@@ -27,10 +28,12 @@ export const GET: APIRoute = async ({ request }) => {
             if (Array.isArray(data.members)) {
               for (const member of data.members) {
                 memberRoles.set(member.id, member.position);
+                memberNames.set(member.id, member.name);
               }
             } else {
               for (const [userIdStr, info] of Object.entries(data.members)) {
                 memberRoles.set(Number(userIdStr), (info as any).position);
+                memberNames.set(Number(userIdStr), (info as any).name);
               }
             }
           }
@@ -89,7 +92,8 @@ export const GET: APIRoute = async ({ request }) => {
       attacksResult as RawAttack[],
       revivesResult as RawRevive[],
       ourFactionId,
-      memberRoles
+      memberRoles,
+      memberNames
     );
 
     return new Response(JSON.stringify(metricsResult), {
