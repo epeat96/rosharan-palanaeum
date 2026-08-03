@@ -24,8 +24,14 @@ export const GET: APIRoute = async ({ request }) => {
             ourFactionId = data.faction.id;
           }
           if (data?.members) {
-            for (const [userIdStr, info] of Object.entries(data.members)) {
-              memberRoles.set(Number(userIdStr), (info as any).position);
+            if (Array.isArray(data.members)) {
+              for (const member of data.members) {
+                memberRoles.set(member.id, member.position);
+              }
+            } else {
+              for (const [userIdStr, info] of Object.entries(data.members)) {
+                memberRoles.set(Number(userIdStr), (info as any).position);
+              }
             }
           }
         }
