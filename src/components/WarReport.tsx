@@ -1,55 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid,
-} from 'recharts';
 import { apiFetch } from '../lib/api-client';
-
-// ── Types ────────────────────────────────────────────────────────────────────
-
-interface MemberAttack {
-  attackerId: number;
-  member: string;
-  total: number;
-  totalValid: number;
-  totalInvalid: number;
-  inside: number;
-  validOutside: number;
-  invalidOutside: number;
-}
-
-interface MemberRevive {
-  reviverId: number;
-  member: string;
-  total: number;
-  successful: number;
-  failed: number;
-  avgChancePct: number;
-}
-
-interface ReportData {
-  meta?: {
-    opposingFactionName: string;
-  };
-  attacks: {
-    total: number;
-    totalValid: number;
-    totalInvalid: number;
-    inside: number;
-    validOutside: number;
-    invalidOutside: number;
-    uniqueAttackers: number;
-    members: MemberAttack[];
-    raw?: any[];
-  };
-  revives: {
-    total: number;
-    successful: number;
-    failed: number;
-    uniqueRevivers: number;
-    members: MemberRevive[];
-    raw?: any[];
-  };
-}
+import type { ReportData } from './war/types';
+import { WarReportSummary } from './war/WarReportSummary';
 
 type JobStatus = 'idle' | 'running' | 'done' | 'error';
 
@@ -74,27 +26,6 @@ function formatDate(d: Date): string {
 function toUTCTimestamp(dateStr: string, timeStr: string): number {
   const dt = new Date(`${dateStr}T${timeStr}Z`);
   return Math.floor(dt.getTime() / 1000);
-}
-
-// ── Stat Card ────────────────────────────────────────────────────────────────
-
-function StatCard({ label, value, detail, icon }: { label: string; value: string; detail?: string; icon: string }) {
-  return (
-    <div className="stat-card rounded-lg p-4 text-center">
-      <div className="text-2xl mb-1">{icon}</div>
-      <div style={{ fontFamily: "'Cinzel', serif", fontSize: '1.4rem', fontWeight: 700, color: 'var(--gold-shine)' }}>
-        {value}
-      </div>
-      <div style={{ fontFamily: "'Cinzel', serif", fontSize: '0.65rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--parchment-mid)', marginTop: '0.25rem' }}>
-        {label}
-      </div>
-      {detail && (
-        <div style={{ fontSize: '0.7rem', color: 'var(--gem-light)', marginTop: '0.25rem' }}>
-          {detail}
-        </div>
-      )}
-    </div>
-  );
 }
 
 // ── Styled Table ─────────────────────────────────────────────────────────────
@@ -139,26 +70,6 @@ function DataTable({ columns, rows }: { columns: { key: string; label: string }[
           ))}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-// ── Custom Tooltip ───────────────────────────────────────────────────────────
-
-function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div style={{
-      background: 'var(--stone-mid)',
-      border: '1px solid var(--bronze-frame)',
-      borderRadius: '6px',
-      padding: '0.5rem 0.75rem',
-      fontSize: '0.8rem',
-    }}>
-      <p style={{ fontFamily: "'Cinzel', serif", color: 'var(--gold-bright)', marginBottom: '0.25rem', fontSize: '0.75rem' }}>{label}</p>
-      {payload.map((p, i) => (
-        <p key={i} style={{ color: p.color }}>{p.name}: {p.value}</p>
-      ))}
     </div>
   );
 }
@@ -366,31 +277,6 @@ export default function WarReport() {
 
   const isRunning = attackStatus === 'running' || reviveStatus === 'running' || clearStatus === 'running';
 
-  const exportToCsv = (columns: {key: string, label: string}[], rows: any[], filename: string) => {
-    if (!rows || !rows.length) return;
-    const header = columns.map(c => `"${c.label}"`).join(',');
-    const csvRows = rows.map(row => columns.map(c => `"${row[c.key] !== undefined ? row[c.key] : ''}"`).join(','));
-    const csvContent = [header, ...csvRows].join('\n');
-    
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  // ── Attack table columns ─────────────────────────────────────────────────
-  const attackColumns = [
-    { key: 'member', label: 'Member' },
-    { key: 'total', label: 'Total' },
-    { key: 'totalValid', label: 'Total Valid' },
-    { key: 'totalInvalid', label: 'Total Invalid' },
-    { key: 'inside', label: 'Inside' },
-    { key: 'validOutside', label: 'Valid Outside' },
-  ];
 
   const reviveColumns = [
     { key: 'member', label: 'Member' },
@@ -640,154 +526,7 @@ export default function WarReport() {
               </div>
             </div>
           ) : (
-            <>
-          {/* ═══════════ ATTACKS SECTION ═══════════ */}
-          <div>
-            <div className="gem-divider px-2 mb-6">
-              <span style={{
-                fontFamily: "'Cinzel Decorative', 'Cinzel', serif",
-                fontSize: '1.2rem',
-                letterSpacing: '0.1em',
-                color: 'var(--gold-bright)',
-                padding: '0 1rem',
-                whiteSpace: 'nowrap',
-              }}>
-                ⚔️ Attacks
-              </span>
-            </div>
-
-            {report.attacks.total === 0 ? (
-              <p style={{ textAlign: 'center', color: 'var(--parchment-mid)', fontStyle: 'italic' }}>
-                No attacks found. Fetch and import attacks first.
-              </p>
-            ) : (
-              <>
-                {/* Stat Cards */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                  <StatCard icon="⚔️" label="Total Attacks" value={report.attacks.total.toLocaleString()} />
-                  <StatCard icon="⭐" label="Total Valid" value={report.attacks.totalValid.toLocaleString()}
-                    detail={`${report.attacks.total > 0 ? ((report.attacks.totalValid / report.attacks.total) * 100).toFixed(1) : 0}% of total`} />
-                  <StatCard icon="💀" label="Total Invalid" value={report.attacks.totalInvalid.toLocaleString()}
-                    detail={`${report.attacks.total > 0 ? ((report.attacks.totalInvalid / report.attacks.total) * 100).toFixed(1) : 0}% of total`} />
-                  <StatCard icon="👥" label="Unique Attackers" value={report.attacks.uniqueAttackers.toLocaleString()} />
-                </div>
-
-                <div className="grid grid-cols-3 gap-4 mb-6">
-                  <StatCard icon="🏠" label="Inside" value={report.attacks.inside.toLocaleString()}
-                    detail={`${report.attacks.total > 0 ? ((report.attacks.inside / report.attacks.total) * 100).toFixed(1) : 0}%`} />
-                  <StatCard icon="✅" label="Valid Outside" value={report.attacks.validOutside.toLocaleString()}
-                    detail={`${report.attacks.total > 0 ? ((report.attacks.validOutside / report.attacks.total) * 100).toFixed(1) : 0}%`} />
-                  <StatCard icon="❌" label="Invalid Outside" value={report.attacks.invalidOutside.toLocaleString()}
-                    detail={`${report.attacks.total > 0 ? ((report.attacks.invalidOutside / report.attacks.total) * 100).toFixed(1) : 0}%`} />
-                </div>
-
-                {/* Bar Chart */}
-                <div className="stat-card rounded-lg p-4 mb-6">
-                  <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold-bright)', marginBottom: '1rem' }}>
-                    Attacks per Member
-                  </h3>
-                  <ResponsiveContainer width="100%" height={Math.max(300, report.attacks.members.length * 35)}>
-                    <BarChart data={report.attacks.members} layout="vertical" margin={{ left: 100, right: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(92,61,30,0.2)" />
-                      <XAxis type="number" tick={{ fill: 'var(--parchment-mid)', fontSize: 11 }} />
-                      <YAxis type="category" dataKey="member" tick={{ fill: 'var(--parchment-bright)', fontSize: 11 }} width={90} />
-                      <Tooltip content={<ChartTooltip />} />
-                      <Legend wrapperStyle={{ fontSize: '0.75rem', color: 'var(--parchment-mid)' }} />
-                      <Bar dataKey="inside" name="Inside" fill="#f59e0b" stackId="a" />
-                      <Bar dataKey="validOutside" name="Valid Outside" fill="#38bdf8" stackId="a" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* Table */}
-                <div className="stat-card rounded-lg p-4">
-                  <div className="flex justify-between items-center mb-4">
-                    <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold-bright)' }}>
-                      Hits per Member
-                    </h3>
-                    <button 
-                      onClick={() => exportToCsv(attackColumns, report.attacks.members, 'attacks_report.csv')}
-                      className="px-3 py-1.5 rounded flex items-center gap-2 transition-all bg-sky-900/30 hover:bg-sky-800/50 text-sky-200 border border-sky-800/50 shadow-sm"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                      <span className="text-xs font-medium uppercase tracking-wider">Export CSV</span>
-                    </button>
-                  </div>
-                  <DataTable columns={attackColumns} rows={report.attacks.members as unknown as Record<string, unknown>[]} />
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* ═══════════ REVIVES SECTION ═══════════ */}
-          <div>
-            <div className="gem-divider px-2 mb-6 mt-8">
-              <span style={{
-                fontFamily: "'Cinzel Decorative', 'Cinzel', serif",
-                fontSize: '1.2rem',
-                letterSpacing: '0.1em',
-                color: 'var(--gold-bright)',
-                padding: '0 1rem',
-                whiteSpace: 'nowrap',
-              }}>
-                💉 Revives (War Targets)
-              </span>
-            </div>
-
-            {report.revives.total === 0 ? (
-              <p style={{ textAlign: 'center', color: 'var(--parchment-mid)', fontStyle: 'italic' }}>
-                No revives found. Fetch and import revives first.
-              </p>
-            ) : (
-              <>
-                {/* Stat Cards */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                  <StatCard icon="💉" label="Total Revives" value={report.revives.total.toLocaleString()} />
-                  <StatCard icon="✅" label="Successful" value={report.revives.successful.toLocaleString()}
-                    detail={`${report.revives.total > 0 ? ((report.revives.successful / report.revives.total) * 100).toFixed(1) : 0}%`} />
-                  <StatCard icon="❌" label="Failed" value={report.revives.failed.toLocaleString()}
-                    detail={`${report.revives.total > 0 ? ((report.revives.failed / report.revives.total) * 100).toFixed(1) : 0}%`} />
-                  <StatCard icon="👥" label="Unique Revivers" value={report.revives.uniqueRevivers.toLocaleString()} />
-                </div>
-
-                {/* Bar Chart */}
-                <div className="stat-card rounded-lg p-4 mb-6">
-                  <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold-bright)', marginBottom: '1rem' }}>
-                    Revives per Member
-                  </h3>
-                  <ResponsiveContainer width="100%" height={Math.max(300, report.revives.members.length * 35)}>
-                    <BarChart data={report.revives.members} layout="vertical" margin={{ left: 100, right: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(92,61,30,0.2)" />
-                      <XAxis type="number" tick={{ fill: 'var(--parchment-mid)', fontSize: 11 }} />
-                      <YAxis type="category" dataKey="member" tick={{ fill: 'var(--parchment-bright)', fontSize: 11 }} width={90} />
-                      <Tooltip content={<ChartTooltip />} />
-                      <Legend wrapperStyle={{ fontSize: '0.75rem', color: 'var(--parchment-mid)' }} />
-                      <Bar dataKey="successful" name="Successful" fill="#34d399" stackId="a" />
-                      <Bar dataKey="failed" name="Failed" fill="#f87171" stackId="a" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* Table */}
-                <div className="stat-card rounded-lg p-4">
-                  <div className="flex justify-between items-center mb-4">
-                    <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold-bright)' }}>
-                      Revives per Member
-                    </h3>
-                    <button 
-                      onClick={() => exportToCsv(reviveColumns, report.revives.members, 'revives_report.csv')}
-                      className="px-3 py-1.5 rounded flex items-center gap-2 transition-all bg-emerald-900/30 hover:bg-emerald-800/50 text-emerald-300 border border-emerald-800/50 shadow-sm"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                      <span className="text-xs font-medium uppercase tracking-wider">Export CSV</span>
-                    </button>
-                  </div>
-                  <DataTable columns={reviveColumns} rows={report.revives.members as unknown as Record<string, unknown>[]} />
-                </div>
-              </>
-            )}
-          </div>
-            </>
+            <WarReportSummary report={report as ReportData} reportName={currentReportName} />
           )}
         </>
       )}
