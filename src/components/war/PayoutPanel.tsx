@@ -13,7 +13,6 @@ interface PayoutPanelProps {
 }
 
 export const PayoutPanel = ({ members, meta, reportName, initialPayout }: PayoutPanelProps) => {
-  const [showPanel, setShowPanel] = useState<boolean>(false);
   const [budgetInput, setBudgetInput] = useState<string>('');
   const [rows, setRows] = useState<PayoutRow[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -22,17 +21,25 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
 
   useEffect(() => {
     if (initialPayout && initialPayout.distribution.length > 0) {
-      setShowPanel(true);
       setBudgetInput(initialPayout.budget.toString());
       setRows(initialPayout.distribution);
       setIsSaved(true);
     } else {
-      setShowPanel(false);
-      setRows([]);
+      const initialRows: PayoutRow[] = members
+        .filter(m => m.effectiveShares > 0)
+        .map(m => ({
+          memberId: m.attackerId,
+          member: m.member,
+          shares: m.effectiveShares,
+          amount: 0,
+          enabled: true,
+          paid: false
+        }));
+      setRows(initialRows);
       setBudgetInput('');
       setIsSaved(false);
     }
-  }, [initialPayout]);
+  }, [initialPayout, members]);
 
   const recalculate = useCallback((newRows: PayoutRow[], budget: number) => {
     const totalShares = newRows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
@@ -45,25 +52,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
     setIsSaved(false); // require saving again if recalculated
   }, []);
 
-  const handleExecuteClick = () => {
-    const budget = Number(budgetInput);
-    if (budget <= 0) return;
 
-    const initialRows: PayoutRow[] = members
-      .filter(m => m.effectiveShares > 0)
-      .map(m => ({
-        memberId: m.attackerId,
-        member: m.member,
-        shares: m.effectiveShares,
-        amount: 0,
-        enabled: true,
-        paid: false
-      }));
-
-    recalculate(initialRows, budget);
-    setShowPanel(true);
-    setIsSaved(false);
-  };
 
   const handleShareChange = (memberId: number, newShares: string) => {
     const sharesNum = Math.min(Math.max(Number(newShares), 0), 2); // restrict to 0-2
@@ -165,28 +154,25 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
     }
   };
 
-  if (!showPanel) {
-    return (
-      <div className="flex items-center gap-4">
-        <input 
-          type="number" 
-          value={budgetInput}
-          onChange={(e) => setBudgetInput(e.target.value)}
-          className="parchment-input w-32" 
-          placeholder="Budget"
-        />
-        <button className="btn-gold" onClick={handleExecuteClick}>
-          💰 Execute Payouts
-        </button>
-      </div>
-    );
-  }
-
   const totalShares = rows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
   const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
 
   return (
     <div className="payout-panel mt-6">
+      <div className="flex items-center gap-4 mb-4">
+        <label className="font-bold">Total Budget ($):</label>
+        <input 
+          type="number" 
+          value={budgetInput}
+          onChange={(e) => {
+            setBudgetInput(e.target.value);
+            setIsSaved(false);
+          }}
+          disabled={isSaved}
+          className="parchment-input w-32 disabled:opacity-50" 
+          placeholder="Budget"
+        />
+      </div>
       <table className="w-full text-left">
         <thead>
           <tr>
