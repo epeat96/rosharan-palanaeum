@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import type { MemberAttackMetrics } from './types';
 
 interface AttacksTableProps {
@@ -16,6 +16,31 @@ const TIER_COLORS: Record<string, string> = {
 };
 
 export default function AttacksTable({ members, onExportCsv }: AttacksTableProps) {
+  const [sortConfig, setSortConfig] = useState<{ key: keyof MemberAttackMetrics, direction: 'asc' | 'desc' } | null>(null);
+
+  const sortedMembers = useMemo(() => {
+    const sortableMembers = [...members];
+    if (sortConfig !== null) {
+      sortableMembers.sort((a, b) => {
+        if (a[sortConfig.key] < b[sortConfig.key]) {
+          return sortConfig.direction === 'asc' ? -1 : 1;
+        }
+        if (a[sortConfig.key] > b[sortConfig.key]) {
+          return sortConfig.direction === 'asc' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+    return sortableMembers;
+  }, [members, sortConfig]);
+
+  const requestSort = (key: keyof MemberAttackMetrics) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
   return (
     <div className="stat-card rounded-lg p-4">
       <div className="flex justify-between items-center mb-4">
@@ -50,7 +75,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                 { key: 'effectiveShares', label: 'Eff. Shares' },
                 { key: 'losses', label: 'Hits Fed' },
               ].map(col => (
-                <th key={col.key} style={{
+                <th key={col.key} onClick={() => requestSort(col.key as keyof MemberAttackMetrics)} style={{
                   fontFamily: "'Cinzel', serif",
                   fontSize: '0.68rem',
                   letterSpacing: '0.05em',
@@ -60,14 +85,17 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                   padding: '0.5rem 0.75rem',
                   textAlign: col.key === 'member' ? 'left' : 'right',
                   whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  userSelect: 'none'
                 }}>
                   {col.label}
+                  {sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {members.map((m, i) => (
+            {sortedMembers.map((m, i) => (
               <tr key={i} style={{ borderBottom: '1px solid rgba(92,61,30,0.2)' }}>
                 <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'left', whiteSpace: 'nowrap' }}>{m.member}</td>
                 <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.rank}</td>

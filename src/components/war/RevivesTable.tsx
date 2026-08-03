@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import type { MemberReviveMetrics } from './types';
 
 interface RevivesTableProps {
@@ -7,6 +7,31 @@ interface RevivesTableProps {
 }
 
 export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv }) => {
+  const [sortConfig, setSortConfig] = useState<{ key: keyof MemberReviveMetrics, direction: 'asc' | 'desc' } | null>(null);
+
+  const sortedMembers = useMemo(() => {
+    const sortableMembers = [...members];
+    if (sortConfig !== null) {
+      sortableMembers.sort((a, b) => {
+        if (a[sortConfig.key] < b[sortConfig.key]) {
+          return sortConfig.direction === 'asc' ? -1 : 1;
+        }
+        if (a[sortConfig.key] > b[sortConfig.key]) {
+          return sortConfig.direction === 'asc' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+    return sortableMembers;
+  }, [members, sortConfig]);
+
+  const requestSort = (key: keyof MemberReviveMetrics) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-between items-center">
@@ -19,17 +44,24 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
         <table className="w-full text-left border-collapse gem-table">
           <thead>
             <tr>
-              <th className="p-2 border-b border-white/10">Member</th>
-              <th className="p-2 border-b border-white/10">Total</th>
-              <th className="p-2 border-b border-white/10">Successful</th>
-              <th className="p-2 border-b border-white/10">Offensive</th>
-              <th className="p-2 border-b border-white/10">Defensive</th>
-              <th className="p-2 border-b border-white/10">Failed (Unsuccessful)</th>
-              <th className="p-2 border-b border-white/10">Avg Chance %</th>
+              {[
+                { key: 'member', label: 'Member' },
+                { key: 'total', label: 'Total' },
+                { key: 'successful', label: 'Successful' },
+                { key: 'offensive', label: 'Offensive' },
+                { key: 'defensive', label: 'Defensive' },
+                { key: 'failed', label: 'Failed (Unsuccessful)' },
+                { key: 'avgChancePct', label: 'Avg Chance %' },
+              ].map(col => (
+                <th key={col.key} onClick={() => requestSort(col.key as keyof MemberReviveMetrics)} className="p-2 border-b border-white/10 cursor-pointer select-none">
+                  {col.label}
+                  {sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {members.map((m) => (
+            {sortedMembers.map((m) => (
               <tr key={m.member} className="border-b border-white/5 hover:bg-white/5">
                 <td className="p-2">{m.member}</td>
                 <td className="p-2">{m.total}</td>
