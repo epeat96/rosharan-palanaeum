@@ -75,6 +75,16 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
     setIsSaved(false);
   };
 
+  const handleAmountChange = (memberId: number, newAmount: string) => {
+    const amountNum = Number(newAmount);
+    setRows(prevRows => 
+      prevRows.map(r => 
+        r.memberId === memberId ? { ...r, amount: isNaN(amountNum) ? 0 : amountNum } : r
+      )
+    );
+    setIsSaved(false);
+  };
+
   const handleToggleEnabled = (memberId: number) => {
     setRows(prevRows => 
       prevRows.map(r => 
@@ -214,7 +224,17 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                   className="parchment-input w-24 text-right disabled:opacity-50" 
                 />
               </td>
-              <td>{row.amount.toLocaleString()}</td>
+              <td>
+                <input
+                  type="number"
+                  step="1"
+                  min="0"
+                  value={row.amount}
+                  onChange={(e) => handleAmountChange(row.memberId, e.target.value)}
+                  disabled={!row.enabled || isSaved}
+                  className="parchment-input w-28 text-right disabled:opacity-50"
+                />
+              </td>
               <td>
                 <a 
                   href={isSaved && row.enabled && row.amount > 0 && !row.paid ? buildPaymentUrl(row.memberId, row.amount) : undefined} 
