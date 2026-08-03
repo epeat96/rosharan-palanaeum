@@ -199,8 +199,8 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                   className="cursor-pointer w-4 h-4 disabled:opacity-50"
                 />
               </td>
-              <td className={`${!row.enabled ? 'line-through text-gray-500' : ''} ${row.paid ? 'line-through text-green-500' : ''}`}>
-                {row.member} {row.paid && <span className="ml-2 text-green-400 text-xs">(PAID)</span>}
+              <td className={!row.enabled ? 'line-through text-gray-500' : ''}>
+                {row.member}
               </td>
               <td>
                 <input 
@@ -220,7 +220,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                   href={isSaved && row.enabled && row.amount > 0 && !row.paid ? buildPaymentUrl(row.memberId, row.amount) : undefined} 
                   target={isSaved && row.enabled && row.amount > 0 && !row.paid ? "_blank" : undefined} 
                   rel="noopener noreferrer" 
-                  className={`text-gem-light hover:text-gold-shine ${(!isSaved || !row.enabled || row.amount <= 0 || row.paid) ? 'pointer-events-none opacity-50 cursor-not-allowed' : ''}`}
+                  className={`${row.paid ? 'text-green-500' : 'text-gem-light hover:text-gold-shine'} ${(!isSaved || !row.enabled || row.amount <= 0 || row.paid) ? 'pointer-events-none opacity-50 cursor-not-allowed' : ''}`}
                   onClick={(e) => {
                     if (!isSaved || !row.enabled || row.amount <= 0 || row.paid) {
                       e.preventDefault();
@@ -230,7 +230,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                   }}
                   title={!isSaved ? "Save payout first to enable payment links" : row.paid ? "Already paid" : ""}
                 >
-                  💳 Pay
+                  {row.paid ? '✅ Paid' : '💳 Pay'}
                 </a>
               </td>
             </tr>
