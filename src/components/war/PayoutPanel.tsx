@@ -160,7 +160,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
   };
 
   const buildPaymentUrl = (memberId: number, amount: number) => {
-    return `https://www.torn.com/factions.php?step=profile&ID=${meta.ourFactionId}#/tab=controls&addMoneyTo=${memberId}&money=${Math.floor(amount)}`;
+    return `https://www.torn.com/factions.php?step=your&type=1#/tab=controls&addMoneyTo=${memberId}&money=${Math.floor(amount)}`;
   };
 
   const handleMarkPaid = async (e: React.MouseEvent, memberId: number, amount: number) => {
