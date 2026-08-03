@@ -68,4 +68,5 @@ export interface PayoutRow {
   member: string;
   shares: number;
   amount: number;
+  enabled: boolean;
 }

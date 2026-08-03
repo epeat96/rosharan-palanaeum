@@ -14,15 +14,17 @@ export const PayoutPanel = ({ members, meta, reportName }: PayoutPanelProps) => 
   const [rows, setRows] = useState<PayoutRow[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveMsg, setSaveMsg] = useState<string>('');
+  const [isSaved, setIsSaved] = useState<boolean>(false);
 
   const recalculate = useCallback((newRows: PayoutRow[], budget: number) => {
-    const totalShares = newRows.reduce((sum, r) => sum + r.shares, 0);
+    const totalShares = newRows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
     if (totalShares > 0) {
-      newRows.forEach(r => r.amount = Math.round(budget * (r.shares / totalShares)));
+      newRows.forEach(r => r.amount = r.enabled ? Math.round(budget * (r.shares / totalShares)) : 0);
     } else {
       newRows.forEach(r => r.amount = 0);
     }
     setRows([...newRows]);
+    setIsSaved(false); // require saving again if recalculated
   }, []);
 
   const handleExecuteClick = () => {
@@ -35,24 +37,50 @@ export const PayoutPanel = ({ members, meta, reportName }: PayoutPanelProps) => 
         memberId: m.attackerId,
         member: m.member,
         shares: m.effectiveShares,
-        amount: 0
+        amount: 0,
+        enabled: true
       }));
 
     recalculate(initialRows, budget);
     setShowPanel(true);
+    setIsSaved(false);
   };
 
   const handleShareChange = (memberId: number, newShares: string) => {
-    const sharesNum = Number(newShares);
+    const sharesNum = Math.min(Math.max(Number(newShares), 0), 2); // restrict to 0-2
     setRows(prevRows => 
       prevRows.map(r => 
         r.memberId === memberId ? { ...r, shares: isNaN(sharesNum) ? 0 : sharesNum } : r
       )
     );
+    setIsSaved(false);
+  };
+
+  const handleToggleEnabled = (memberId: number) => {
+    setRows(prevRows => 
+      prevRows.map(r => 
+        r.memberId === memberId ? { ...r, enabled: !r.enabled } : r
+      )
+    );
+    setIsSaved(false);
   };
 
   const handleRecalculateClick = () => {
     recalculate([...rows], Number(budgetInput));
+  };
+
+  const handleResetClick = () => {
+    const budget = Number(budgetInput);
+    const initialRows: PayoutRow[] = members
+      .filter(m => m.effectiveShares > 0)
+      .map(m => ({
+        memberId: m.attackerId,
+        member: m.member,
+        shares: m.effectiveShares,
+        amount: 0,
+        enabled: true
+      }));
+    recalculate(initialRows, budget);
   };
 
   const handleAcceptPayout = async () => {
@@ -69,8 +97,10 @@ export const PayoutPanel = ({ members, meta, reportName }: PayoutPanelProps) => 
         })
       });
       setSaveMsg('Payout saved successfully.');
+      setIsSaved(true);
     } catch (err: any) {
       setSaveMsg(`Error: ${err.message || String(err)}`);
+      setIsSaved(false);
     } finally {
       setIsSaving(false);
     }
@@ -97,7 +127,7 @@ export const PayoutPanel = ({ members, meta, reportName }: PayoutPanelProps) => 
     );
   }
 
-  const totalShares = rows.reduce((sum, r) => sum + r.shares, 0);
+  const totalShares = rows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
   const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
 
   return (
@@ -105,6 +135,7 @@ export const PayoutPanel = ({ members, meta, reportName }: PayoutPanelProps) => 
       <table className="w-full text-left">
         <thead>
           <tr>
+            <th className="w-8"></th>
             <th>Member</th>
             <th>Earned Shares</th>
             <th>Amount ($)</th>
@@ -113,20 +144,40 @@ export const PayoutPanel = ({ members, meta, reportName }: PayoutPanelProps) => 
         </thead>
         <tbody>
           {rows.map(row => (
-            <tr key={row.memberId}>
-              <td>{row.member}</td>
+            <tr key={row.memberId} style={{ opacity: row.enabled ? 1 : 0.5 }}>
+              <td>
+                <input 
+                  type="checkbox" 
+                  checked={row.enabled} 
+                  onChange={() => handleToggleEnabled(row.memberId)} 
+                  className="cursor-pointer w-4 h-4"
+                />
+              </td>
+              <td className={!row.enabled ? 'line-through text-gray-500' : ''}>{row.member}</td>
               <td>
                 <input 
                   type="number" 
-                  step="0.25" 
+                  step="0.25"
+                  min="0"
+                  max="2"
                   value={row.shares} 
                   onChange={(e) => handleShareChange(row.memberId, e.target.value)} 
-                  className="parchment-input w-24 text-right" 
+                  disabled={!row.enabled}
+                  className="parchment-input w-24 text-right disabled:opacity-50" 
                 />
               </td>
               <td>{row.amount.toLocaleString()}</td>
               <td>
-                <a href={buildPaymentUrl(row.memberId, row.amount)} target="_blank" rel="noopener noreferrer" className="text-gem-light hover:text-gold-shine">
+                <a 
+                  href={isSaved && row.enabled && row.amount > 0 ? buildPaymentUrl(row.memberId, row.amount) : undefined} 
+                  target={isSaved && row.enabled && row.amount > 0 ? "_blank" : undefined} 
+                  rel="noopener noreferrer" 
+                  className={`text-gem-light hover:text-gold-shine ${(!isSaved || !row.enabled || row.amount <= 0) ? 'pointer-events-none opacity-50 cursor-not-allowed' : ''}`}
+                  onClick={(e) => {
+                    if (!isSaved || !row.enabled || row.amount <= 0) e.preventDefault();
+                  }}
+                  title={!isSaved ? "Save payout first to enable payment links" : ""}
+                >
                   💳 Pay
                 </a>
               </td>
@@ -135,6 +186,7 @@ export const PayoutPanel = ({ members, meta, reportName }: PayoutPanelProps) => 
         </tbody>
         <tfoot>
           <tr>
+            <td></td>
             <td className="font-bold">Totals</td>
             <td className="font-bold">{totalShares}</td>
             <td className="font-bold">{totalAmount.toLocaleString()}</td>
@@ -144,21 +196,24 @@ export const PayoutPanel = ({ members, meta, reportName }: PayoutPanelProps) => 
       </table>
 
       <div className="mt-4 flex items-center gap-4">
-        <button className="btn-gold mr-4" onClick={handleRecalculateClick}>
+        <button className="btn-gold mr-2" onClick={handleRecalculateClick}>
           🔄 Recalculate
+        </button>
+        <button className="btn-crimson mr-4" onClick={handleResetClick}>
+          ⏪ Reset
         </button>
         <button 
           className="btn-gold" 
           onClick={handleAcceptPayout} 
-          disabled={!reportName || isSaving}
+          disabled={!reportName || isSaving || isSaved}
         >
-          ✅ Accept Payout
+          {isSaved ? '✅ Saved' : '✅ Accept Payout'}
         </button>
         {!reportName && (
           <span className="text-red-500">Cannot save payout unless the current report is saved.</span>
         )}
         {saveMsg && (
-          <span className="ml-4">{saveMsg}</span>
+          <span className="ml-4 text-sm">{saveMsg}</span>
         )}
       </div>
     </div>
