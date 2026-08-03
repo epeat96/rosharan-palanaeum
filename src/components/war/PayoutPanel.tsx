@@ -12,6 +12,40 @@ interface PayoutPanelProps {
   };
 }
 
+function FormattedNumberInput({
+  value,
+  onChange,
+  disabled,
+  className,
+  placeholder,
+}: {
+  value: string | number;
+  onChange: (val: string) => void;
+  disabled?: boolean;
+  className?: string;
+  placeholder?: string;
+}) {
+  const [isFocused, setIsFocused] = useState(false);
+  
+  // When focused, show raw number (or empty string). When blurred, show formatted string.
+  const displayValue = isFocused 
+    ? value.toString() 
+    : (value === '' ? '' : Number(value).toLocaleString());
+
+  return (
+    <input
+      type={isFocused ? "number" : "text"}
+      value={displayValue}
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={disabled}
+      className={className}
+      placeholder={placeholder}
+    />
+  );
+}
+
 export const PayoutPanel = ({ members, meta, reportName, initialPayout }: PayoutPanelProps) => {
   const [budgetInput, setBudgetInput] = useState<string>('');
   const [rows, setRows] = useState<PayoutRow[]>([]);
@@ -161,16 +195,15 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
     <div className="payout-panel mt-6">
       <div className="flex items-center gap-4 mb-4">
         <label className="font-bold">Total Budget ($):</label>
-        <input 
-          type="number" 
+        <FormattedNumberInput 
           value={budgetInput}
-          onChange={(e) => {
-            setBudgetInput(e.target.value);
+          onChange={(val) => {
+            setBudgetInput(val);
             setIsSaved(false);
           }}
           disabled={isSaved}
-          className="parchment-input w-32 disabled:opacity-50" 
-          placeholder="Budget"
+          className="parchment-input w-32 disabled:opacity-50 text-right" 
+          placeholder="0"
         />
       </div>
       <table className="w-full text-left">
@@ -211,12 +244,9 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                 />
               </td>
               <td>
-                <input
-                  type="number"
-                  step="1"
-                  min="0"
+                <FormattedNumberInput
                   value={row.amount}
-                  onChange={(e) => handleAmountChange(row.memberId, e.target.value)}
+                  onChange={(val) => handleAmountChange(row.memberId, val)}
                   disabled={!row.enabled || isSaved}
                   className="parchment-input w-28 text-right disabled:opacity-50"
                 />
