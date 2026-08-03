@@ -111,49 +111,68 @@ export default function WarReport() {
     await apiFetch(`/api/war/init-db`, { method: 'POST' });
   }, []);
 
-  // ── Fetch Attacks ────────────────────────────────────────────────────────
-  const fetchAttacks = useCallback(async (overrideFrom?: number, overrideTo?: number) => {
-    setAttackStatus('running');
-    setStatusMsg('Fetching attacks from Torn API… This may take a while.');
-    try {
-      await initDb();
-      const fromTs = overrideFrom ?? toUTCTimestamp(startDate, startTime);
-      const toTs = overrideTo ?? toUTCTimestamp(endDate, endTime);
-      const res = await apiFetch(`/api/war/fetch-attacks`, {
-        method: 'POST',
-        body: JSON.stringify({ from: fromTs, to: toTs }),
-      });
+  // Helper to get times either from War ID or inputs
+  const resolveTimes = useCallback(async () => {
+    if (warId.trim()) {
+      setStatusMsg(`Fetching war details for ID ${warId}...`);
+      const res = await apiFetch(`/api/war/get-war-times?warId=${encodeURIComponent(warId.trim())}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
-      setStatusMsg(`✓ Attacks fetched: ${data.pages} pages, ${data.inserted} attacks imported.`);
-      setAttackStatus('done');
-    } catch (err) {
-      setStatusMsg(`✗ Error fetching attacks: ${err instanceof Error ? err.message : 'Unknown error'}`);
-      setAttackStatus('error');
+      if (!res.ok) throw new Error(data.error || 'Failed to fetch war details');
+      
+      const { start, end } = data;
+      
+      // Update inputs for UX
+      const startDateObj = new Date(start * 1000);
+      const endDateObj = new Date(end * 1000);
+      setStartDate(formatDate(startDateObj));
+      setStartTime(startDateObj.toISOString().substr(11, 8));
+      setEndDate(formatDate(endDateObj));
+      setEndTime(endDateObj.toISOString().substr(11, 8));
+      
+      return { fromTs: start, toTs: end };
     }
-  }, [base, startDate, startTime, endDate, endTime, initDb]);
+    return {
+      fromTs: toUTCTimestamp(startDate, startTime),
+      toTs: toUTCTimestamp(endDate, endTime)
+    };
+  }, [warId, startDate, startTime, endDate, endTime]);
 
-  // ── Fetch Revives ────────────────────────────────────────────────────────
-  const fetchRevives = useCallback(async (overrideFrom?: number, overrideTo?: number) => {
+  // ── Fetch Data ────────────────────────────────────────────────────────
+  const fetchData = useCallback(async () => {
+    setAttackStatus('running');
     setReviveStatus('running');
-    setStatusMsg('Fetching revives from Torn API… This may take a while.');
     try {
+      const { fromTs, toTs } = await resolveTimes();
+      
+      setStatusMsg('Fetching attacks from Torn API… This may take a while.');
       await initDb();
-      const fromTs = overrideFrom ?? toUTCTimestamp(startDate, startTime);
-      const toTs = overrideTo ?? toUTCTimestamp(endDate, endTime);
-      const res = await apiFetch(`/api/war/fetch-revives`, {
+      
+      // Fetch Attacks
+      const attacksRes = await apiFetch(`/api/war/fetch-attacks`, {
         method: 'POST',
         body: JSON.stringify({ from: fromTs, to: toTs }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
-      setStatusMsg(`✓ Revives fetched: ${data.pages} pages, ${data.inserted} war-target revives imported.`);
+      const attacksData = await attacksRes.json();
+      if (!attacksRes.ok) throw new Error(attacksData.error || 'Failed to fetch attacks');
+      
+      // Fetch Revives
+      setStatusMsg('Fetching revives from Torn API… This may take a while.');
+      const revivesRes = await apiFetch(`/api/war/fetch-revives`, {
+        method: 'POST',
+        body: JSON.stringify({ from: fromTs, to: toTs }),
+      });
+      const revivesData = await revivesRes.json();
+      if (!revivesRes.ok) throw new Error(revivesData.error || 'Failed to fetch revives');
+      
+      setStatusMsg(`✓ Data fetched: ${attacksData.inserted} attacks, ${revivesData.inserted} revives imported.`);
+      setAttackStatus('done');
       setReviveStatus('done');
     } catch (err) {
-      setStatusMsg(`✗ Error fetching revives: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setStatusMsg(`✗ Error: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setAttackStatus('error');
       setReviveStatus('error');
     }
-  }, [base, startDate, startTime, endDate, endTime, initDb]);
+  }, [resolveTimes, initDb]);
 
   // ── Clear Data ───────────────────────────────────────────────────────────
   const clearData = useCallback(async () => {
@@ -174,51 +193,24 @@ export default function WarReport() {
   }, [base]);
 
   // ── Load Report ──────────────────────────────────────────────────────────
-  const loadReport = useCallback(async (overrideFrom?: number, overrideTo?: number) => {
+  const loadReport = useCallback(async () => {
     setLoadingReport(true);
     setCurrentReportName(null);
     try {
+      const { fromTs, toTs } = await resolveTimes();
       await initDb();
-      const fromTs = overrideFrom ?? toUTCTimestamp(startDate, startTime);
-      const toTs = overrideTo ?? toUTCTimestamp(endDate, endTime);
+      
       const res = await apiFetch(`/api/war/report?from=${fromTs}&to=${toTs}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
       setReport(data);
+      setStatusMsg('✓ Report loaded successfully.');
     } catch (err) {
       setStatusMsg(`✗ Error loading report: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setLoadingReport(false);
     }
-  }, [initDb, startDate, startTime, endDate, endTime]);
-
-  const loadFromWarId = useCallback(async () => {
-    setStatusMsg(`Fetching war details for ID ${warId}...`);
-    try {
-      const res = await apiFetch(`/api/war/get-war-times?warId=${encodeURIComponent(warId)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to fetch war details');
-      
-      const { start, end } = data;
-      
-      // Update inputs for UX
-      const startDateObj = new Date(start * 1000);
-      const endDateObj = new Date(end * 1000);
-      setStartDate(formatDate(startDateObj));
-      setStartTime(startDateObj.toISOString().substr(11, 8));
-      setEndDate(formatDate(endDateObj));
-      setEndTime(endDateObj.toISOString().substr(11, 8));
-
-      // Run pipeline
-      await fetchAttacks(start, end);
-      await fetchRevives(start, end);
-      await loadReport(start, end);
-      
-      setStatusMsg(`✓ Successfully loaded data for War ID ${warId}`);
-    } catch (err) {
-      setStatusMsg(`✗ Error: ${err instanceof Error ? err.message : 'Unknown error'}`);
-    }
-  }, [warId, fetchAttacks, fetchRevives, loadReport]);
+  }, [initDb, resolveTimes]);
 
   // Set default save name when a new live report is loaded
 
@@ -410,26 +402,15 @@ export default function WarReport() {
                 <input type="text" placeholder="e.g. 46631" value={warId} onChange={e => setWarId(e.target.value)}
                   className="parchment-input w-full rounded px-2 py-1.5 text-sm" />
               </div>
-              <button 
-                onClick={loadFromWarId} 
-                disabled={isRunning || !warId.trim()} 
-                className="btn-gold rounded px-3 py-1.5 text-sm h-[32px] shrink-0"
-                style={{ opacity: isRunning || !warId.trim() ? 0.5 : 1, cursor: isRunning || !warId.trim() ? 'not-allowed' : 'pointer' }}>
-                Load from ID
-              </button>
             </div>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <button onClick={() => fetchAttacks()} disabled={isRunning} className="btn-gold rounded py-2 px-3"
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button onClick={() => fetchData()} disabled={isRunning} className="btn-gold rounded py-2 px-3"
             style={{ opacity: isRunning ? 0.5 : 1, cursor: isRunning ? 'not-allowed' : 'pointer' }}>
-            {attackStatus === 'running' ? '⏳ Fetching…' : '⚔️ Fetch Attacks'}
-          </button>
-          <button onClick={() => fetchRevives()} disabled={isRunning} className="btn-gold rounded py-2 px-3"
-            style={{ opacity: isRunning ? 0.5 : 1, cursor: isRunning ? 'not-allowed' : 'pointer' }}>
-            {reviveStatus === 'running' ? '⏳ Fetching…' : '💉 Fetch Revives'}
+            {attackStatus === 'running' || reviveStatus === 'running' ? '⏳ Fetching…' : '⚔️ Fetch Data'}
           </button>
           <button onClick={() => loadReport()} disabled={isRunning || loadingReport} className="btn-gold rounded py-2 px-3"
             style={{ opacity: isRunning || loadingReport ? 0.5 : 1, cursor: isRunning || loadingReport ? 'not-allowed' : 'pointer' }}>
