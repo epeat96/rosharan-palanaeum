@@ -63,7 +63,6 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
               {[
                 { key: 'member', label: 'Member' },
                 { key: 'rank', label: 'Rank' },
-                { key: 'total', label: 'Overall Total' },
                 { key: 'inside', label: 'Inside' },
                 { key: 'validOutside', label: 'Valid Outside' },
                 { key: 'invalidOutside', label: 'Invalid Outside' },
@@ -99,7 +98,6 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
               <tr key={i} style={{ borderBottom: '1px solid rgba(92,61,30,0.2)' }}>
                 <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'left', whiteSpace: 'nowrap' }}>{m.member}</td>
                 <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.rank}</td>
-                <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.total}</td>
                 <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.inside}</td>
                 <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.validOutside}</td>
                 <td style={{ padding: '0.5rem 0.75rem', color: 'var(--parchment-bright)', textAlign: 'right', whiteSpace: 'nowrap' }}>{m.invalidOutside}</td>
