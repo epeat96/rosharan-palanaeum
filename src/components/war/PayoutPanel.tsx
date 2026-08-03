@@ -164,10 +164,13 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
   };
 
   const handleMarkPaid = async (e: React.MouseEvent, memberId: number, amount: number) => {
+    e.preventDefault();
     if (!isSaved || !reportName) {
-      e.preventDefault();
       return;
     }
+    
+    // Explicitly open the link here to avoid React state updates cancelling the navigation
+    window.open(buildPaymentUrl(memberId, amount), '_blank');
     
     const payerName = localStorage.getItem('rosharan_player_name') || 'Unknown';
 
@@ -260,9 +263,8 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                   rel="noopener noreferrer" 
                   className={`${row.paid ? 'text-green-500' : 'text-gem-light hover:text-gold-shine'} ${(!isSaved || !row.enabled || row.amount <= 0 || row.paid) ? 'pointer-events-none opacity-50 cursor-not-allowed' : ''}`}
                   onClick={(e) => {
-                    if (!isSaved || !row.enabled || row.amount <= 0 || row.paid) {
-                      e.preventDefault();
-                    } else {
+                    e.preventDefault();
+                    if (isSaved && row.enabled && row.amount > 0 && !row.paid) {
                       handleMarkPaid(e, row.memberId, row.amount);
                     }
                   }}
