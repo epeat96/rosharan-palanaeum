@@ -12,6 +12,7 @@ export interface RawAttack {
   defender_id: number | null;
   defender_name: string | null;
   defender_faction_id: number | null;
+  defender_faction_name: string | null;
   mod_war: number | null;
   chain: number | null;
   result: string | null;
@@ -277,9 +278,9 @@ export function buildWarMetrics(
   const defensiveHospsMap = computeDefensiveHosps(allAttacks, ourFactionId);
   const classifiedRevives = classifyRevives(allRevives, ourFactionId);
 
-  // Opposing faction name lookup from revives or attacks
-  const opposingRevive = allRevives.find(r => r.target_faction_id !== ourFactionId);
-  const opposingFactionName = opposingRevive?.target_faction_name ?? 'Opposing Faction';
+  // Opposing faction name lookup from attacks
+  const warAttack = classifiedAttacks.find(a => a.mod_war === 2);
+  const opposingFactionName = warAttack?.defender_faction_name ?? 'Opposing Faction';
 
   // Aggregate revives per member
   const reviveMap = new Map<number, {

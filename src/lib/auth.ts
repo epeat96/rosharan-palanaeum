@@ -14,7 +14,7 @@ export async function getFactionId(request: Request): Promise<number | null> {
   }
 
   try {
-    const res = await fetchTornApi(`https://api.torn.com/v2/faction/members?key=${apiKey}`);
+    const res = await fetchTornApi(`https://api.torn.com/v2/user?selections=faction&key=${apiKey}`);
     if (res.ok) {
       const data = await res.json();
       if (data?.faction?.id) {

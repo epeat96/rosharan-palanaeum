@@ -5,6 +5,7 @@ import { and, gte, lte, eq, asc } from 'drizzle-orm';
 
 import { buildWarMetrics, type RawAttack, type RawRevive } from '../../../lib/warMetrics';
 import { fetchTornApi } from '../../../lib/torn-api';
+import { getFactionId } from '../../../lib/auth';
 
 export const GET: APIRoute = async ({ request }) => {
   try {
@@ -18,13 +19,15 @@ export const GET: APIRoute = async ({ request }) => {
     const memberNames = new Map<number, string>();
 
     if (apiKey) {
+      const resolvedFactionId = await getFactionId(request);
+      if (resolvedFactionId) {
+        ourFactionId = resolvedFactionId;
+      }
+
       try {
         const rosterRes = await fetchTornApi(`https://api.torn.com/v2/faction/members?key=${apiKey}`);
         if (rosterRes.ok) {
           const data = await rosterRes.json();
-          if (data?.faction?.id) {
-            ourFactionId = data.faction.id;
-          }
           if (data?.members) {
             if (Array.isArray(data.members)) {
               for (const member of data.members) {
@@ -54,6 +57,7 @@ export const GET: APIRoute = async ({ request }) => {
       defender_id: attacks.defender_id,
       defender_name: attacks.defender_name,
       defender_faction_id: attacks.defender_faction_id,
+      defender_faction_name: attacks.defender_faction_name,
       mod_war: attacks.mod_war,
       chain: attacks.chain,
       result: attacks.result,
