@@ -1,12 +1,21 @@
 import { useState } from 'react';
 
-export default function GuideEditor() {
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [description, setDescription] = useState('');
-  const [tags, setTags] = useState('');
-  const [featured, setFeatured] = useState(false);
-  const [content, setContent] = useState('');
+export interface GuideData {
+  title?: string;
+  slug?: string;
+  description?: string;
+  tags?: string[];
+  featured?: boolean;
+  content?: string;
+}
+
+export default function GuideEditor({ initialData }: { initialData?: GuideData }) {
+  const [title, setTitle] = useState(initialData?.title || '');
+  const [slug, setSlug] = useState(initialData?.slug || '');
+  const [description, setDescription] = useState(initialData?.description || '');
+  const [tags, setTags] = useState(initialData?.tags ? initialData.tags.join(', ') : '');
+  const [featured, setFeatured] = useState(initialData?.featured || false);
+  const [content, setContent] = useState(initialData?.content || '');
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -18,7 +27,7 @@ export default function GuideEditor() {
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setTitle(e.target.value);
-    if (!slug || slug === generateSlug(title)) {
+    if (!initialData?.slug && (!slug || slug === generateSlug(title))) {
       setSlug(generateSlug(e.target.value));
     }
   };

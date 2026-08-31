@@ -28,14 +28,25 @@ export default function UserProfile() {
     return () => window.removeEventListener('rosharan_auth_success', checkAuth);
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     try {
+      const apiKey = localStorage.getItem(LS_API_KEY);
+      if (apiKey) {
+        const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+        await fetch(`${base}/api/auth/logout`, {
+          method: 'POST',
+          headers: { 'X-Torn-ApiKey': apiKey }
+        });
+      }
+
       localStorage.removeItem(LS_VERIFIED);
       localStorage.removeItem(LS_API_KEY);
       localStorage.removeItem(LS_PLAYER);
       localStorage.removeItem(LS_PLAYER_ID);
       localStorage.removeItem(LS_FACTION);
       localStorage.removeItem(LS_POSITION);
+      localStorage.removeItem('rosharan_faction_id');
+      localStorage.removeItem('rosharan_can_edit_guides');
     } catch {}
     // Reload the page so AuthGate reappears
     window.location.reload();

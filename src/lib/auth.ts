@@ -1,7 +1,7 @@
 import { fetchTornApi } from './torn-api';
 
 // Simple in-memory cache to avoid hammering Torn API for the same API key
-const keyToFactionCache = new Map<string, { factionId: number; expires: number }>();
+export const keyToFactionCache = new Map<string, { factionId: number; expires: number }>();
 
 export async function getFactionId(request: Request): Promise<number | null> {
   const apiKey = request.headers.get('X-Torn-ApiKey');
@@ -32,7 +32,7 @@ export async function getFactionId(request: Request): Promise<number | null> {
   return null;
 }
 
-const userAuthCache = new Map<string, { data: { id: number, name: string, factionId: number, position: string }, expires: number }>();
+export const userAuthCache = new Map<string, { data: { id: number, name: string, factionId: number, position: string }, expires: number }>();
 
 export async function getUserAuth(request: Request): Promise<{ id: number, name: string, factionId: number, position: string } | null> {
   const apiKey = request.headers.get('X-Torn-ApiKey');
