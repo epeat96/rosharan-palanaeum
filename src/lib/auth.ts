@@ -32,21 +32,32 @@ export async function getFactionId(request: Request): Promise<number | null> {
   return null;
 }
 
+const userAuthCache = new Map<string, { data: { id: number, name: string, factionId: number, position: string }, expires: number }>();
+
 export async function getUserAuth(request: Request): Promise<{ id: number, name: string, factionId: number, position: string } | null> {
   const apiKey = request.headers.get('X-Torn-ApiKey');
   if (!apiKey) return null;
+  
+  const now = Date.now();
+  const cached = userAuthCache.get(apiKey);
+  if (cached && cached.expires > now) {
+    return cached.data;
+  }
   
   try {
     const res = await fetchTornApi(`https://api.torn.com/v2/user?selections=profile,faction&key=${apiKey}`);
     if (res.ok) {
       const data = await res.json();
       if (data?.profile?.id && data?.faction?.id) {
-        return {
+        const authData = {
           id: data.profile.id,
           name: data.profile.name,
           factionId: data.faction.id,
           position: data.faction.position
         };
+        // Cache for 30 minutes
+        userAuthCache.set(apiKey, { data: authData, expires: now + 30 * 60 * 1000 });
+        return authData;
       }
     }
   } catch (e) {
