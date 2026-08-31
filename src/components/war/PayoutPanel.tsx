@@ -301,7 +301,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
         <button 
           className="btn-gold" 
           onClick={handleAcceptPayout} 
-          disabled={!reportName || isSaving || isSaved}
+          disabled={!reportName || isSaving || isSaved || Number(budgetInput) <= 0}
         >
           {isSaved ? '✅ Saved' : '✅ Accept Payout'}
         </button>
