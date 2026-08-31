@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { db } from '../../../lib/db';
 import { attacks } from '../../../lib/schema';
+import { fetchTornApi } from '../../../lib/torn-api';
 import {
   getNextUrl,
   isExhausted,
@@ -108,13 +109,13 @@ export const POST: APIRoute = async ({ request }) => {
   try {
 
 
-    let url = `https://api.torn.com/v2/faction/attacks?filters=outgoing&limit=100&sort=ASC&from=${from}&to=${to}&key=${apiKey}`;
+    let url = `https://api.torn.com/v2/faction/attacks?limit=100&sort=ASC&from=${from}&to=${to}&key=${apiKey}`;
     let page = 0;
     let totalInserted = 0;
 
     while (url) {
       page++;
-      const resp = await fetch(url);
+      const resp = await fetchTornApi(url);
       if (!resp.ok) {
         return new Response(JSON.stringify({ error: `Torn API returned ${resp.status}` }), { status: 502 });
       }

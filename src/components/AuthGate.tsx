@@ -55,6 +55,7 @@ async function verifyWithTorn(apiKey: string): Promise<{
   playerName?: string;
   playerId?: number;
   factionName?: string;
+  factionId?: number;
   factionPosition?: string;
   reason?: 'bad_key' | 'wrong_faction' | 'network';
   wrongFactionName?: string;
@@ -97,6 +98,7 @@ async function verifyWithTorn(apiKey: string): Promise<{
       playerName: data.profile?.name,
       playerId: data.profile?.id,
       factionName: faction.name,
+      factionId: faction.id,
       factionPosition: faction.position,
     };
   } catch {
@@ -191,6 +193,7 @@ export default function AuthGate() {
         localStorage.setItem(LS_PLAYER,    result.playerName  ?? '');
         localStorage.setItem(LS_PLAYER_ID, String(result.playerId ?? ''));
         localStorage.setItem(LS_FACTION,   result.factionName  ?? '');
+        localStorage.setItem('rosharan_faction_id', String(result.factionId ?? ''));
         localStorage.setItem(LS_POSITION,  result.factionPosition ?? '');
       } catch { /* localStorage unavailable */ }
 

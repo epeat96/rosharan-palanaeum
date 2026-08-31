@@ -13,9 +13,11 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}): Pro
 
   // Grab the key from local storage if running in the browser
   let apiKey = '';
+  let factionId = '';
   if (typeof window !== 'undefined') {
     try {
       apiKey = localStorage.getItem('rosharan_torn_api_key') || '';
+      factionId = localStorage.getItem('rosharan_faction_id') || '';
     } catch {
       // Ignore localStorage errors
     }
@@ -24,6 +26,9 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}): Pro
   const defaultHeaders: Record<string, string> = {};
   if (apiKey) {
     defaultHeaders['X-Torn-ApiKey'] = apiKey;
+  }
+  if (factionId) {
+    defaultHeaders['X-Faction-Id'] = factionId;
   }
   
   if (options.method && options.method.toUpperCase() !== 'GET') {

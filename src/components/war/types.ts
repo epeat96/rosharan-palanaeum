@@ -1,0 +1,78 @@
+import type { TierLabel } from '../../lib/warConfig';
+
+export interface MemberAttackMetrics {
+  attackerId: number;
+  member: string;
+  rank: string;
+  total: number;
+  totalValid: number;
+  totalInvalid: number;
+  inside: number;
+  validOutside: number;
+  invalidOutside: number;
+  defensiveHosps: number;
+  defensiveRevives: number;
+  offensiveRevives: number;
+  validScore: number;
+  shareTier: TierLabel;
+  deviationPct: number;
+  effectiveShares: number;
+  losses: number;
+}
+
+export interface MemberReviveMetrics {
+  reviverId: number;
+  member: string;
+  total: number;
+  successful: number;
+  failed: number;
+  offensive: number;
+  defensive: number;
+  avgChancePct: number;
+}
+
+export interface ReportMeta {
+  ourFactionId: number;
+  opposingFactionName: string;
+  factionMeanValidScore: number;
+  totalDefensiveHosps: number;
+  totalDefensiveRevives: number;
+  totalOffensiveRevives: number;
+}
+
+export interface ReportData {
+  meta: ReportMeta;
+  attacks: {
+    total: number;
+    totalValid: number;
+    totalInvalid: number;
+    inside: number;
+    validOutside: number;
+    invalidOutside: number;
+    uniqueAttackers: number;
+    members: MemberAttackMetrics[];
+    raw: any[];
+  };
+  revives: {
+    total: number;
+    successful: number;
+    failed: number;
+    uniqueRevivers: number;
+    members: MemberReviveMetrics[];
+    raw: any[];
+  };
+  payout?: {
+    budget: number;
+    distribution: PayoutRow[];
+  };
+}
+
+export interface PayoutRow {
+  memberId: number;
+  member: string;
+  shares: number;
+  amount: number;
+  enabled: boolean;
+  paid: boolean;
+  paidBy?: string;
+}
