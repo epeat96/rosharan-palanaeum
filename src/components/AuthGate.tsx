@@ -195,6 +195,7 @@ export default function AuthGate() {
         localStorage.setItem(LS_FACTION,   result.factionName  ?? '');
         localStorage.setItem('rosharan_faction_id', String(result.factionId ?? ''));
         localStorage.setItem(LS_POSITION,  result.factionPosition ?? '');
+        localStorage.removeItem('rosharan_can_edit_guides'); // clear stale edit permissions
       } catch { /* localStorage unavailable */ }
 
       setPlayerInfo({

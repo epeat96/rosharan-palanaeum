@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import GuideEditor from '../../../components/GuideEditor';
+import { db } from '../../../lib/db';
+import { guides } from '../../../lib/schema';
+import { eq } from 'drizzle-orm';
+
+const { slug } = Astro.params;
+
+if (!slug) {
+  return new Response(null, { status: 404 });
+}
+
+const guideRecords = await db.select().from(guides).where(eq(guides.slug, slug));
+if (guideRecords.length === 0) {
+  return new Response(null, { status: 404 });
+}
+
+const guide = guideRecords[0];
+const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+---
+
+<BaseLayout title={`Edit: ${guide.title}`} description="Edit guide" activeNav="/">
+
+  <div class="mb-8 animate-fade-in-up max-w-4xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="text-xs mb-6" style="color: var(--parchment-mid); font-family: 'Cinzel', serif; letter-spacing: 0.08em;">
+      <a href={`${base}/`} class="hover:text-gold">Home</a>
+      <span class="mx-2 opacity-50">◆</span>
+      <a href={`${base}/guides/${guide.slug}`} class="hover:text-gold">{guide.title}</a>
+      <span class="mx-2 opacity-50">◆</span>
+      <span style="color: var(--gold-bright);">Edit</span>
+    </nav>
+  </div>
+
+  <GuideEditor client:only="react" initialData={{
+    title: guide.title,
+    slug: guide.slug,
+    description: guide.description,
+    tags: guide.tags,
+    featured: guide.featured,
+    content: guide.content
+  }} />
+
+</BaseLayout>

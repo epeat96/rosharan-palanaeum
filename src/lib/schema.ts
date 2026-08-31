@@ -65,12 +65,30 @@ export const revives = pgTable('revives', {
 import { primaryKey } from 'drizzle-orm/pg-core';
 
 export const reports = pgTable('reports', {
-  name: text('name'),
-  faction_id: bigint('faction_id', { mode: 'number' }),
+  name: text('name').notNull(),
+  faction_id: bigint('faction_id', { mode: 'number' }).notNull(),
   created_at: bigint('created_at', { mode: 'number' }),
   data: jsonb('data'),
 }, (table) => {
   return {
     pk: primaryKey({ columns: [table.name, table.faction_id] })
   }
+});
+
+export const users = pgTable('users', {
+  id: bigint('id', { mode: 'number' }).primaryKey(), // Torn user ID
+  faction_id: bigint('faction_id', { mode: 'number' }),
+  name: text('name'),
+  can_edit_guides: boolean('can_edit_guides').default(false),
+});
+
+export const guides = pgTable('guides', {
+  slug: text('slug').primaryKey(),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  author: text('author').notNull(),
+  pubDate: bigint('pubDate', { mode: 'number' }).notNull(),
+  tags: jsonb('tags').$type<string[]>().default([]),
+  featured: boolean('featured').default(false),
+  content: text('content').notNull(),
 });

@@ -15,6 +15,13 @@
       "when": 1788187824060,
       "tag": "0001_adorable_malice",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1788196754857,
+      "tag": "0002_burly_spacker_dave",
+      "breakpoints": true
     }
   ]
 }

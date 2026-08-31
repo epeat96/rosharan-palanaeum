@@ -1,22 +1,26 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getCollection } from 'astro:content';
+import { db } from '../lib/db';
+import { guides } from '../lib/schema';
+import GuideControls from '../components/GuideControls';
 
-const guides = await getCollection('guides');
-const sorted = guides.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const allGuides = await db.select().from(guides);
+const sorted = allGuides.sort((a, b) => Number(b.pubDate) - Number(a.pubDate));
 const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 ---
 
 <BaseLayout title="Info & Guides" description="Rosharan Alliance combat strategies and faction guides" activeNav="/">
 
-  <div class="mb-8 animate-fade-in-up">
+  <div class="mb-6 animate-fade-in-up">
     <div class="gem-divider mb-4">
       <span class="text-xs tracking-widest uppercase px-4" style="color: var(--gold-bright); font-family: 'Cinzel', serif;">
         Knowledge Archives
       </span>
     </div>
-    <h2 class="header-title text-3xl font-black text-center">Info & Guides</h2>
+    <h2 class="header-title text-3xl font-black text-center mb-4">Info & Guides</h2>
   </div>
+
+  <GuideControls client:only="react" />
 
   {sorted.length === 0 ? (
     <div class="parchment-panel rounded-lg p-12 text-center animate-fade-in-up delay-100">
@@ -25,42 +29,57 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
         The Archives Await Your Wisdom
       </p>
       <p class="text-sm" style="color: var(--ink-light); font-style: italic;">
-        No guides have been written yet. Add <code>.md</code> files to <code>src/content/guides/</code> to begin.
+        No guides have been written yet. Add some from the admin panel to begin.
       </p>
     </div>
   ) : (
     <div class="grid gap-5 md:grid-cols-2">
-      {sorted.map(({ id, data }: any, i: number) => (
-        <article class={`parchment-panel rounded-lg p-5 animate-fade-in-up delay-${Math.min(i * 100 + 100, 500)}`}>
-          <div class="flex items-start justify-between gap-3 mb-2">
-            <h3 class="text-base font-bold leading-snug" style="font-family: 'Cinzel', serif; color: var(--ink-dark);">
-              <a href={`${base}/guides/${id}`} class="hover:text-gold transition-colors">{data.title}</a>
-            </h3>
-            {data.featured && (
-              <span class="text-xs px-2 py-0.5 rounded-full shrink-0" style="background: var(--gold-mid); color: var(--ink-dark); font-family: 'Cinzel', serif;">
-                ✦ Featured
-              </span>
+      {sorted.map((guide, i: number) => (
+        <article class={`parchment-panel rounded-lg p-5 h-full hover:shadow-lg transition-shadow relative transition-transform hover:-translate-y-1 animate-fade-in-up delay-${Math.min(i * 100 + 100, 500)}`}>
+          <a href={`${base}/guides/${guide.slug}`} class="absolute inset-0 z-0 rounded-lg" aria-label={`Read ${guide.title}`}></a>
+          
+          <div class="relative z-10 pointer-events-none">
+            <div class="flex items-start justify-between gap-3 mb-2">
+              <h3 class="text-base font-bold leading-snug" style="font-family: 'Cinzel', serif; color: var(--ink-dark);">
+                <span>{guide.title}</span>
+              </h3>
+              <div class="flex flex-col items-end gap-2 pointer-events-auto">
+                {guide.featured && (
+                  <span class="text-xs px-2 py-0.5 rounded-full shrink-0" style="background: var(--gold-mid); color: var(--ink-dark); font-family: 'Cinzel', serif;">
+                    ✦ Featured
+                  </span>
+                )}
+                <a href={`${base}/guides/${guide.slug}/edit`} class="guide-edit-btn hidden text-xs px-2 py-0.5 rounded transition hover:opacity-80" style="background: rgba(92,61,30,0.1); color: var(--gold-deep); border: 1px solid var(--gold-mid); font-family: 'Cinzel', serif;">
+                  ✎ Edit
+                </a>
+              </div>
+            </div>
+            <p class="text-sm mb-3 leading-relaxed" style="color: var(--ink-light);">{guide.description}</p>
+            <div class="flex items-center justify-between text-xs" style="color: var(--ink-light); opacity: 0.7; border-top: 1px solid var(--bronze-frame); padding-top: 0.5rem; margin-top: 0.5rem;">
+              <span>by {guide.author}</span>
+              <time datetime={new Date(Number(guide.pubDate)).toISOString()}>
+                {new Date(Number(guide.pubDate)).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+              </time>
+            </div>
+            {guide.tags && guide.tags.length > 0 && (
+              <div class="flex flex-wrap gap-1 mt-3">
+                {guide.tags.map((tag: string) => (
+                  <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(42,139,139,0.15); color: var(--gem-light); border: 1px solid var(--gem-deep);">
+                    {tag}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
-          <p class="text-sm mb-3 leading-relaxed" style="color: var(--ink-light);">{data.description}</p>
-          <div class="flex items-center justify-between text-xs" style="color: var(--ink-light); opacity: 0.7; border-top: 1px solid var(--bronze-frame); padding-top: 0.5rem; margin-top: 0.5rem;">
-            <span>by {data.author}</span>
-            <time datetime={data.pubDate.toISOString()}>
-              {data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-            </time>
-          </div>
-          {data.tags && data.tags.length > 0 && (
-            <div class="flex flex-wrap gap-1 mt-3">
-              {data.tags.map((tag: string) => (
-                <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(42,139,139,0.15); color: var(--gem-light); border: 1px solid var(--gem-deep);">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
         </article>
       ))}
     </div>
   )}
+
+  <script>
+    if (localStorage.getItem('rosharan_can_edit_guides') === 'true') {
+      document.querySelectorAll('.guide-edit-btn').forEach(el => el.classList.remove('hidden'));
+    }
+  </script>
 
 </BaseLayout>
