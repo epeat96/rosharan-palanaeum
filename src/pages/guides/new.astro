@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GuideEditor from '../../components/GuideEditor';
+
+const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+---
+
+<BaseLayout title="Create Guide" description="Write a new guide for the Rosharan Alliance" activeNav="/">
+
+  <div class="mb-8 animate-fade-in-up max-w-4xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="text-xs mb-6" style="color: var(--parchment-mid); font-family: 'Cinzel', serif; letter-spacing: 0.08em;">
+      <a href={`${base}/`} class="hover:text-gold">Home</a>
+      <span class="mx-2 opacity-50">◆</span>
+      <span style="color: var(--gold-bright);">Create Guide</span>
+    </nav>
+    
+    <div class="gem-divider mb-4">
+      <span class="text-xs tracking-widest uppercase px-4" style="color: var(--gold-bright); font-family: 'Cinzel', serif;">
+        Knowledge Archives
+      </span>
+    </div>
+  </div>
+
+  <GuideEditor client:only="react" />
+
+</BaseLayout>

@@ -32,7 +32,7 @@ export async function getFactionId(request: Request): Promise<number | null> {
   return null;
 }
 
-export async function getUserAuth(request: Request): Promise<{ id: number, factionId: number, position: string } | null> {
+export async function getUserAuth(request: Request): Promise<{ id: number, name: string, factionId: number, position: string } | null> {
   const apiKey = request.headers.get('X-Torn-ApiKey');
   if (!apiKey) return null;
   
@@ -43,6 +43,7 @@ export async function getUserAuth(request: Request): Promise<{ id: number, facti
       if (data?.profile?.id && data?.faction?.id) {
         return {
           id: data.profile.id,
+          name: data.profile.name,
           factionId: data.faction.id,
           position: data.faction.position
         };

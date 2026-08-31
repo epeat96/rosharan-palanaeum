@@ -81,3 +81,14 @@ export const users = pgTable('users', {
   name: text('name'),
   can_edit_guides: boolean('can_edit_guides').default(false),
 });
+
+export const guides = pgTable('guides', {
+  slug: text('slug').primaryKey(),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  author: text('author').notNull(),
+  pubDate: bigint('pubDate', { mode: 'number' }).notNull(),
+  tags: jsonb('tags').$type<string[]>().default([]),
+  featured: boolean('featured').default(false),
+  content: text('content').notNull(),
+});
