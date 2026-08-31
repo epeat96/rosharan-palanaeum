@@ -31,3 +31,26 @@ export async function getFactionId(request: Request): Promise<number | null> {
   // We'll omit it to strictly enforce valid API keys.
   return null;
 }
+
+export async function getUserAuth(request: Request): Promise<{ id: number, factionId: number, position: string } | null> {
+  const apiKey = request.headers.get('X-Torn-ApiKey');
+  if (!apiKey) return null;
+  
+  try {
+    const res = await fetchTornApi(`https://api.torn.com/v2/user?selections=profile,faction&key=${apiKey}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.profile?.id && data?.faction?.id) {
+        return {
+          id: data.profile.id,
+          factionId: data.faction.id,
+          position: data.faction.position
+        };
+      }
+    }
+  } catch (e) {
+    console.error('Failed to fetch user auth from Torn API:', e);
+  }
+
+  return null;
+}

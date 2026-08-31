@@ -23,6 +23,7 @@ const navLinks = [
   { href: `${base}/tools/dashboard`, label: 'Dashboard' },
   { href: `${base}/roster`, label: 'Roster' },
   { href: `${base}/war`, label: 'War' },
+  { href: `${base}/admin`, label: 'Admin', adminOnly: true },
 ];
 ---
 
@@ -97,16 +98,24 @@ const navLinks = [
 
       <!-- Navigation -->
       <nav aria-label="Main navigation" class="flex items-center justify-center gap-6 md:gap-10 py-3 px-4">
-        {navLinks.map(({ href, label }) => (
+        {navLinks.map(({ href, label, adminOnly }) => (
           <a
             href={href}
-            class={`nav-link ${activeNav === href ? 'active' : ''}`}
+            class={`nav-link ${activeNav === href ? 'active' : ''} ${adminOnly ? 'admin-only hidden' : ''}`}
           >
             {label}
           </a>
         ))}
       </nav>
     </header>
+
+    <script>
+      // Show admin links if user is Leader or Co-leader
+      const position = localStorage.getItem('rosharan_faction_position');
+      if (position === 'Leader' || position === 'Co-leader') {
+        document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+      }
+    </script>
 
     <!-- ═══════════════════════════════════════
          MAIN CONTENT
@@ -127,8 +136,8 @@ const navLinks = [
           © Rosharan Alliance Archivists
         </p>
         <div class="flex gap-6">
-          {navLinks.map(({ href, label }) => (
-            <a href={href} class="nav-link opacity-60 hover:opacity-100">{label}</a>
+          {navLinks.map(({ href, label, adminOnly }) => (
+            <a href={href} class={`nav-link opacity-60 hover:opacity-100 ${adminOnly ? 'admin-only hidden' : ''}`}>{label}</a>
           ))}
         </div>
       </div>
