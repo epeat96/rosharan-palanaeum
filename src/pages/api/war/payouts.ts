@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
 import { db } from '../../../lib/db';
 import { reports } from '../../../lib/schema';
-
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
+import { getFactionId } from '../../../lib/auth';
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -12,8 +12,13 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'Missing name, budget, or distribution' }), { status: 400 });
     }
 
+    const factionId = await getFactionId(request);
+    if (!factionId) {
+      return new Response(JSON.stringify({ error: 'Faction ID could not be determined' }), { status: 401 });
+    }
+
     // Fetch existing report
-    const existing = await db.select().from(reports).where(eq(reports.name, name)).limit(1);
+    const existing = await db.select().from(reports).where(and(eq(reports.name, name), eq(reports.faction_id, factionId))).limit(1);
     if (!existing.length) {
       return new Response(JSON.stringify({ error: 'Report not found. You must save the report before saving payouts.' }), { status: 404 });
     }
@@ -22,7 +27,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     await db.update(reports)
       .set({ data: reportData })
-      .where(eq(reports.name, name));
+      .where(and(eq(reports.name, name), eq(reports.faction_id, factionId)));
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,

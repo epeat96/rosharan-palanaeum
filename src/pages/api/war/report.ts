@@ -4,6 +4,7 @@ import { attacks, revives } from '../../../lib/schema';
 import { and, gte, lte, eq, asc } from 'drizzle-orm';
 
 import { buildWarMetrics, type RawAttack, type RawRevive } from '../../../lib/warMetrics';
+import { fetchTornApi } from '../../../lib/torn-api';
 
 export const GET: APIRoute = async ({ request }) => {
   try {
@@ -18,7 +19,7 @@ export const GET: APIRoute = async ({ request }) => {
 
     if (apiKey) {
       try {
-        const rosterRes = await fetch(`https://api.torn.com/v2/faction/members?key=${apiKey}`);
+        const rosterRes = await fetchTornApi(`https://api.torn.com/v2/faction/members?key=${apiKey}`);
         if (rosterRes.ok) {
           const data = await rosterRes.json();
           if (data?.faction?.id) {

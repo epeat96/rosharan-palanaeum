@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { fetchTornApi } from '../../../lib/torn-api';
 
 export const GET: APIRoute = async ({ params, request }) => {
   const path = params.path;
@@ -23,7 +24,7 @@ export const GET: APIRoute = async ({ params, request }) => {
   const tornUrl = `https://api.torn.com/v2/${path}?${searchParams.toString()}`;
 
   try {
-    const response = await fetch(tornUrl);
+    const response = await fetchTornApi(tornUrl);
     const data = await response.json();
     return new Response(JSON.stringify(data), {
       status: response.status,

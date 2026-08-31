@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { fetchTornApi } from '../../../lib/torn-api';
 
 export const GET: APIRoute = async ({ request }) => {
   try {
@@ -10,7 +11,7 @@ export const GET: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'Missing warId or API key' }), { status: 400 });
     }
 
-    const res = await fetch(`https://api.torn.com/v2/faction/${warId}/rankedwarreport?key=${apiKey}`);
+    const res = await fetchTornApi(`https://api.torn.com/v2/faction/${warId}/rankedwarreport?key=${apiKey}`);
     if (!res.ok) {
       return new Response(JSON.stringify({ error: 'Failed to fetch war report' }), { status: res.status });
     }

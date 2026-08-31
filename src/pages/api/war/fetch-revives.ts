@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { db } from '../../../lib/db';
 import { revives } from '../../../lib/schema';
+import { fetchTornApi } from '../../../lib/torn-api';
 import {
   getNextUrl,
   isExhausted,
@@ -85,7 +86,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     while (url) {
       page++;
-      const resp = await fetch(url);
+      const resp = await fetchTornApi(url);
       if (!resp.ok) {
         return new Response(JSON.stringify({ error: `Torn API returned ${resp.status}` }), { status: 502 });
       }
