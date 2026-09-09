@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { db } from '../../../lib/db';
 import { attacks } from '../../../lib/schema';
 import { fetchTornApi } from '../../../lib/torn-api';
+import { getFactionId } from '../../../lib/auth';
 import {
   getNextUrl,
   isExhausted,
@@ -9,6 +10,8 @@ import {
   sleep,
   REQUEST_DELAY,
 } from '../../../lib/torn-pagination';
+
+const ALLOWED_FACTION_IDS = [55523, 53765, 56416];
 
 interface TornAttack {
   id: number;
@@ -89,10 +92,15 @@ function flattenAttackToDrizzle(a: TornAttack) {
 }
 
 export const POST: APIRoute = async ({ request }) => {
-  // Auth
+  // Auth — verify key exists and belongs to an allowed faction
   const apiKey = request.headers.get('X-Torn-ApiKey');
   if (!apiKey) {
     return new Response(JSON.stringify({ error: 'Missing or invalid X-Torn-ApiKey header' }), { status: 401 });
+  }
+
+  const factionId = await getFactionId(request);
+  if (!factionId || !ALLOWED_FACTION_IDS.includes(factionId)) {
+    return new Response(JSON.stringify({ error: 'Unauthorized: not a member of an allowed faction' }), { status: 403 });
   }
 
   // Body
