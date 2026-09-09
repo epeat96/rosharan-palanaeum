@@ -28,17 +28,21 @@ const htmlContent = sanitizeHtml(rawHtml, {
     'code': ['class'],     // for syntax highlighting classes
     'pre': ['class'],
   },
-  // Force external links to be safe
+  // Force external links to be safe.
+  // A URL is internal only if it starts with a single '/' (not '//') or '#'.
+  // Protocol-relative URLs like '//evil.example' must be treated as external.
   transformTags: {
-    'a': (tagName, attribs) => ({
-      tagName,
-      attribs: {
-        ...attribs,
-        ...(attribs.href && !attribs.href.startsWith('/') && !attribs.href.startsWith('#')
-          ? { target: '_blank', rel: 'noopener noreferrer' }
-          : {}),
-      },
-    }),
+    'a': (tagName, attribs) => {
+      const href = attribs.href ?? '';
+      const isInternal = (href.startsWith('/') && !href.startsWith('//')) || href.startsWith('#');
+      return {
+        tagName,
+        attribs: {
+          ...attribs,
+          ...(!isInternal && href ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
+        },
+      };
+    },
   },
 });
 const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;

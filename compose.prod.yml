@@ -8,8 +8,11 @@ services:
     depends_on:
       - db
     environment:
-      # In production, these should ideally come from an .env file
-      - DATABASE_URL=postgresql://rosharan:${POSTGRES_PASSWORD}@db:5432/rosharan_db
+      # DATABASE_URL must be provided as a complete, pre-encoded connection string.
+      # Do NOT interpolate POSTGRES_PASSWORD here — special characters in passwords
+      # (e.g. #, @, /) break URI parsing. Set the full URL in your .env file instead.
+      # Example: DATABASE_URL=postgresql://rosharan:my%40pass@db:5432/rosharan_db
+      - DATABASE_URL=${DATABASE_URL}
     command: sh -c "npx drizzle-kit push && node ./dist/server/entry.mjs"
     # Replace 'proxy' with the actual network Traefik uses in your infra
     networks:
