@@ -246,26 +246,14 @@ git commit -m "refactor(kpi+charts): daisyUI stats, reduced chart margins for mo
 **Files:**
 - Modify: `src/components/AuthGate.tsx`
 
-- [ ] **Step 1: Replace all inline `style={{}}` with Tailwind/daisyUI classes**
+- [x] **Step 1: Replace all inline `style={{}}` with Tailwind/daisyUI classes**
+- [x] **Step 2: Verify build, commit**
 
-This is a large file (~655 lines) dominated by inline styles. The key replacements:
-
-- Overlay container: replace `style={{ position: 'fixed', inset: 0, ... }}` with `fixed inset-0 z-[9999] flex items-center justify-center bg-base-200 p-4`
-- Main panel: `w-full max-w-md text-center`
-- Success state panel: `card bg-success/10 border border-success p-8`
-- Error state panel: `card bg-error/10 border border-error p-6 mb-6`
-- Input panel: `card bg-base-100 p-8 text-left shadow-xl`
-- API key input: `input input-bordered w-full`
-- Verify button: `btn btn-primary w-full`
-- Try Again button: `btn btn-ghost btn-sm mt-4`
-- Show/hide key button: keep as is (small toggle)
-- Loading spinner: `loading loading-spinner`
-- Remove ALL `onMouseEnter`/`onMouseLeave` JS handlers
-- Remove the inline `<style>` block with keyframes (use daisyUI loading component)
-
-The `RosharanStar` SVG component can remain as-is (it's pure SVG, not CSS).
-
-- [ ] **Step 2: Verify build, commit**
+```bash
+npm run build
+git add src/components/AuthGate.tsx
+git commit -m "refactor(auth): replace inline styles with Tailwind + daisyUI"
+```
 
 ```bash
 npm run build

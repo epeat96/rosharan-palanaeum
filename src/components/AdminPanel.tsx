@@ -183,7 +183,7 @@ export default function AdminPanel() {
                     <td className="text-center">
                       <input 
                         type="checkbox" 
-                        className="checkbox checkbox-primary checkbox-sm"
+                        className="checkbox checkbox-primary checkbox-sm cursor-pointer"
                         checked={member.can_edit_guides}
                         onChange={(e) => togglePermission(member, e.target.checked)}
                         aria-label={`Allow ${member.name} to edit guides`}
@@ -208,7 +208,7 @@ export default function AdminPanel() {
                   {member.days_in_faction} days in faction
                 </div>
                 <div className="form-control border-t border-base-content/10 pt-2 mt-1">
-                  <label className="label cursor-pointer py-0 justify-between">
+                  <label className="label cursor-pointer py-2.5 min-h-[44px] justify-between">
                     <span className="label-text font-['Cinzel',serif] text-xs text-primary">Edit Guides &amp; Info</span>
                     <input 
                       type="checkbox" 
