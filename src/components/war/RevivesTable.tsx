@@ -6,6 +6,16 @@ interface RevivesTableProps {
   onExportCsv: () => void;
 }
 
+const COLUMNS = [
+  { key: 'member', label: 'Member', align: 'left' },
+  { key: 'total', label: 'Total', align: 'right' },
+  { key: 'successful', label: 'Successful', align: 'right' },
+  { key: 'offensive', label: 'Offensive', align: 'right' },
+  { key: 'defensive', label: 'Defensive', align: 'right' },
+  { key: 'failed', label: 'Failed (Unsuccessful)', align: 'right' },
+  { key: 'avgChancePct', label: 'Avg Chance %', align: 'right' },
+] as const;
+
 export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv }) => {
   const [sortConfig, setSortConfig] = useState<{ key: keyof MemberReviveMetrics, direction: 'asc' | 'desc' } | null>(null);
 
@@ -32,28 +42,27 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
     }
     setSortConfig({ key, direction });
   };
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-bold">💉 Member Revives</h2>
-        <button className="btn-gold" onClick={onExportCsv}>
+    <div className="flex flex-col">
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="font-['Cinzel',serif] text-lg font-bold text-primary">💉 Member Revives</h2>
+        <button className="btn btn-primary btn-sm" onClick={onExportCsv}>
           Export CSV
         </button>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse gem-table">
+
+      {/* Desktop view */}
+      <div className="hidden md:block overflow-x-auto card bg-base-300 border border-base-content/10 shadow-md">
+        <table className="table table-sm table-zebra w-full">
           <thead>
             <tr>
-              {[
-                { key: 'member', label: 'Member' },
-                { key: 'total', label: 'Total' },
-                { key: 'successful', label: 'Successful' },
-                { key: 'offensive', label: 'Offensive' },
-                { key: 'defensive', label: 'Defensive' },
-                { key: 'failed', label: 'Failed (Unsuccessful)' },
-                { key: 'avgChancePct', label: 'Avg Chance %' },
-              ].map(col => (
-                <th key={col.key} onClick={() => requestSort(col.key as keyof MemberReviveMetrics)} className="p-2 border-b border-white/10 cursor-pointer select-none">
+              {COLUMNS.map(col => (
+                <th
+                  key={col.key}
+                  onClick={() => requestSort(col.key as keyof MemberReviveMetrics)}
+                  className={`font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary cursor-pointer select-none whitespace-nowrap ${col.align === 'left' ? 'text-left' : 'text-right'}`}
+                >
                   {col.label}
                   {sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
                 </th>
@@ -62,25 +71,68 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
           </thead>
           <tbody>
             {sortedMembers.map((m) => (
-              <tr key={m.member} className="border-b border-white/5 hover:bg-white/5">
-                <td className="p-2">{m.member}</td>
-                <td className="p-2">{m.total}</td>
-                <td className="p-2">{m.successful}</td>
-                <td className="p-2" style={{ color: '#fb923c' }}>{m.offensive}</td>
-                <td className="p-2" style={{ color: '#38bdf8' }}>{m.defensive}</td>
-                <td className="p-2" style={{ color: '#f87171' }}>{m.failed}</td>
-                <td className="p-2">{m.avgChancePct.toFixed(1)}%</td>
+              <tr key={m.member}>
+                <td className="text-left font-medium whitespace-nowrap">{m.member}</td>
+                <td className="text-right whitespace-nowrap">{m.total}</td>
+                <td className="text-right whitespace-nowrap">{m.successful}</td>
+                <td className="text-right whitespace-nowrap text-warning">{m.offensive}</td>
+                <td className="text-right whitespace-nowrap text-info">{m.defensive}</td>
+                <td className="text-right whitespace-nowrap text-error">{m.failed}</td>
+                <td className="text-right whitespace-nowrap">{m.avgChancePct.toFixed(1)}%</td>
               </tr>
             ))}
             {members.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-4 text-center text-gray-400">
+                <td colSpan={7} className="text-center py-4 text-base-content/60 italic">
                   No revive data available.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile view */}
+      <div className="md:hidden flex flex-col gap-3">
+        {sortedMembers.map((m) => (
+          <div key={m.member} className="card bg-base-300 border border-base-content/10 p-3 shadow-sm">
+            <div className="flex items-center justify-between pb-2 border-b border-base-content/10 mb-2">
+              <span className="font-['Cinzel',serif] font-bold text-sm text-primary">
+                {m.member}
+              </span>
+              <span className="badge badge-sm badge-outline badge-primary font-['Cinzel',serif]">
+                {m.total} Total
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+              <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
+                <span className="text-base-content/70">Successful:</span>
+                <span className="font-medium">{m.successful}</span>
+              </div>
+              <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
+                <span className="text-base-content/70">Offensive:</span>
+                <span className="font-medium text-warning">{m.offensive}</span>
+              </div>
+              <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
+                <span className="text-base-content/70">Defensive:</span>
+                <span className="font-medium text-info">{m.defensive}</span>
+              </div>
+              <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
+                <span className="text-base-content/70">Failed:</span>
+                <span className="font-medium text-error">{m.failed}</span>
+              </div>
+              <div className="flex justify-between items-center py-0.5 border-b border-base-content/5 col-span-2">
+                <span className="text-base-content/70">Avg Chance %:</span>
+                <span className="font-medium">{m.avgChancePct.toFixed(1)}%</span>
+              </div>
+            </div>
+          </div>
+        ))}
+        {members.length === 0 && (
+          <div className="text-center py-4 text-base-content/60 italic text-xs">
+            No revive data available.
+          </div>
+        )}
       </div>
     </div>
   );

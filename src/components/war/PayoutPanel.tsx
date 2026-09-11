@@ -86,8 +86,6 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
     setIsSaved(false); // require saving again if recalculated
   }, []);
 
-
-
   const handleShareChange = (memberId: number, newShares: string) => {
     const sharesNum = Math.min(Math.max(Number(newShares), 0), 2); // restrict to 0-2
     setRows(prevRows => 
@@ -197,9 +195,10 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
   const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
 
   return (
-    <div className="payout-panel mt-6">
-      <div className="flex items-center gap-4 mb-4">
-        <label className="font-bold">Total Budget ($):</label>
+    <div className="mt-6">
+      {/* Total Budget row */}
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <label className="font-bold font-['Cinzel',serif] text-sm">Total Budget ($):</label>
         <FormattedNumberInput 
           value={budgetInput}
           onChange={(val) => {
@@ -207,36 +206,135 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
             setIsSaved(false);
           }}
           disabled={isSaved}
-          className="parchment-input w-32 disabled:opacity-50 text-right" 
+          className="input input-bordered input-sm w-40 text-right" 
           placeholder="0"
         />
       </div>
-      <table className="w-full text-left">
-        <thead>
-          <tr>
-            <th className="w-8"></th>
-            <th>Member</th>
-            <th>Earned Shares</th>
-            <th>Amount ($)</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(row => (
-            <tr key={row.memberId} style={{ opacity: row.enabled ? 1 : 0.5 }}>
-              <td>
+
+      {/* Desktop view */}
+      <div className="hidden md:block overflow-x-auto card bg-base-300 border border-base-content/10 shadow-md">
+        <table className="table table-sm table-zebra w-full">
+          <thead>
+            <tr>
+              <th className="w-8"></th>
+              <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary">Member</th>
+              <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary text-right">Earned Shares</th>
+              <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary text-right">Amount ($)</th>
+              <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(row => (
+              <tr key={row.memberId} className={!row.enabled ? 'opacity-50' : ''}>
+                <td className="w-8">
+                  <input 
+                    type="checkbox" 
+                    checked={row.enabled} 
+                    onChange={() => handleToggleEnabled(row.memberId)} 
+                    disabled={isSaved}
+                    className="checkbox checkbox-primary checkbox-sm cursor-pointer"
+                  />
+                </td>
+                <td className={!row.enabled ? 'line-through text-base-content/40' : 'font-medium'}>
+                  {row.member} {row.paid && <span className="ml-2 text-success text-xs font-normal">(Paid by {row.paidBy || 'Unknown'})</span>}
+                </td>
+                <td className="text-right">
+                  <input 
+                    type="number" 
+                    step="0.25"
+                    min="0"
+                    max="2"
+                    value={row.shares} 
+                    onChange={(e) => handleShareChange(row.memberId, e.target.value)} 
+                    disabled={!row.enabled || isSaved}
+                    className="input input-bordered input-sm w-20 text-right" 
+                  />
+                </td>
+                <td className="text-right">
+                  <FormattedNumberInput
+                    value={row.amount}
+                    onChange={(val) => handleAmountChange(row.memberId, val)}
+                    disabled={!row.enabled || isSaved}
+                    className="input input-bordered input-sm w-28 text-right"
+                  />
+                </td>
+                <td className="text-center">
+                  <a 
+                    href={isSaved && row.enabled && row.amount > 0 && !row.paid ? buildPaymentUrl(row.memberId, row.amount) : undefined} 
+                    target={isSaved && row.enabled && row.amount > 0 && !row.paid ? "_blank" : undefined} 
+                    rel="noopener noreferrer" 
+                    className={`btn btn-xs ${row.paid ? 'btn-ghost text-success' : 'btn-primary'} ${(!isSaved || !row.enabled || row.amount <= 0 || row.paid) ? 'pointer-events-none opacity-50' : ''}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (isSaved && row.enabled && row.amount > 0 && !row.paid) {
+                        handleMarkPaid(e, row.memberId, row.amount);
+                      }
+                    }}
+                    title={!isSaved ? "Save payout first to enable payment links" : row.paid ? "Already paid" : ""}
+                  >
+                    {row.paid ? '✅ Paid' : '💳 Pay'}
+                  </a>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={5} className="text-center py-4 text-base-content/60 italic">
+                  No members eligible for payout.
+                </td>
+              </tr>
+            )}
+          </tbody>
+          <tfoot>
+            <tr className="font-['Cinzel',serif] font-bold text-sm border-t-2 border-base-content/10">
+              <td></td>
+              <td>Totals</td>
+              <td className="text-right">{totalShares.toFixed(2)}</td>
+              <td className="text-right">${totalAmount.toLocaleString()}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      {/* Mobile view */}
+      <div className="md:hidden flex flex-col gap-3">
+        {/* Totals Summary Block */}
+        <div className="card bg-base-200 border border-base-content/10 p-3 flex flex-row justify-between items-center text-sm font-['Cinzel',serif]">
+          <span className="font-bold text-primary">Totals:</span>
+          <div className="flex items-center gap-4 text-xs font-semibold">
+            <span>Shares: {totalShares.toFixed(2)}</span>
+            <span>Amount: ${totalAmount.toLocaleString()}</span>
+          </div>
+        </div>
+
+        {rows.map(row => (
+          <div key={row.memberId} className={`card bg-base-300 border border-base-content/10 p-4 shadow-sm ${!row.enabled ? 'opacity-50' : ''}`}>
+            {/* Row header: Checkbox + Member name + Paid status */}
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-base-content/10">
+              <label className="flex items-center gap-2 cursor-pointer min-w-0">
                 <input 
                   type="checkbox" 
                   checked={row.enabled} 
                   onChange={() => handleToggleEnabled(row.memberId)} 
                   disabled={isSaved}
-                  className="cursor-pointer w-4 h-4 disabled:opacity-50"
+                  className="checkbox checkbox-primary checkbox-sm cursor-pointer"
                 />
-              </td>
-              <td className={!row.enabled ? 'line-through text-gray-500' : ''}>
-                {row.member} {row.paid && <span className="ml-2 text-green-400 text-xs">(Paid by {row.paidBy || 'Unknown'})</span>}
-              </td>
-              <td>
+                <span className={`font-['Cinzel',serif] font-bold text-sm truncate ${!row.enabled ? 'line-through text-base-content/40' : 'text-primary'}`}>
+                  {row.member}
+                </span>
+              </label>
+              {row.paid && (
+                <span className="badge badge-sm badge-success text-[10px] shrink-0">
+                  Paid {row.paidBy ? `by ${row.paidBy}` : ''}
+                </span>
+              )}
+            </div>
+
+            {/* Inputs: Shares and Amount with labels */}
+            <div className="grid grid-cols-2 gap-3 my-3 text-xs">
+              <div className="flex flex-col gap-1">
+                <label className="text-base-content/70 font-medium">Earned Shares:</label>
                 <input 
                   type="number" 
                   step="0.25"
@@ -245,71 +343,72 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                   value={row.shares} 
                   onChange={(e) => handleShareChange(row.memberId, e.target.value)} 
                   disabled={!row.enabled || isSaved}
-                  className="parchment-input w-24 text-right disabled:opacity-50" 
+                  className="input input-bordered input-sm w-full text-right" 
                 />
-              </td>
-              <td>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-base-content/70 font-medium">Amount ($):</label>
                 <FormattedNumberInput
                   value={row.amount}
                   onChange={(val) => handleAmountChange(row.memberId, val)}
                   disabled={!row.enabled || isSaved}
-                  className="parchment-input w-28 text-right disabled:opacity-50"
+                  className="input input-bordered input-sm w-full text-right"
                 />
-              </td>
-              <td>
-                <a 
-                  href={isSaved && row.enabled && row.amount > 0 && !row.paid ? buildPaymentUrl(row.memberId, row.amount) : undefined} 
-                  target={isSaved && row.enabled && row.amount > 0 && !row.paid ? "_blank" : undefined} 
-                  rel="noopener noreferrer" 
-                  className={`${row.paid ? 'text-green-500' : 'text-gem-light hover:text-gold-shine'} ${(!isSaved || !row.enabled || row.amount <= 0 || row.paid) ? 'pointer-events-none opacity-50 cursor-not-allowed' : ''}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (isSaved && row.enabled && row.amount > 0 && !row.paid) {
-                      handleMarkPaid(e, row.memberId, row.amount);
-                    }
-                  }}
-                  title={!isSaved ? "Save payout first to enable payment links" : row.paid ? "Already paid" : ""}
-                >
-                  {row.paid ? '✅ Paid' : '💳 Pay'}
-                </a>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <td></td>
-            <td className="font-bold">Totals</td>
-            <td className="font-bold">{totalShares}</td>
-            <td className="font-bold">{totalAmount.toLocaleString()}</td>
-            <td></td>
-          </tr>
-        </tfoot>
-      </table>
+              </div>
+            </div>
 
-      <div className="mt-4 flex items-center gap-4">
+            {/* Pay button */}
+            <div className="pt-2 border-t border-base-content/10">
+              <a 
+                href={isSaved && row.enabled && row.amount > 0 && !row.paid ? buildPaymentUrl(row.memberId, row.amount) : undefined} 
+                target={isSaved && row.enabled && row.amount > 0 && !row.paid ? "_blank" : undefined} 
+                rel="noopener noreferrer" 
+                className={`btn btn-sm w-full ${row.paid ? 'btn-ghost text-success' : 'btn-primary'} ${(!isSaved || !row.enabled || row.amount <= 0 || row.paid) ? 'pointer-events-none opacity-50' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (isSaved && row.enabled && row.amount > 0 && !row.paid) {
+                    handleMarkPaid(e, row.memberId, row.amount);
+                  }
+                }}
+                title={!isSaved ? "Save payout first to enable payment links" : row.paid ? "Already paid" : ""}
+              >
+                {row.paid ? '✅ Paid' : `💳 Pay $${row.amount.toLocaleString()}`}
+              </a>
+            </div>
+          </div>
+        ))}
+
+        {rows.length === 0 && (
+          <div className="text-center py-4 text-base-content/60 italic text-xs">
+            No members eligible for payout.
+          </div>
+        )}
+      </div>
+
+      {/* Action buttons */}
+      <div className="mt-6 flex flex-wrap items-center gap-2">
         {!isSaved && (
           <>
-            <button className="btn-gold mr-2" onClick={handleRecalculateClick}>
+            <button className="btn btn-primary btn-sm" onClick={handleRecalculateClick}>
               🔄 Recalculate
             </button>
-            <button className="btn-crimson mr-4" onClick={handleResetClick}>
+            <button className="btn btn-error btn-sm" onClick={handleResetClick}>
               ⏪ Reset
             </button>
           </>
         )}
         <button 
-          className="btn-gold" 
+          className="btn btn-primary btn-sm" 
           onClick={handleAcceptPayout} 
           disabled={!reportName || isSaving || isSaved || Number(budgetInput) <= 0}
         >
-          {isSaved ? '✅ Saved' : '✅ Accept Payout'}
+          {isSaving ? <span className="loading loading-spinner loading-xs"></span> : isSaved ? '✅ Saved' : '✅ Accept Payout'}
         </button>
         {!reportName && (
-          <span className="text-red-500">Cannot save payout unless the current report is saved.</span>
+          <span className="text-error text-xs">Cannot save payout unless the current report is saved.</span>
         )}
         {saveMsg && (
-          <span className="ml-4 text-sm">{saveMsg}</span>
+          <span className="text-xs text-base-content/80">{saveMsg}</span>
         )}
       </div>
     </div>
