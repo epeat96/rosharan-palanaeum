@@ -20,9 +20,7 @@ function isTabActive(href: string) {
   if (href === `${base}/` && (activeNav === '' || activeNav === '/' || activeNav === '/guides' || activeNav.startsWith('/guides/'))) {
     return true;
   }
-  if (href !== `${base}/` && activeNav.startsWith(href)) {
-    return true;
-  }
+  if (href !== `${base}/` && (activeNav === href || activeNav.startsWith(`${href}/`))) return true;
   return false;
 }
 ---

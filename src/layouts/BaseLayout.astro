@@ -31,9 +31,7 @@ function isNavActive(href: string) {
   if (href === `${base}/` && (activeNav === '' || activeNav === '/' || activeNav === '/guides' || activeNav.startsWith('/guides/'))) {
     return true;
   }
-  if (href !== `${base}/` && activeNav.startsWith(href)) {
-    return true;
-  }
+  if (href !== `${base}/` && (activeNav === href || activeNav.startsWith(`${href}/`))) return true;
   return false;
 }
 ---
@@ -100,12 +98,12 @@ function isNavActive(href: string) {
     </script>
 
     <!-- Main Content -->
-    <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-4 md:py-8 pb-20 md:pb-8">
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 pt-4 pb-8 md:py-8">
       <slot />
     </main>
 
     <!-- Footer -->
-    <footer class="footer footer-center p-4 bg-base-100 text-base-content/60 border-t border-primary/10 text-xs">
+    <footer class="footer footer-center p-4 pb-20 md:pb-4 bg-base-100 text-base-content/60 border-t border-primary/10 text-xs">
       <p class="font-[Cinzel,serif] tracking-widest">© Rosharan Alliance Archivists</p>
     </footer>
 
