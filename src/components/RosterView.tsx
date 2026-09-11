@@ -57,8 +57,8 @@ const positionRank = (p: string) => POSITION_ORDER[groupLabel(p)] ?? 99;
 function statusDot(state: string) {
   const map: Record<string, { color: string; label: string }> = {
     Okay:      { color: '#4caf50', label: 'Okay' },
-    Traveling: { color: 'var(--gem-light)', label: 'Traveling' },
-    Abroad:    { color: 'var(--gem-bright)', label: 'Abroad' },
+    Traveling: { color: '#2a8b8b', label: 'Traveling' },
+    Abroad:    { color: '#4fb3c8', label: 'Abroad' },
     Hospital:  { color: '#ff6b6b', label: 'Hospital' },
     Jail:      { color: '#ff9800', label: 'Jail' },
     Federal:   { color: '#e91e63', label: 'Federal' },
@@ -83,171 +83,66 @@ function MemberCard({ member }: { member: FactionMember }) {
   const actColor = activityDot(member.last_action.status);
 
   return (
-    <div
-      className="member-card animate-fade-in-up"
-      style={{ borderRadius: '10px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
-    >
-      {/* Avatar + name row */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        {/* Avatar */}
-        <div style={{ position: 'relative', flexShrink: 0 }}>
-          <div
-            className="member-avatar"
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontFamily: "'Cinzel', serif",
-              fontWeight: 900,
-              fontSize: '0.9rem',
-              color: 'var(--gold-bright)',
-              background: 'linear-gradient(135deg, var(--stone-light), var(--stone-mid))',
-            }}
-          >
-            {initials(member.name)}
+    <div className="card bg-base-300 border border-base-content/10 shadow-md hover:border-primary/50 transition-all">
+      <div className="card-body p-4 gap-2">
+        {/* Avatar + name row */}
+        <div className="flex items-center gap-3">
+          <div className="relative shrink-0">
+            <div className="avatar placeholder">
+              <div className="bg-neutral text-primary rounded-lg w-10 border-2 border-primary/50">
+                <span className="text-sm font-bold font-['Cinzel',serif]">{initials(member.name)}</span>
+              </div>
+            </div>
+            <div
+              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-base-300"
+              style={{ background: actColor }}
+              title={member.last_action.status}
+            />
           </div>
-          {/* Activity indicator (Online/Idle/Offline) */}
-          <div style={{
-            position: 'absolute',
-            bottom: '-2px',
-            right: '-2px',
-            width: '10px',
-            height: '10px',
-            borderRadius: '50%',
-            background: actColor,
-            border: '2px solid var(--stone-dark)',
-          }} title={member.last_action.status} />
+
+          <div className="flex-1 min-w-0">
+            <a
+              href={`https://www.torn.com/profiles.php?XID=${member.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-['Cinzel',serif] font-bold text-sm text-base-content hover:text-primary block truncate"
+            >
+              {member.name}
+            </a>
+            <p className="text-xs text-base-content/50">{member.position}</p>
+          </div>
+
+          <span className="badge badge-sm badge-outline badge-primary font-['Cinzel',serif]">
+            Lv {member.level}
+          </span>
         </div>
 
-        {/* Name + position */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <a
-            href={`https://www.torn.com/profiles.php?XID=${member.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              fontFamily: "'Cinzel', serif",
-              fontWeight: 700,
-              fontSize: '0.82rem',
-              color: 'var(--parchment-bright)',
-              textDecoration: 'none',
-              display: 'block',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-            onMouseEnter={e => (e.currentTarget.style.color = 'var(--gold-bright)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'var(--parchment-bright)')}
-          >
-            {member.name}
-          </a>
-          <p style={{ fontSize: '0.68rem', color: 'var(--parchment-mid)', opacity: 0.7, marginTop: '1px' }}>
-            {member.position}
-          </p>
+        {/* Status badges */}
+        <div className="flex flex-wrap gap-1.5">
+          <span className="badge badge-sm" style={{ borderColor: stateColor, color: stateColor }}>
+            {member.status.description.length > 28
+              ? member.status.description.slice(0, 28) + '…'
+              : member.status.description}
+          </span>
+
+          {(() => {
+            const abbr = member._factionName.replace('Rosharan ', '');
+            return (
+              <span className="badge badge-sm badge-neutral font-['Cinzel',serif] tracking-wider text-[0.65rem]">
+                {abbr}
+              </span>
+            );
+          })()}
+
+          {member.is_in_oc && <span className="badge badge-sm badge-secondary">In OC</span>}
+          {member.is_on_wall && <span className="badge badge-sm badge-warning">On Wall</span>}
         </div>
 
-        {/* Level badge */}
-        <span style={{
-          flexShrink: 0,
-          fontFamily: "'Cinzel', serif",
-          fontSize: '0.7rem',
-          fontWeight: 700,
-          color: 'var(--gold-mid)',
-          background: 'rgba(92,61,30,0.3)',
-          border: '1px solid var(--bronze-frame)',
-          borderRadius: '4px',
-          padding: '0.15rem 0.4rem',
-        }}>
-          Lv {member.level}
-        </span>
-      </div>
-
-      {/* Status row */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.15rem' }}>
-        {/* State badge */}
-        <span style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.3rem',
-          fontSize: '0.68rem',
-          color: stateColor,
-          background: `${stateColor}18`,
-          border: `1px solid ${stateColor}44`,
-          borderRadius: '4px',
-          padding: '0.1rem 0.45rem',
-        }}>
-          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: stateColor, flexShrink: 0 }} />
-          {member.status.description.length > 28
-            ? member.status.description.slice(0, 28) + '…'
-            : member.status.description}
-        </span>
-
-        {/* Faction tag */}
-        {(() => {
-          const fc = FACTION_COLORS[member._factionId] ?? { bg: 'rgba(92,61,30,0.1)', border: 'var(--bronze-frame)', text: 'var(--parchment-mid)' };
-          // Abbreviate faction name
-          const abbr = member._factionName.replace('Rosharan ', '');
-          return (
-            <span style={{
-              fontSize: '0.62rem',
-              color: fc.text,
-              background: fc.bg,
-              border: `1px solid ${fc.border}`,
-              borderRadius: '4px',
-              padding: '0.1rem 0.45rem',
-              fontFamily: "'Cinzel', serif",
-              letterSpacing: '0.04em',
-            }}>
-              {abbr}
-            </span>
-          );
-        })()}
-
-        {/* In OC badge */}
-        {member.is_in_oc && (
-          <span style={{
-            fontSize: '0.65rem',
-            color: 'var(--gem-light)',
-            background: 'rgba(42,139,139,0.15)',
-            border: '1px solid var(--gem-deep)',
-            borderRadius: '4px',
-            padding: '0.1rem 0.45rem',
-          }}>
-            In OC
-          </span>
-        )}
-
-        {/* On wall badge */}
-        {member.is_on_wall && (
-          <span style={{
-            fontSize: '0.65rem',
-            color: '#ff9800',
-            background: 'rgba(255,152,0,0.12)',
-            border: '1px solid rgba(255,152,0,0.3)',
-            borderRadius: '4px',
-            padding: '0.1rem 0.45rem',
-          }}>
-            On Wall
-          </span>
-        )}
-      </div>
-
-      {/* Last action + days in faction */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        fontSize: '0.65rem',
-        color: 'var(--parchment-mid)',
-        opacity: 0.55,
-        borderTop: '1px solid rgba(92,61,30,0.2)',
-        paddingTop: '0.4rem',
-        marginTop: '0.1rem',
-      }}>
-        <span>Last: {member.last_action.relative}</span>
-        <span>{member.days_in_faction}d in faction</span>
+        {/* Footer row */}
+        <div className="flex justify-between text-xs text-base-content/40 border-t border-base-content/10 pt-2 mt-1">
+          <span>Last: {member.last_action.relative}</span>
+          <span>{member.days_in_faction}d in faction</span>
+        </div>
       </div>
     </div>
   );
@@ -271,12 +166,6 @@ function sortMembers(members: FactionMember[], key: SortKey): FactionMember[] {
   });
 }
 
-// Faction tag colours
-const FACTION_COLORS: Record<number, { bg: string; border: string; text: string }> = {
-  55523: { bg: 'rgba(201,168,76,0.12)',  border: 'var(--gold-deep)',  text: 'var(--gold-bright)' },
-  53765: { bg: 'rgba(42,139,139,0.12)',  border: 'var(--gem-mid)',    text: 'var(--gem-light)'   },
-  56416: { bg: 'rgba(139,26,26,0.12)',   border: 'var(--crimson)',    text: '#ff9999'             },
-};
 
 // ─── Main Roster Component ────────────────────────────────────────────────────
 export default function RosterView() {
@@ -390,67 +279,43 @@ export default function RosterView() {
     <div>
       {/* ── Summary stats ── */}
       {!loading && !error && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', marginBottom: '1.5rem' }}>
+        <div className="stats stats-vertical sm:stats-horizontal shadow-xl w-full mb-6 bg-base-300">
           {[
-            { label: 'Members',  value: members.length, icon: '👥' },
-            { label: 'Online',   value: online,         icon: '🟢' },
-            { label: 'In OC',    value: inOc,           icon: '🔄' },
-            { label: 'Okay',     value: okay,           icon: '✅' },
+            { label: 'Members', value: members.length, icon: '👥' },
+            { label: 'Online',  value: online,         icon: '🟢' },
+            { label: 'In OC',   value: inOc,           icon: '🔄' },
+            { label: 'Okay',    value: okay,            icon: '✅' },
           ].map(({ label, value, icon }) => (
-            <div
-              key={label}
-              className="stat-card animate-fade-in-up"
-              style={{ borderRadius: '8px', padding: '0.75rem', textAlign: 'center' }}
-            >
-              <div style={{ fontSize: '1.25rem', marginBottom: '0.25rem' }}>{icon}</div>
-              <div style={{ fontFamily: "'Cinzel', serif", fontSize: '1.2rem', fontWeight: 700, color: 'var(--gold-shine)' }}>
-                {value}
-              </div>
-              <div style={{ fontSize: '0.65rem', color: 'var(--parchment-mid)', opacity: 0.6, letterSpacing: '0.08em', fontFamily: "'Cinzel', serif" }}>
-                {label}
-              </div>
+            <div key={label} className="stat place-items-center">
+              <div className="stat-figure text-xl">{icon}</div>
+              <div className="stat-title font-['Cinzel',serif] text-xs">{label}</div>
+              <div className="stat-value text-primary text-2xl">{value}</div>
             </div>
           ))}
         </div>
       )}
 
       {/* ── Controls ── */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center' }}>
+      <div className="flex flex-wrap gap-3 mb-5 items-center">
         {/* Search */}
         <input
           type="text"
-          className="parchment-input"
+          className="input input-bordered input-sm flex-1 min-w-40"
           placeholder="Search members…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          style={{ flex: '1', minWidth: '160px', padding: '0.45rem 0.75rem', borderRadius: '6px', fontSize: '0.85rem' }}
           aria-label="Search members"
           id="roster-search"
         />
 
         {/* Sort buttons */}
-        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+        <div className="flex gap-1.5 flex-wrap">
           {sortOptions.map(({ key, label }) => (
             <button
               key={key}
               id={`roster-sort-${key}`}
               onClick={() => setSortKey(key)}
-              style={{
-                padding: '0.4rem 0.75rem',
-                borderRadius: '6px',
-                fontSize: '0.68rem',
-                fontFamily: "'Cinzel', serif",
-                letterSpacing: '0.06em',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-                background: sortKey === key
-                  ? 'linear-gradient(135deg, var(--gold-mid), var(--gold-bright))'
-                  : 'transparent',
-                color: sortKey === key ? 'var(--ink-dark)' : 'var(--parchment-mid)',
-                border: sortKey === key
-                  ? '1px solid var(--gold-deep)'
-                  : '1px solid var(--bronze-frame)',
-              }}
+              className={`btn btn-sm ${sortKey === key ? 'btn-primary' : 'btn-ghost'} font-['Cinzel',serif] text-xs`}
             >
               {label}
             </button>
@@ -462,8 +327,7 @@ export default function RosterView() {
           id="roster-refresh-btn"
           onClick={fetchRoster}
           disabled={loading}
-          className="btn-gold"
-          style={{ padding: '0.4rem 0.9rem', borderRadius: '6px', fontSize: '0.68rem', opacity: loading ? 0.5 : 1, cursor: loading ? 'wait' : 'pointer' }}
+          className="btn btn-primary btn-sm"
         >
           {loading ? '⌛' : '↻'} Refresh
         </button>
@@ -471,84 +335,48 @@ export default function RosterView() {
 
       {/* Last fetched timestamp */}
       {lastFetched && (
-        <p style={{ fontSize: '0.65rem', color: 'var(--parchment-mid)', opacity: 0.45, marginBottom: '1rem', fontStyle: 'italic' }}>
+        <p className="text-xs text-base-content/50 italic mb-4">
           Last updated: {lastFetched.toLocaleTimeString()}
         </p>
       )}
 
       {/* ── Loading ── */}
       {loading && (
-        <div style={{ textAlign: 'center', padding: '3rem 0' }}>
-          <div style={{
-            width: '36px',
-            height: '36px',
-            border: '2px solid var(--bronze-frame)',
-            borderTopColor: 'var(--gold-bright)',
-            borderRadius: '50%',
-            animation: 'spin 0.8s linear infinite',
-            margin: '0 auto 1rem',
-          }} />
-          <p style={{ fontFamily: "'Cinzel', serif", fontSize: '0.75rem', color: 'var(--parchment-mid)', letterSpacing: '0.1em' }}>
-            Consulting the roster…
-          </p>
+        <div className="flex flex-col items-center py-12 gap-4">
+          <span className="loading loading-spinner loading-lg text-primary"></span>
+          <p className="font-['Cinzel',serif] text-sm text-base-content/60 tracking-widest">Consulting the roster…</p>
         </div>
       )}
 
       {/* ── Error ── */}
       {error && !loading && (
-        <div style={{
-          background: 'rgba(139,26,26,0.15)',
-          border: '1px solid var(--crimson)',
-          borderRadius: '10px',
-          padding: '1.5rem',
-          textAlign: 'center',
-        }}>
-          <p style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>⚠️</p>
-          <p style={{ fontFamily: "'Cinzel', serif", fontSize: '0.75rem', color: '#ff6b6b', marginBottom: '0.5rem' }}>Error</p>
-          <p style={{ fontSize: '0.85rem', color: 'var(--parchment-mid)' }}>{error}</p>
-          <button onClick={fetchRoster} className="btn-gold" style={{ marginTop: '1rem', padding: '0.4rem 1.25rem', borderRadius: '6px', fontSize: '0.7rem' }}>
-            Retry
-          </button>
+        <div className="alert alert-error flex flex-col items-center text-center gap-2">
+          <span className="text-2xl">⚠️</span>
+          <p>{error}</p>
+          <button onClick={fetchRoster} className="btn btn-sm btn-primary mt-2">Retry</button>
         </div>
       )}
 
       {/* ── Grouped by rank ── */}
       {!loading && !error && grouped && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div className="flex flex-col gap-6">
           {Object.entries(grouped)
             .sort(([a], [b]) => positionRank(a) - positionRank(b))
             .map(([position, group]) => (
               <div key={position}>
                 {/* Group heading */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  marginBottom: '0.75rem',
-                }}>
-                  <h3 style={{
-                    fontFamily: "'Cinzel', serif",
-                    fontSize: '0.75rem',
-                    letterSpacing: '0.15em',
-                    textTransform: 'uppercase',
-                    color: 'var(--gold-bright)',
-                    whiteSpace: 'nowrap',
-                  }}>
+                <div className="flex items-center gap-3 mb-3">
+                  <h3 className="font-['Cinzel',serif] text-xs tracking-widest uppercase text-primary whitespace-nowrap">
                     {position}
                   </h3>
-                  <div style={{ flex: 1, height: '1px', background: 'linear-gradient(90deg, var(--bronze-frame), transparent)' }} />
-                  <span style={{
-                    fontSize: '0.65rem',
-                    color: 'var(--parchment-mid)',
-                    opacity: 0.5,
-                    fontFamily: "'Cinzel', serif",
-                  }}>
+                  <div className="flex-1 h-px bg-base-content/10" />
+                  <span className="text-xs text-base-content/50 font-['Cinzel',serif]">
                     {group.length}
                   </span>
                 </div>
 
                 {/* Cards grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.75rem' }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {group.map(m => <MemberCard key={m.id} member={m} />)}
                 </div>
               </div>
@@ -558,23 +386,17 @@ export default function RosterView() {
 
       {/* ── Flat list (non-rank sorts) ── */}
       {!loading && !error && !grouped && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.75rem' }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map(m => <MemberCard key={m.id} member={m} />)}
         </div>
       )}
 
       {/* ── Empty search ── */}
       {!loading && !error && filtered.length === 0 && (
-        <p style={{ textAlign: 'center', color: 'var(--parchment-mid)', fontStyle: 'italic', padding: '2rem 0', fontSize: '0.85rem' }}>
+        <p className="text-center text-base-content/60 italic py-8 text-sm">
           No members match "{search}"
         </p>
       )}
-
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
     </div>
   );
 }
