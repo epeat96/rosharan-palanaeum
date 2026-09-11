@@ -13,6 +13,7 @@ services:
       # (e.g. #, @, /) break URI parsing. Set the full URL in your .env file instead.
       # Example: DATABASE_URL=postgresql://rosharan:my%40pass@db:5432/rosharan_db
       - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
     command: sh -c "npx drizzle-kit push && node ./dist/server/entry.mjs"
     # Replace 'proxy' with the actual network Traefik uses in your infra
     networks:
