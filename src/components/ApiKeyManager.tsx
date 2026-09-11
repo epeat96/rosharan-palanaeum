@@ -69,63 +69,41 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
   if (!isMounted) {
     // SSR placeholder — never shown to server
     return (
-      <div className="parchment-panel rounded-lg p-6 animate-pulse">
-        <div style={{ height: '1rem', background: 'var(--parchment-dark)', borderRadius: 4, width: '60%' }} />
+      <div className="card bg-base-100 border border-base-content/10 p-6 animate-pulse">
+        <div className="h-4 bg-base-300 rounded w-3/5" />
       </div>
     );
   }
 
   return (
-    <div className="parchment-panel rounded-lg p-6 animate-fade-in-up">
+    <div className="card bg-base-100 border border-base-content/10 shadow-xl p-4 sm:p-6">
 
       {/* Header */}
       <div className="flex items-center gap-3 mb-4">
-        <span className="gem-diamond animate-gem-pulse" style={{ background: 'var(--gem-bright)' }} />
-        <h2
-          className="section-heading flex-1 text-base font-semibold"
-          style={{ fontFamily: "'Cinzel', serif", color: 'var(--ink-mid)', letterSpacing: '0.08em' }}
-        >
+        <span className="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" />
+        <h2 className="flex-1 text-base font-bold font-['Cinzel',serif] text-primary tracking-wider uppercase">
           Torn API Key
         </h2>
         {storedKey && (
-          <span
-            className="text-xs px-2 py-0.5 rounded-full"
-            style={{
-              background: 'var(--gem-deep)',
-              color: 'var(--gem-glow)',
-              border: '1px solid var(--gem-mid)',
-              fontFamily: "'Cinzel', serif",
-              letterSpacing: '0.1em',
-            }}
-          >
+          <span className="badge badge-sm badge-secondary font-['Cinzel',serif] tracking-wider">
             ✦ ACTIVE
           </span>
         )}
       </div>
 
       {/* Security notice */}
-      <p
-        className="text-xs mb-4 leading-relaxed"
-        style={{ color: 'var(--ink-light)', fontStyle: 'italic', borderLeft: '2px solid var(--bronze-frame)', paddingLeft: '0.75rem' }}
-      >
+      <p className="text-xs mb-4 text-base-content/60 italic border-l-2 border-primary/40 pl-3 leading-relaxed">
         Your API key is stored <strong>only in this browser's localStorage</strong>. It is never
         sent to any server and never leaves your device.
       </p>
 
       {/* Current key status */}
       {storedKey ? (
-        <div
-          className="flex items-center justify-between rounded p-3 mb-4"
-          style={{
-            background: 'linear-gradient(135deg, rgba(13,74,82,0.15) 0%, rgba(26,107,122,0.1) 100%)',
-            border: '1px solid var(--gem-deep)',
-          }}
-        >
+        <div className="card bg-base-200 border border-base-content/10 p-3.5 mb-4 flex flex-row items-center justify-between">
           <div>
-            <p className="text-xs mb-0.5" style={{ color: 'var(--ink-light)' }}>Stored key</p>
+            <p className="text-xs mb-0.5 text-base-content/60">Stored key</p>
             <code
-              className="text-sm"
-              style={{ color: 'var(--gem-light)', fontFamily: 'monospace' }}
+              className="text-sm text-secondary font-mono"
               aria-label="Masked API key"
             >
               {isVisible ? storedKey : maskedKey}
@@ -135,27 +113,23 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
             id="api-key-toggle-visibility"
             onClick={() => setIsVisible(v => !v)}
             title={isVisible ? 'Hide key' : 'Show key'}
-            className="text-xs px-2 py-1 rounded"
-            style={{ color: 'var(--ink-light)', border: '1px solid var(--bronze-frame)', background: 'transparent', cursor: 'pointer' }}
+            className="btn btn-ghost btn-xs border border-base-content/20"
           >
             {isVisible ? '🙈 Hide' : '👁 Show'}
           </button>
         </div>
       ) : (
-        <div
-          className="rounded p-3 mb-4 text-center text-xs"
-          style={{ border: '1px dashed var(--bronze-frame)', color: 'var(--ink-light)' }}
-        >
+        <div className="rounded-lg p-3.5 mb-4 text-center text-xs border border-dashed border-base-content/20 text-base-content/60">
           No API key stored. Enter your Torn API key below to unlock dashboard features.
         </div>
       )}
 
       {/* Input row */}
-      <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row gap-2">
         <input
           id="api-key-input"
           type={isVisible ? 'text' : 'password'}
-          className="parchment-input flex-1 px-3 py-2 rounded text-sm"
+          className="input input-bordered flex-1 text-sm"
           placeholder={storedKey ? 'Enter new key to replace…' : 'Paste your Torn API key…'}
           value={inputValue}
           onChange={e => setInputValue(e.target.value)}
@@ -168,7 +142,7 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
           id="api-key-save-btn"
           onClick={handleSave}
           disabled={!inputValue.trim()}
-          className="btn-gold px-4 py-2 rounded disabled:opacity-40 disabled:cursor-not-allowed"
+          className="btn btn-primary"
           aria-label="Save API key"
         >
           Save
@@ -177,7 +151,7 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
           <button
             id="api-key-clear-btn"
             onClick={handleClear}
-            className="btn-crimson px-4 py-2 rounded"
+            className="btn btn-error"
             aria-label="Clear stored API key"
           >
             Clear
@@ -188,20 +162,11 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
       {/* Status toast */}
       {status !== 'idle' && (
         <div
-          className="mt-3 text-center text-xs py-2 rounded animate-fade-in-up"
-          style={{
-            background: status === 'saved'
-              ? 'linear-gradient(135deg, rgba(13,74,52,0.3), rgba(26,107,72,0.2))'
-              : 'linear-gradient(135deg, rgba(139,26,26,0.3), rgba(100,20,20,0.2))',
-            border: `1px solid ${status === 'saved' ? 'var(--gem-mid)' : 'var(--crimson)'}`,
-            color: status === 'saved' ? 'var(--gem-glow)' : '#ff6b6b',
-            fontFamily: "'Cinzel', serif",
-            letterSpacing: '0.1em',
-          }}
+          className={`alert ${status === 'saved' ? 'alert-success' : 'alert-error'} mt-3 text-xs py-2`}
           role="status"
           aria-live="polite"
         >
-          {status === 'saved' ? '✦ Key saved to localStorage' : '✦ Key cleared from localStorage'}
+          <span>{status === 'saved' ? '✦ Key saved to localStorage' : '✦ Key cleared from localStorage'}</span>
         </div>
       )}
     </div>

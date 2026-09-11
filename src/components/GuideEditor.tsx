@@ -77,20 +77,28 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
   };
 
   return (
-    <div className="parchment-panel rounded-lg p-6 max-w-4xl mx-auto">
-      <h3 className="text-2xl font-bold mb-6 text-center" style={{ fontFamily: "'Cinzel', serif", color: 'var(--ink-dark)' }}>
+    <div className="card bg-base-100 border border-base-content/10 shadow-xl p-4 sm:p-6 max-w-4xl mx-auto">
+      <h3 className="text-xl sm:text-2xl font-bold mb-6 text-center font-['Cinzel',serif] text-primary tracking-wider uppercase">
         Write New Guide
       </h3>
       
-      {error && <div className="mb-4 p-3 rounded bg-red-900/20 border border-red-500 text-red-400 text-sm">{error}</div>}
-      {success && <div className="mb-4 p-3 rounded bg-green-900/20 border border-green-500 text-green-400 text-sm">{success}</div>}
+      {error && (
+        <div className="alert alert-error mb-4">
+          <span>{error}</span>
+        </div>
+      )}
+      {success && (
+        <div className="alert alert-success mb-4">
+          <span>{success}</span>
+        </div>
+      )}
       
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>
-          <label className="block text-sm mb-1" style={{ fontFamily: "'Cinzel', serif", color: 'var(--ink-mid)' }}>Title</label>
+          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Title</label>
           <input 
             type="text" 
-            className="parchment-input w-full p-2 rounded" 
+            className="input input-bordered w-full" 
             value={title}
             onChange={handleTitleChange}
             required
@@ -98,10 +106,10 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         </div>
 
         <div>
-          <label className="block text-sm mb-1" style={{ fontFamily: "'Cinzel', serif", color: 'var(--ink-mid)' }}>URL Slug</label>
+          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">URL Slug</label>
           <input 
             type="text" 
-            className="parchment-input w-full p-2 rounded" 
+            className="input input-bordered w-full" 
             value={slug}
             onChange={e => setSlug(e.target.value)}
             required
@@ -111,10 +119,10 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         </div>
 
         <div>
-          <label className="block text-sm mb-1" style={{ fontFamily: "'Cinzel', serif", color: 'var(--ink-mid)' }}>Description</label>
+          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Description</label>
           <input 
             type="text" 
-            className="parchment-input w-full p-2 rounded" 
+            className="input input-bordered w-full" 
             value={description}
             onChange={e => setDescription(e.target.value)}
             required
@@ -122,10 +130,10 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         </div>
 
         <div>
-          <label className="block text-sm mb-1" style={{ fontFamily: "'Cinzel', serif", color: 'var(--ink-mid)' }}>Tags (comma separated)</label>
+          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Tags (comma separated)</label>
           <input 
             type="text" 
-            className="parchment-input w-full p-2 rounded" 
+            className="input input-bordered w-full" 
             value={tags}
             onChange={e => setTags(e.target.value)}
             placeholder="e.g. OC, beginner, war"
@@ -133,22 +141,21 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         </div>
 
         <div>
-          <label className="inline-flex items-center gap-2 text-sm cursor-pointer" style={{ fontFamily: "'Cinzel', serif", color: 'var(--ink-mid)' }}>
+          <label className="label cursor-pointer justify-start gap-3 py-2">
             <input 
               type="checkbox" 
               checked={featured}
               onChange={e => setFeatured(e.target.checked)}
-              className="form-checkbox h-4 w-4"
-              style={{ color: 'var(--gold-mid)', backgroundColor: 'transparent', borderColor: 'var(--bronze-frame)' }}
+              className="checkbox checkbox-primary checkbox-sm"
             />
-            Featured Guide
+            <span className="label-text font-['Cinzel',serif] text-sm">Featured Guide</span>
           </label>
         </div>
 
         <div>
-          <label className="block text-sm mb-1" style={{ fontFamily: "'Cinzel', serif", color: 'var(--ink-mid)' }}>Content (Markdown)</label>
+          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Content (Markdown)</label>
           <textarea 
-            className="parchment-input w-full p-3 rounded font-mono text-sm" 
+            className="textarea textarea-bordered w-full font-mono text-sm leading-relaxed" 
             rows={15}
             value={content}
             onChange={e => setContent(e.target.value)}
@@ -160,8 +167,7 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         <button 
           type="submit" 
           disabled={loading}
-          className="btn-gold py-3 px-6 rounded font-bold uppercase tracking-widest mt-4 self-center"
-          style={{ fontFamily: "'Cinzel', serif" }}
+          className="btn btn-primary w-full sm:w-auto self-center font-['Cinzel',serif] uppercase tracking-widest px-8 mt-4"
         >
           {loading ? 'Saving...' : 'Publish Guide'}
         </button>

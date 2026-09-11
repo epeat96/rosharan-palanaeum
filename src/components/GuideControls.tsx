@@ -43,11 +43,10 @@ export default function GuideControls() {
   const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
   return (
-    <div className="flex justify-center mb-8 animate-fade-in-up">
+    <div className="flex justify-center mb-8">
       <a 
         href={`${base}/guides/new`} 
-        className="btn-gold px-6 py-2 rounded font-bold text-sm flex items-center gap-2"
-        style={{ fontFamily: "'Cinzel', serif" }}
+        className="btn btn-primary px-6 font-bold text-sm flex items-center gap-2 font-['Cinzel',serif] tracking-wider uppercase"
       >
         <span>+</span> Add New Guide
       </a>
