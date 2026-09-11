@@ -52,7 +52,7 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
       </h1>
 
       <!-- Meta -->
-      <div class="flex items-center justify-center gap-4 text-xs text-base-content/60 italic mb-3">
+      <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-base-content/60 italic mb-3">
         <span>by {guide.author}</span>
         <span class="opacity-50">◆</span>
         <time datetime={new Date(Number(guide.pubDate)).toISOString()}>
@@ -144,6 +144,8 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
     font-weight: 600;
   }
   .prose-guide :global(table) {
+    display: block;
+    overflow-x: auto;
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9rem;

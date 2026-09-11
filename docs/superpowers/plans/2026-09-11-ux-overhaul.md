@@ -322,25 +322,17 @@ git commit -m "refactor(guides+api): daisyUI form elements, cards, alerts"
 - Modify: `src/pages/war.astro`
 - Modify: `src/pages/admin.astro`
 
-- [ ] **Step 1: index.astro — daisyUI cards for guides**
+- [x] **Step 1: index.astro — daisyUI cards for guides**
+- [x] **Step 2: dashboard.astro — daisyUI menu, cards, stats**
+- [x] **Step 3: guides/[slug].astro — daisyUI card, breadcrumbs, badges**
+- [x] **Step 4: roster.astro, war.astro, admin.astro, guides/new.astro — minor class updates**
+- [x] **Step 5: Verify build, commit**
 
-Replace `parchment-panel` with `card bg-base-100 shadow-xl`. Replace `gem-divider` with `divider`. Replace tags with `badge badge-sm badge-secondary`. Replace the guide grid with responsive `grid grid-cols-1 md:grid-cols-2 gap-5`.
-
-- [ ] **Step 2: dashboard.astro — daisyUI menu, cards, stats**
-
-Replace sidebar `parchment-panel` with `card bg-base-100 shadow-xl`. Replace `catalogue-item` links with `menu` (daisyUI). Replace stat cards with `stats`. Replace alliance guidelines `parchment-panel` with `card bg-base-100 shadow-xl`. Replace `gem-divider` with `divider`. Replace `section-heading` with Tailwind text classes.
-
-- [ ] **Step 3: guides/[slug].astro — daisyUI card, breadcrumbs, badges**
-
-Replace breadcrumb nav with daisyUI `breadcrumbs`. Replace `parchment-panel` with `card bg-base-100 shadow-xl`. Replace `gem-divider` with `divider`. Replace tags with `badge`. Replace "Back to Guides" link with `btn btn-primary btn-sm`.
-
-Keep the `.prose-guide` scoped styles — they style user-generated markdown content and don't conflict with daisyUI.
-
-- [ ] **Step 4: roster.astro, war.astro, admin.astro, guides/new.astro — minor class updates**
-
-Replace `gem-divider` with `divider`, `header-title` stays (it's the gradient text), remove `animate-fade-in-up` references (no longer defined).
-
-- [ ] **Step 5: Verify build, commit**
+```bash
+npm run build
+git add src/pages/
+git commit -m "refactor(pages): daisyUI cards, menus, breadcrumbs, badges"
+```
 
 ```bash
 npm run build
@@ -352,7 +344,7 @@ git commit -m "refactor(pages): daisyUI cards, menus, breadcrumbs, badges"
 
 ## Task 12: Cleanup — Remove Unused CSS, Final Verification
 
-- [ ] **Step 1: Audit for any remaining old custom classes**
+- [x] **Step 1: Audit for any remaining old custom classes**
 
 ```bash
 grep -rn "parchment-panel\|btn-gold\|btn-crimson\|stat-card\|member-card\|parchment-input\|nav-link\|gem-divider\|gem-diamond\|section-heading\|catalogue-item\|bg-stone-texture\|member-avatar\|arch-frame\|border-gold-ornate\|animate-glow-pulse\|animate-gem-pulse\|animate-fade-in-up" --include="*.tsx" --include="*.astro" src/
@@ -360,13 +352,13 @@ grep -rn "parchment-panel\|btn-gold\|btn-crimson\|stat-card\|member-card\|parchm
 
 If any remain, fix them.
 
-- [ ] **Step 2: Full build verification**
+- [x] **Step 2: Full build verification**
 
 ```bash
 npm run build
 ```
 
-- [ ] **Step 3: Visual verification checklist**
+- [x] **Step 3: Visual verification checklist**
 
 Start dev server and check at 375px and 1024px:
 
@@ -379,7 +371,7 @@ Start dev server and check at 375px and 1024px:
 | `/war` | Inputs 2×2 grid, tables as cards | Inputs 4-col, tables as tables |
 | `/admin` | Table as cards, checkboxes tappable | Standard table |
 
-- [ ] **Step 4: Final commit**
+- [x] **Step 4: Final commit**
 
 ```bash
 git add -A
