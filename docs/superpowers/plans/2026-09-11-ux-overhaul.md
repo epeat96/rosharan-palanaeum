@@ -1,240 +1,228 @@
-# Mobile-First UX Overhaul Implementation Plan
+# Mobile-First UX Overhaul with daisyUI — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Refactor every page and component in the Rosharan Palanaeum to be mobile-first, resolving the 7 UX issues documented in [ux-issues.md](file:///Users/epeat/orca/workspaces/rosharan-palanaeum/mobile-first/ux-issues.md).
+**Goal:** Refactor the Rosharan Palanaeum from ~460 lines of custom CSS + inline styles to daisyUI components + Tailwind utilities exclusively — solving all 7 mobile UX issues from `ux-issues.md` and dramatically simplifying the styling codebase.
 
-**Architecture:** Replace the desktop-oriented top nav with a mobile bottom tab bar (hidden on `md:` and up), condense the desktop header ornaments on mobile, refactor all React components from inline `style={{}}` to Tailwind utility classes (enabling responsive breakpoints), and convert all data tables to stacked card layouts at mobile widths. The visual theme (dark stone, gold, gems) is preserved — only the layout and interaction patterns change.
+**Architecture:** A custom daisyUI theme (`rosharan`) maps the existing fantasy color palette to daisyUI's semantic color system. All custom CSS classes (`btn-gold`, `parchment-panel`, `stat-card`, `member-card`, `parchment-input`, etc.) are replaced with daisyUI equivalents (`btn btn-primary`, `card`, `stats`, `input`, `table`, `navbar`, `btm-nav`). React components swap inline `style={{}}` for Tailwind classes. The visual identity (dark stone backgrounds, gold accents, Cinzel/EB Garamond fonts) is preserved through the theme.
 
-**Tech Stack:** Astro 5, React 19, Tailwind CSS v4, TypeScript
+**Tech Stack:** Astro 5, React 19, Tailwind CSS v4, daisyUI (already installed), TypeScript
+
+---
+
+## Edge Cases & Gotchas for Implementation Agents
+
+- **Tailwind v4 Syntax**: This project uses Tailwind CSS v4 (`@tailwindcss/vite`). Configuration is done directly in CSS (`@import "tailwindcss"; @plugin "daisyui";`) rather than `tailwind.config.js`. Do not attempt to create a `tailwind.config.js`.
+- **React vs Astro Classes**: Remember to use `className` in `.tsx` files and `class` or `class:list` in `.astro` files.
+- **Mobile Viewport Issues**: Ensure modals or full-screen overlays (like `AuthGate`) use high `z-index` (e.g., `z-[9999]`) to sit above the `btm-nav`.
+- **Dynamic Colors in RosterView**: The `statusDot` and `activityDot` colors come dynamically from the Torn API. You cannot use Tailwind utility classes for these dynamic hex colors easily without inline styles or specific safelisting. Keep `style={{ borderColor: stateColor, color: stateColor }}` for these specific dynamic values.
+- **Text Gradient**: daisyUI doesn't have a built-in text gradient utility. Keep the custom `.header-title` CSS class in `global.css` for the main titles, as defined in Task 1.
+- **Client-Side Hydration**: Components like `WarReport` and `RosterView` use `client:only="react"`. Ensure any daisyUI interactive elements (like dropdowns or collapses that rely on HTML/CSS) either use the CSS-only versions (like `<details className="collapse">`) or have their state managed by React.
+
+---
+
+## daisyUI ↔ Rosharan Design Mapping
+
+| Current Custom Class | daisyUI Replacement | Notes |
+|---|---|---|
+| `.btn-gold` | `btn btn-primary` | Primary = gold gradient |
+| `.btn-crimson` | `btn btn-error` | Error = crimson |
+| `.parchment-panel` | `card bg-base-100 shadow-xl` | base-100 = parchment |
+| `.stat-card` | `card bg-base-300` or `stats` | base-300 = stone dark |
+| `.member-card` | `card bg-base-300` | With border-base-content/10 |
+| `.parchment-input` | `input input-bordered` | Themed via daisyUI |
+| `.nav-link` | `tab` or `btm-nav` links | Different per context |
+| `.gem-divider` | `divider` | daisyUI divider component |
+| `<table>` (everywhere) | `table` class + responsive wrapper | daisyUI table + card fallback on mobile |
+| `.stat-card` stats grid | `stats stats-vertical lg:stats-horizontal` | daisyUI stats component |
+| Desktop header nav | `navbar` | daisyUI navbar |
+| Mobile bottom nav | `btm-nav` | daisyUI bottom navigation |
+| `.section-heading` | Tailwind `text-lg font-bold border-b` | No custom class needed |
 
 ---
 
 ## File Structure
 
 ### Files to Create
-- `src/components/MobileNav.astro` — Bottom tab bar for mobile viewports
-- `src/styles/responsive-tables.css` — Shared responsive table → card CSS
+- `src/components/MobileNav.astro` — daisyUI `btm-nav` for mobile viewports
 
-### Files to Modify
-- `src/layouts/BaseLayout.astro` — Add MobileNav, integrate UserProfile into header flow, collapse footer on mobile
-- `src/styles/global.css` — Add touch-target base sizes, active/focus states, responsive utilities
-- `src/components/UserProfile.tsx` — Remove absolute positioning, convert inline styles to Tailwind
-- `src/components/RosterView.tsx` — Convert inline styles to Tailwind, increase touch targets
-- `src/components/WarReport.tsx` — Stack form inputs on mobile, convert DataTable to responsive cards
-- `src/components/war/AttacksTable.tsx` — Responsive table, touch-friendly column toggles
-- `src/components/war/RevivesTable.tsx` — Responsive table
-- `src/components/war/PayoutPanel.tsx` — Responsive table, larger touch targets
-- `src/components/war/KpiTile.tsx` — Minor: already uses `grid-cols-2 md:grid-cols-4` (fine)
-- `src/components/war/DeviationChart.tsx` — Reduce left margin on mobile for chart readability
-- `src/components/war/LossesChart.tsx` — Reduce left margin on mobile
-- `src/components/AuthGate.tsx` — Convert inline hover handlers to CSS classes
-- `src/components/AdminPanel.tsx` — Responsive table
-- `src/components/GuideEditor.tsx` — Minor touch-target pass (already well-structured)
-- `src/components/ApiKeyManager.tsx` — Minor touch-target pass
-- `src/pages/tools/dashboard.astro` — Fix sidebar to stack on mobile (already partially done)
+### Files to Modify (every file in `src/`)
+- `src/styles/global.css` — Replace 460 lines with ~90 lines: Tailwind import, daisyUI plugin, custom theme, font imports, minimal base styles
+- `src/layouts/BaseLayout.astro` — daisyUI `navbar` + `btm-nav` integration, responsive header
+- `src/components/UserProfile.tsx` — Remove absolute positioning, use Tailwind
+- `src/components/AuthGate.tsx` — Replace inline styles with Tailwind + daisyUI
+- `src/components/RosterView.tsx` — `stats`, `card`, `input`, `btn`, responsive grid
+- `src/components/WarReport.tsx` — `card`, `input`, `btn`, responsive form layout, `table`
+- `src/components/war/AttacksTable.tsx` — daisyUI `table` + mobile card fallback
+- `src/components/war/RevivesTable.tsx` — daisyUI `table` + mobile card fallback
+- `src/components/war/PayoutPanel.tsx` — daisyUI `table` + responsive layout
+- `src/components/war/KpiTile.tsx` — daisyUI `stats`
+- `src/components/war/DeviationChart.tsx` — Reduced margins for mobile
+- `src/components/war/LossesChart.tsx` — Reduced margins for mobile
+- `src/components/AdminPanel.tsx` — daisyUI `table` + mobile card fallback
+- `src/components/GuideEditor.tsx` — daisyUI `input`, `textarea`, `btn`, `checkbox`
+- `src/components/GuideControls.tsx` — daisyUI `btn`
+- `src/components/ApiKeyManager.tsx` — daisyUI `input`, `btn`, `badge`, `alert`
+- `src/pages/index.astro` — daisyUI `card` for guide cards
+- `src/pages/tools/dashboard.astro` — daisyUI `card`, `menu` for sidebar, `stats`
+- `src/pages/roster.astro` — Minor: page header classes
+- `src/pages/war.astro` — Minor: page header classes
+- `src/pages/admin.astro` — Minor: page header classes
+- `src/pages/guides/[slug].astro` — daisyUI `card`, `breadcrumbs`, `badge`
+- `src/pages/guides/new.astro` — Minor update
+- `src/pages/guides/[slug]/edit.astro` — Minor update (if exists)
 
 ---
 
-## Task 1: Global CSS Foundation — Touch Targets, Active States, Responsive Table Utility
+## Task 1: Install daisyUI, Create Custom Theme, Replace global.css
 
-Lay the CSS groundwork that every subsequent task depends on.
+This is the foundation. Every other task depends on the theme being in place.
 
 **Files:**
-- Modify: `src/styles/global.css:310-348` (button styles)
-- Create: `src/styles/responsive-tables.css`
+- Modify: `src/styles/global.css` (replace entirely)
+- Modify: `src/layouts/BaseLayout.astro`
 
-- [ ] **Step 1: Add touch-target minimums and active/focus states to global.css**
+- [ ] **Step 1: Add daisyUI plugin to global.css and define the custom `rosharan` theme**
 
-At the end of the `BUTTONS` section (~line 348), add mobile-first base sizes and active/focus states. Also add the `:active` / `:focus-visible` states to `.nav-link`, `.catalogue-item`, `.btn-gold`, and `.btn-crimson`.
-
-In `src/styles/global.css`, after the existing `.btn-crimson:hover` block (line 348), add:
+Replace the entire contents of `src/styles/global.css` with:
 
 ```css
-/* =============================================
-   MOBILE-FIRST TOUCH TARGETS & FOCUS STATES
-   ============================================= */
-
-/* Ensure all interactive elements meet 44px minimum touch target */
-.touch-target {
-  min-height: 44px;
-  min-width: 44px;
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: rosharan --default
 }
 
-/* Active state for touch devices — replaces hover feedback */
-.btn-gold:active {
-  transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
-  filter: brightness(0.92);
+@plugin "daisyui/theme" {
+  name: "rosharan";
+  default: true;
+  color-scheme: dark;
+
+  /* Primary = Gold (buttons, links, accents) */
+  --color-primary: #c9a84c;
+  --color-primary-content: #1a0e06;
+
+  /* Secondary = Teal/Gem (badges, highlights) */
+  --color-secondary: #2a8b8b;
+  --color-secondary-content: #f5e6c8;
+
+  /* Accent = Bronze (borders, subtle elements) */
+  --color-accent: #b8860b;
+  --color-accent-content: #1a0e06;
+
+  /* Neutral = Stone mid (cards, backgrounds) */
+  --color-neutral: #241c14;
+  --color-neutral-content: #e5cc90;
+
+  /* Base colors = Stone palette */
+  --color-base-100: #1a1410;
+  --color-base-200: #0d0b08;
+  --color-base-300: #2e2218;
+  --color-base-content: #f5e6c8;
+
+  /* Info = Gem teal */
+  --color-info: #4fb3c8;
+  --color-info-content: #0d0b08;
+
+  /* Success */
+  --color-success: #4caf50;
+  --color-success-content: #0d0b08;
+
+  /* Warning */
+  --color-warning: #ff9800;
+  --color-warning-content: #0d0b08;
+
+  /* Error = Crimson */
+  --color-error: #c0392b;
+  --color-error-content: #f5e6c8;
+
+  /* Component radius and other tokens */
+  --rounded-box: 0.75rem;
+  --rounded-btn: 0.375rem;
+  --rounded-badge: 1rem;
+  --animation-btn: 0.2s;
+  --animation-input: 0.2s;
+  --btn-focus-scale: 0.97;
+  --border-btn: 1px;
+  --tab-border: 1px;
+  --tab-radius: 0.375rem;
 }
 
-.btn-gold:focus-visible {
-  outline: 2px solid var(--gem-light);
-  outline-offset: 2px;
+/* ── Font imports (kept from original) ── */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
+
+/* ── Minimal base overrides ── */
+@layer base {
+  body {
+    font-family: 'EB Garamond', 'Palatino Linotype', Palatino, serif;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
+    letter-spacing: 0.05em;
+  }
 }
 
-.btn-crimson:active {
-  filter: brightness(0.85);
-  transform: translateY(0);
-}
-
-.btn-crimson:focus-visible {
-  outline: 2px solid var(--crimson-bright);
-  outline-offset: 2px;
-}
-
-.nav-link:active {
-  color: var(--gold-shine);
-  opacity: 0.8;
-}
-
-.nav-link:focus-visible {
-  outline: 2px solid var(--gem-light);
-  outline-offset: 2px;
-}
-
-/* Member card: active state for touch instead of hover */
-.member-card:active {
-  border-color: var(--gold-bright);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 20px rgba(201, 168, 76, 0.15);
-}
-
-.member-card:focus-within {
-  border-color: var(--gold-bright);
-}
-
-/* Stat card: active state */
-.stat-card:active {
-  border-color: var(--gold-mid);
+/* ── Header title gradient (CSS-only, cannot be a daisyUI token) ── */
+.header-title {
+  font-family: 'Cinzel Decorative', 'Cinzel', serif;
+  background: linear-gradient(180deg, #e8c97a 0%, #c9a84c 40%, #b8860b 70%, #d4b97a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 8px rgba(201, 168, 76, 0.4));
 }
 ```
 
-- [ ] **Step 2: Create the responsive table stylesheet**
+This replaces ~460 lines with ~90 lines. The only custom CSS kept is `.header-title` (gradient text clipping cannot be done with utility classes).
 
-Create `src/styles/responsive-tables.css`. This single stylesheet will be imported by every component that uses tables, transforming `<table>` rows into stacked cards at mobile widths.
+- [ ] **Step 2: Move the Google Fonts `<link>` tags from BaseLayout's `<head>` to the CSS `@import`**
 
-```css
-/* =============================================
-   RESPONSIVE TABLE → CARD TRANSFORMATION
-   Wrap a <table> in a div with class "responsive-table"
-   to auto-collapse rows into cards on small screens.
-   ============================================= */
+Since fonts are now imported via CSS `@import url(...)` in global.css, remove the Google Fonts `<link>` tags from `src/layouts/BaseLayout.astro` (around lines 38-44):
 
-/* Desktop: normal table */
-.responsive-table table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
-}
-
-.responsive-table th {
-  font-family: 'Cinzel', serif;
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gold-bright);
-  border-bottom: 2px solid var(--bronze-frame);
-  padding: 0.5rem 0.75rem;
-  white-space: nowrap;
-}
-
-.responsive-table td {
-  padding: 0.5rem 0.75rem;
-  color: var(--parchment-bright);
-  border-bottom: 1px solid rgba(92,61,30,0.2);
-}
-
-/* Mobile: collapse rows into stacked cards */
-@media (max-width: 767px) {
-  .responsive-table table,
-  .responsive-table thead,
-  .responsive-table tbody,
-  .responsive-table th,
-  .responsive-table td,
-  .responsive-table tr {
-    display: block;
-  }
-
-  .responsive-table thead tr {
-    position: absolute;
-    top: -9999px;
-    left: -9999px;
-  }
-
-  .responsive-table tr {
-    margin-bottom: 0.75rem;
-    background: linear-gradient(135deg, var(--stone-light) 0%, var(--stone-dark) 100%);
-    border: 1px solid var(--bronze-frame);
-    border-radius: 10px;
-    padding: 0.75rem;
-  }
-
-  .responsive-table td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.35rem 0;
-    border-bottom: 1px solid rgba(92,61,30,0.15);
-    text-align: right;
-  }
-
-  .responsive-table td:last-child {
-    border-bottom: none;
-  }
-
-  .responsive-table td::before {
-    content: attr(data-label);
-    font-family: 'Cinzel', serif;
-    font-size: 0.65rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--gold-bright);
-    font-weight: 700;
-    text-align: left;
-    flex-shrink: 0;
-    padding-right: 0.75rem;
-  }
-}
+```html
+    <!-- Google Fonts: Cinzel (headings) + EB Garamond (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"
+      rel="stylesheet"
+    />
 ```
 
-- [ ] **Step 3: Import the new stylesheet in global.css**
+Remove all 7 lines. The fonts now load via the CSS `@import`.
 
-At the top of `src/styles/global.css`, after the existing `@import "tailwindcss";` (line 1), add:
-
-```css
-@import "./responsive-tables.css";
-```
-
-- [ ] **Step 4: Verify the dev server starts cleanly**
-
-Run: `cd /Users/epeat/orca/workspaces/rosharan-palanaeum/mobile-first && npx astro dev --background`
-Expected: Server starts without CSS parse errors.
-
-- [ ] **Step 5: Commit**
+- [ ] **Step 3: Verify the build succeeds**
 
 ```bash
-git add src/styles/global.css src/styles/responsive-tables.css
-git commit -m "feat(css): add mobile touch targets, active/focus states, responsive table utility"
+npm run build
+```
+
+Expected: Build succeeds. The site will look broken at this point because all custom classes are now gone — that's expected. Subsequent tasks fix each component.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/styles/global.css src/layouts/BaseLayout.astro package.json package-lock.json
+git commit -m "feat: replace custom CSS with daisyUI theme"
 ```
 
 ---
 
-## Task 2: Mobile Bottom Tab Navigation
+## Task 2: BaseLayout — Navbar, Bottom Nav, Responsive Header
 
-Replace the cramped horizontal nav with a fixed bottom tab bar on mobile. The existing top nav remains visible on `md:` and up.
+Replace the custom `arch-frame` header and inline nav with daisyUI `navbar` and `btm-nav`.
 
 **Files:**
 - Create: `src/components/MobileNav.astro`
-- Modify: `src/layouts/BaseLayout.astro:99-110` (desktop nav), `src/layouts/BaseLayout.astro:130-144` (footer)
+- Modify: `src/layouts/BaseLayout.astro` (rewrite header, footer, add MobileNav)
 
-- [ ] **Step 1: Create MobileNav.astro**
+- [ ] **Step 1: Create MobileNav.astro using daisyUI btm-nav**
 
 Create `src/components/MobileNav.astro`:
 
 ```astro
 ---
-// MobileNav.astro — Fixed bottom tab bar for mobile viewports.
-// Hidden on md: breakpoint and above where the desktop header nav takes over.
 interface Props {
   activeNav?: string;
 }
@@ -250,140 +238,159 @@ const tabs = [
 ];
 ---
 
-<nav
-  aria-label="Mobile navigation"
-  class="fixed bottom-0 left-0 right-0 z-40 md:hidden"
-  style="background: linear-gradient(0deg, var(--stone-dark) 0%, var(--stone-mid) 100%); border-top: 2px solid var(--bronze-frame); box-shadow: 0 -4px 20px rgba(0,0,0,0.6);"
->
-  <div class="flex items-stretch justify-around">
-    {tabs.map(({ href, label, icon }) => {
-      const isActive = activeNav === href;
-      return (
-        <a
-          href={href}
-          class:list={[
-            'flex flex-col items-center justify-center py-2 px-3 min-h-[56px] flex-1 text-center transition-colors',
-            isActive ? 'text-gold-bright' : 'text-parchment-mid opacity-70',
-          ]}
-          style={isActive
-            ? 'color: var(--gold-bright); border-top: 2px solid var(--gold-bright); margin-top: -2px;'
-            : 'color: var(--parchment-mid);'}
-          aria-current={isActive ? 'page' : undefined}
-        >
-          <span class="text-lg leading-none">{icon}</span>
-          <span
-            class="text-[0.6rem] mt-0.5 uppercase tracking-wider"
-            style="font-family: 'Cinzel', serif;"
-          >{label}</span>
-        </a>
-      );
-    })}
-  </div>
-</nav>
+<div class="btm-nav btm-nav-sm md:hidden z-50 bg-base-100 border-t border-primary/20">
+  {tabs.map(({ href, label, icon }) => (
+    <a href={href} class:list={[activeNav === href && 'active text-primary border-t-2 border-primary']}>
+      <span class="text-lg">{icon}</span>
+      <span class="btm-nav-label text-[0.6rem] font-['Cinzel',serif] tracking-wider">{label}</span>
+    </a>
+  ))}
+</div>
 
-<!-- Spacer to prevent content from being hidden behind the fixed nav -->
-<div class="h-[60px] md:hidden" aria-hidden="true"></div>
+<!-- Spacer so content isn't hidden behind fixed bottom nav -->
+<div class="h-16 md:hidden" aria-hidden="true"></div>
 ```
 
-- [ ] **Step 2: Hide the desktop top nav on mobile, import MobileNav into BaseLayout**
+- [ ] **Step 2: Rewrite BaseLayout.astro**
 
-In `src/layouts/BaseLayout.astro`, add the import at the top of the frontmatter (after line 5):
+Replace the entire contents of `src/layouts/BaseLayout.astro`:
 
 ```astro
+---
+import '../styles/global.css';
+import AuthGate from '../components/AuthGate';
+import UserProfile from '../components/UserProfile';
 import MobileNav from '../components/MobileNav.astro';
-```
 
-Then modify the desktop `<nav>` on line 100 to hide on mobile:
+interface Props {
+  title: string;
+  description?: string;
+  activeNav?: string;
+}
 
-Change:
-```html
-<nav aria-label="Main navigation" class="flex items-center justify-center gap-6 md:gap-10 py-3 px-4">
-```
-To:
-```html
-<nav aria-label="Main navigation" class="hidden md:flex items-center justify-center gap-6 md:gap-10 py-3 px-4">
-```
+const {
+  title,
+  description = 'The Rosharan Palanaeum — Knowledge base and utility dashboard for the Rosharan Alliance faction.',
+  activeNav = '',
+} = Astro.props;
 
-- [ ] **Step 3: Add the MobileNav component to the bottom of `<body>` in BaseLayout**
+const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
-In `src/layouts/BaseLayout.astro`, just before the closing `</body>` tag (line 146), add:
+const navLinks = [
+  { href: `${base}/`, label: 'Info & Guides' },
+  { href: `${base}/tools/dashboard`, label: 'Dashboard' },
+  { href: `${base}/roster`, label: 'Roster' },
+  { href: `${base}/war`, label: 'War' },
+  { href: `${base}/admin`, label: 'Admin', adminOnly: true },
+];
+---
 
-```html
-    <!-- Mobile bottom tab bar (hidden on md+) -->
+<!doctype html>
+<html lang="en" data-theme="rosharan">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <title>{title} | Rosharan Palanaeum</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+
+  <body class="min-h-screen flex flex-col bg-base-200">
+
+    <!-- Auth Gate -->
+    <AuthGate client:only="react" />
+
+    <!-- Header -->
+    <header class="navbar bg-base-100 border-b border-primary/20 shadow-lg px-4 md:px-8">
+      <!-- Mobile: just the title -->
+      <div class="flex-1">
+        <a href={`${base}/`} class="header-title text-xl md:text-2xl font-black tracking-widest uppercase">
+          Rosharan Palanaeum
+        </a>
+      </div>
+
+      <!-- Desktop nav links (hidden on mobile — btm-nav handles it) -->
+      <nav aria-label="Main navigation" class="hidden md:flex gap-1">
+        {navLinks.map(({ href, label, adminOnly }) => (
+          <a
+            href={href}
+            class:list={[
+              'btn btn-ghost btn-sm font-[Cinzel,serif] text-xs tracking-widest uppercase',
+              activeNav === href ? 'btn-active text-primary' : '',
+              adminOnly ? 'admin-only hidden' : '',
+            ]}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+
+      <!-- User profile -->
+      <div class="flex-none ml-2">
+        <UserProfile client:only="react" />
+      </div>
+    </header>
+
+    <script>
+      const position = localStorage.getItem('rosharan_faction_position');
+      if (position === 'Leader' || position === 'Co-leader') {
+        document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+      }
+    </script>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-4 md:py-8">
+      <slot />
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer footer-center p-4 bg-base-100 text-base-content/60 border-t border-primary/10 text-xs">
+      <p class="font-[Cinzel,serif] tracking-widest">© Rosharan Alliance Archivists</p>
+    </footer>
+
+    <!-- Mobile bottom nav -->
     <MobileNav activeNav={activeNav} />
+
+  </body>
+</html>
 ```
 
-Where `activeNav` is passed through from the page's props (it's already available as `activeNav` in the frontmatter).
+- [ ] **Step 3: Verify build**
 
-- [ ] **Step 4: Hide the footer nav links on mobile**
-
-The footer currently duplicates the nav links which now live in the bottom tab bar. In `src/layouts/BaseLayout.astro`, change the footer nav `<div>` (line 138):
-
-Change:
-```html
-        <div class="flex gap-6">
-```
-To:
-```html
-        <div class="hidden md:flex gap-6">
+```bash
+npm run build
 ```
 
-- [ ] **Step 5: Verify navigation on mobile and desktop**
-
-Run: `npx astro dev --background` (if not already running)
-Check in browser:
-- At ≤767px: bottom tab bar visible, top nav hidden, footer links hidden
-- At ≥768px: top nav visible, bottom tab bar hidden, footer links visible
-Expected: No horizontal overflow, no overlapping elements.
-
-- [ ] **Step 6: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add src/components/MobileNav.astro src/layouts/BaseLayout.astro
-git commit -m "feat(nav): add mobile bottom tab bar, hide desktop nav on small screens"
+git commit -m "feat(layout): daisyUI navbar + btm-nav, responsive header"
 ```
 
 ---
 
-## Task 3: Fix UserProfile Positioning — Remove Absolute Overlap
-
-Integrate the UserProfile into the header flow so it doesn't overlap other elements on mobile.
+## Task 3: UserProfile — Flow Layout with Tailwind
 
 **Files:**
-- Modify: `src/components/UserProfile.tsx:57-89`
-- Modify: `src/layouts/BaseLayout.astro:56-59,64-92` (header region)
+- Modify: `src/components/UserProfile.tsx` (replace all inline styles)
 
-- [ ] **Step 1: Refactor UserProfile from absolute positioning to flow layout**
+- [ ] **Step 1: Rewrite UserProfile with Tailwind + daisyUI classes**
 
-In `src/components/UserProfile.tsx`, replace the return JSX (lines 57-89) with Tailwind-based responsive layout:
+Replace the return JSX (the rendered `<div>`) with:
 
 ```tsx
   return (
-    <div
-      id="user-profile-bar"
-      className="flex items-center justify-end gap-3 px-4 py-2 text-sm md:absolute md:top-6 md:right-8 md:z-50 md:animate-fade-in-up"
-    >
+    <div className="flex items-center gap-3 text-sm">
       <div className="text-right hidden sm:block">
-        <p className="font-bold text-parchment-bright">{playerName}</p>
-        <p
-          className="text-[0.65rem] tracking-[0.15em] uppercase opacity-80"
-          style={{ fontFamily: "'Cinzel', serif", color: 'var(--gold-bright)' }}
-        >
+        <p className="font-bold text-base-content">{playerName}</p>
+        <p className="text-[0.65rem] tracking-widest uppercase opacity-80 font-[Cinzel,serif] text-primary">
           Archivist
         </p>
       </div>
       <button
         onClick={handleLogout}
-        className="px-3 py-2 min-h-[44px] rounded transition-colors active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-        style={{
-          background: 'rgba(92,61,30,0.15)',
-          border: '1px solid var(--bronze-frame)',
-          color: 'var(--parchment-mid)',
-          fontFamily: "'Cinzel', serif",
-          fontSize: '0.7rem',
-          letterSpacing: '0.1em',
-          textTransform: 'uppercase' as const,
-        }}
+        className="btn btn-ghost btn-sm font-[Cinzel,serif] text-xs tracking-wider uppercase"
         title="Logout and clear API Key"
       >
         Leave
@@ -392,711 +399,614 @@ In `src/components/UserProfile.tsx`, replace the return JSX (lines 57-89) with T
   );
 ```
 
-This removes the JS hover handlers (`onMouseEnter`/`onMouseLeave`) and replaces them with CSS active/focus states. On desktop (`md:`) it remains absolutely positioned; on mobile it flows into the document above the header.
+This removes: absolute positioning, inline `style={{}}`, JS `onMouseEnter`/`onMouseLeave` handlers. The component now flows in the navbar on all screen sizes.
 
-- [ ] **Step 2: Move UserProfile inside the header in BaseLayout**
-
-In `src/layouts/BaseLayout.astro`, move the `<UserProfile>` render from its current position (line 59, outside the `<header>`) to inside the `<header>`, before the gem bar (line 66). This makes it part of the header flow on mobile.
-
-Remove line 59:
-```html
-    <UserProfile client:only="react" />
-```
-
-And add it inside the `<header>` tag, right after the opening `<header>` on line 64:
-
-```html
-    <header class="arch-frame relative">
-      <!-- User profile: flows in header on mobile, absolute on desktop -->
-      <UserProfile client:only="react" />
-
-      <!-- Gem bar at very top -->
-```
-
-- [ ] **Step 3: Verify no overlaps**
-
-Check in browser at 375px width: UserProfile bar sits above the header title, no overlap.
-Check at 1024px width: UserProfile remains in top-right corner.
-
-- [ ] **Step 4: Commit**
+- [ ] **Step 2: Verify build, commit**
 
 ```bash
-git add src/components/UserProfile.tsx src/layouts/BaseLayout.astro
-git commit -m "fix(ux): integrate UserProfile into header flow, eliminate mobile overlap"
+npm run build
+git add src/components/UserProfile.tsx
+git commit -m "refactor(profile): replace inline styles with Tailwind + daisyUI btn"
 ```
 
 ---
 
-## Task 4: Compact Header Ornaments on Mobile
+## Task 4: RosterView — daisyUI stats, cards, inputs, responsive grid
 
-The header gem bar, ornament lines, and title padding are generous for desktop but waste vertical space on mobile.
-
-**Files:**
-- Modify: `src/layouts/BaseLayout.astro:66-97` (header internals)
-
-- [ ] **Step 1: Reduce header vertical spacing on mobile**
-
-In `src/layouts/BaseLayout.astro`:
-
-Change the gem bar padding (line 66):
-```html
-      <div class="flex items-center justify-center gap-3 py-1 border-b border-stone-700/50">
-```
-To:
-```html
-      <div class="hidden md:flex items-center justify-center gap-3 py-1 border-b border-stone-700/50">
-```
-
-Change the title wrapper padding (line 75):
-```html
-      <div class="text-center py-6 px-4 relative">
-```
-To:
-```html
-      <div class="text-center py-3 md:py-6 px-4 relative">
-```
-
-Change the gem divider (line 95):
-```html
-      <div class="gem-divider px-8 pb-3 opacity-50">
-```
-To:
-```html
-      <div class="gem-divider px-8 pb-2 md:pb-3 opacity-50 hidden md:flex">
-```
-
-This hides the decorative gem bar and gem divider on mobile, and reduces the title padding from `py-6` to `py-3` on small screens.
-
-- [ ] **Step 2: Verify header compactness**
-
-At 375px width, the header should be significantly shorter — title + subtitle + nav only.
-At 1024px, all ornaments remain visible.
-
-- [ ] **Step 3: Commit**
-
-```bash
-git add src/layouts/BaseLayout.astro
-git commit -m "fix(ux): compact header ornaments on mobile to save vertical space"
-```
-
----
-
-## Task 5: Refactor RosterView — Inline Styles to Tailwind + Touch Targets
-
-This is the largest component refactor. Convert inline `style={{}}` objects to Tailwind classes so responsive breakpoints work, and increase all touch targets to ≥44px.
+This is the largest component. Convert all inline styles to Tailwind/daisyUI.
 
 **Files:**
-- Modify: `src/components/RosterView.tsx:393-414` (stat cards grid)
-- Modify: `src/components/RosterView.tsx:418-470` (controls bar)
-- Modify: `src/components/RosterView.tsx:551,561` (member card grid)
-- Modify: `src/components/RosterView.tsx:81-253` (MemberCard inline styles — convert to Tailwind)
+- Modify: `src/components/RosterView.tsx`
 
-> [!IMPORTANT]
-> This task touches many parts of RosterView.tsx. Make changes incrementally, verifying the dev server after each step. The goal is NOT to change functionality — only to swap inline styles for Tailwind equivalents and increase touch target sizes.
+- [ ] **Step 1: Replace the summary stats grid with daisyUI `stats`**
 
-- [ ] **Step 1: Fix the summary stats grid to stack on very small screens**
+Replace the stats rendering (the `gridTemplateColumns: 'repeat(4, 1fr)'` section) with:
 
-In `src/components/RosterView.tsx`, the stat grid (line 393) uses a fixed 4-column CSS grid via inline style:
-
-Change:
 ```tsx
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', marginBottom: '1.5rem' }}>
-```
-To:
-```tsx
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-```
-
-This gives 2 columns on the smallest screens (≤639px) and 4 columns on `sm:` and up.
-
-For each stat card inside, change:
-```tsx
-              className="stat-card animate-fade-in-up"
-              style={{ borderRadius: '8px', padding: '0.75rem', textAlign: 'center' }}
-```
-To:
-```tsx
-              className="stat-card animate-fade-in-up rounded-lg p-3 text-center"
+        <div className="stats stats-vertical sm:stats-horizontal shadow-xl w-full mb-6 bg-base-300">
+          {[
+            { label: 'Members', value: members.length, icon: '👥' },
+            { label: 'Online',  value: online,         icon: '🟢' },
+            { label: 'In OC',   value: inOc,           icon: '🔄' },
+            { label: 'Okay',    value: okay,            icon: '✅' },
+          ].map(({ label, value, icon }) => (
+            <div key={label} className="stat place-items-center">
+              <div className="stat-figure text-xl">{icon}</div>
+              <div className="stat-title font-[Cinzel,serif] text-xs">{label}</div>
+              <div className="stat-value text-primary text-2xl">{value}</div>
+            </div>
+          ))}
+        </div>
 ```
 
-- [ ] **Step 2: Make the controls bar wrap properly and increase button sizes**
+- [ ] **Step 2: Replace controls bar with Tailwind + daisyUI inputs/buttons**
 
-Replace the controls container inline styles (line 418):
-
-Change:
+Replace the search input:
 ```tsx
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center' }}>
-```
-To:
-```tsx
-      <div className="flex flex-wrap gap-3 mb-5 items-center">
-```
-
-For the search input (line 420-429), change:
-```tsx
-          style={{ flex: '1', minWidth: '160px', padding: '0.45rem 0.75rem', borderRadius: '6px', fontSize: '0.85rem' }}
-```
-To:
-```tsx
-          className="parchment-input flex-1 min-w-[160px] px-3 py-2.5 rounded-md text-sm min-h-[44px]"
+        <input
+          type="text"
+          className="input input-bordered input-sm flex-1 min-w-40"
+          placeholder="Search members…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          aria-label="Search members"
+          id="roster-search"
+        />
 ```
 
-For the sort buttons container (line 432):
-```tsx
-        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-```
-To:
+Replace sort buttons container and each button:
 ```tsx
         <div className="flex gap-1.5 flex-wrap">
-```
-
-For each sort button (lines 434-457), replace the inline `style` with Tailwind. The active/inactive states should use ternary in `className`:
-
-```tsx
-              className={`min-h-[44px] px-3 py-2 rounded-md text-xs tracking-wider cursor-pointer transition-all ${
-                sortKey === key
-                  ? 'bg-gradient-to-br from-gold-mid to-gold-bright text-ink-dark border border-gold-deep'
-                  : 'bg-transparent border border-bronze-frame'
-              }`}
-              style={{
-                fontFamily: "'Cinzel', serif",
-                color: sortKey === key ? 'var(--ink-dark)' : 'var(--parchment-mid)',
-              }}
-```
-
-For the Refresh button (line 461-469):
-```tsx
-          style={{ padding: '0.4rem 0.9rem', borderRadius: '6px', fontSize: '0.68rem', opacity: loading ? 0.5 : 1, cursor: loading ? 'wait' : 'pointer' }}
-```
-To:
-```tsx
-          className={`btn-gold px-4 py-2.5 rounded-md text-xs min-h-[44px] ${loading ? 'opacity-50 cursor-wait' : 'cursor-pointer'}`}
-```
-(remove the `style` prop entirely)
-
-- [ ] **Step 3: Fix the member card grid to use 1 column on mobile**
-
-Change line 551:
-```tsx
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.75rem' }}>
-```
-To:
-```tsx
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-```
-
-Change line 561 similarly:
-```tsx
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.75rem' }}>
-```
-To:
-```tsx
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-```
-
-- [ ] **Step 4: Remove the faction filter gap (line 393 area) and MemberCard hover-only JS**
-
-In the `MemberCard` component (lines 81-253), the member name link uses `onMouseEnter`/`onMouseLeave` JS handlers (lines 142-143). Remove them and rely on CSS:
-
-Remove these two lines:
-```tsx
-            onMouseEnter={e => (e.currentTarget.style.color = 'var(--gold-bright)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'var(--parchment-bright)')}
-```
-
-And add `hover:text-gold-bright` to the className or use a CSS class. Since this link is already styled with inline `style`, the simplest approach is to add a utility class. Change the link's style to include a CSS hover:
-
-```tsx
-            className="block overflow-hidden text-ellipsis whitespace-nowrap hover:brightness-125"
-            style={{
-              fontFamily: "'Cinzel', serif",
-              fontWeight: 700,
-              fontSize: '0.82rem',
-              color: 'var(--parchment-bright)',
-              textDecoration: 'none',
-            }}
-```
-
-- [ ] **Step 5: Verify on mobile**
-
-Check at 375px width:
-- Stats show 2 columns
-- Sort buttons wrap and are easily tappable
-- Member cards show in a single column
-- No horizontal overflow
-Expected: All pass.
-
-- [ ] **Step 6: Commit**
-
-```bash
-git add src/components/RosterView.tsx
-git commit -m "refactor(roster): convert inline styles to Tailwind, fix mobile grid and touch targets"
-```
-
----
-
-## Task 6: Refactor WarReport — Stack Inputs on Mobile + Responsive DataTable
-
-**Files:**
-- Modify: `src/components/WarReport.tsx:370-406` (date/time inputs)
-- Modify: `src/components/WarReport.tsx:33-75` (DataTable component)
-- Modify: `src/components/WarReport.tsx:457-496` (save/header section)
-
-- [ ] **Step 1: Stack the date/time inputs vertically on mobile**
-
-In `src/components/WarReport.tsx`, the time range inputs (lines 375-406) use `flex-col md:flex-row` which is partially correct, but the inner inputs use `flex-1` in a 4-column row that crushes on small screens.
-
-Change the inner date range container (line 376):
-```tsx
-            <div className="flex items-end gap-3 flex-1 bg-stone-900/40 p-3 rounded border border-stone-800">
-```
-To:
-```tsx
-            <div className="grid grid-cols-2 gap-3 flex-1 bg-stone-900/40 p-3 rounded border border-stone-800">
-```
-
-This gives 2 columns (start date + start time on row 1, end date + end time on row 2) instead of 4 cramped columns.
-
-Change each inner `<div className="flex-1">` wrapper (lines 377, 382, 387, 392) to just `<div>` — the grid handles sizing now.
-
-- [ ] **Step 2: Make the DataTable component use data-label attributes for responsive cards**
-
-Replace the `DataTable` function (lines 33-75) with a version that adds `data-label` attributes to each `<td>` so the responsive CSS in `responsive-tables.css` can display them:
-
-```tsx
-function DataTable({ columns, rows }: { columns: { key: string; label: string }[]; rows: Record<string, unknown>[] }) {
-  return (
-    <div className="responsive-table">
-      <table className="w-full" style={{ borderCollapse: 'collapse', fontSize: '0.85rem' }}>
-        <thead>
-          <tr>
-            {columns.map(col => (
-              <th key={col.key} style={{
-                fontFamily: "'Cinzel', serif",
-                fontSize: '0.68rem',
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: 'var(--gold-bright)',
-                borderBottom: '2px solid var(--bronze-frame)',
-                padding: '0.5rem 0.75rem',
-                textAlign: col.key === 'member' ? 'left' : 'right',
-                whiteSpace: 'nowrap',
-              }}>
-                {col.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i} style={{ borderBottom: '1px solid rgba(92,61,30,0.2)' }}>
-              {columns.map(col => (
-                <td key={col.key} data-label={col.label} style={{
-                  padding: '0.5rem 0.75rem',
-                  color: 'var(--parchment-bright)',
-                  textAlign: col.key === 'member' ? 'left' : 'right',
-                  whiteSpace: 'nowrap',
-                }}>
-                  {String(row[col.key] ?? '')}
-                </td>
-              ))}
-            </tr>
+          {sortOptions.map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setSortKey(key)}
+              className={`btn btn-sm ${sortKey === key ? 'btn-primary' : 'btn-ghost'} font-[Cinzel,serif] text-xs`}
+            >
+              {label}
+            </button>
           ))}
-        </tbody>
-      </table>
+        </div>
+```
+
+Replace refresh button:
+```tsx
+        <button
+          onClick={fetchRoster}
+          disabled={loading}
+          className="btn btn-primary btn-sm"
+        >
+          {loading ? '⌛' : '↻'} Refresh
+        </button>
+```
+
+- [ ] **Step 3: Replace MemberCard inline styles with Tailwind + daisyUI card**
+
+Rewrite `MemberCard` to use `card` class and Tailwind only — remove ALL `style={{}}` props:
+
+```tsx
+function MemberCard({ member }: { member: FactionMember }) {
+  const { color: stateColor, label: stateLabel } = statusDot(member.status.state);
+  const actColor = activityDot(member.last_action.status);
+
+  return (
+    <div className="card bg-base-300 border border-base-content/10 shadow-md hover:border-primary/50 transition-all">
+      <div className="card-body p-4 gap-2">
+        {/* Avatar + name row */}
+        <div className="flex items-center gap-3">
+          <div className="relative shrink-0">
+            <div className="avatar placeholder">
+              <div className="bg-neutral text-primary rounded-lg w-10 border-2 border-primary/50">
+                <span className="text-sm font-bold font-[Cinzel,serif]">{initials(member.name)}</span>
+              </div>
+            </div>
+            <div
+              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-base-300"
+              style={{ background: actColor }}
+              title={member.last_action.status}
+            />
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <a
+              href={`https://www.torn.com/profiles.php?XID=${member.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-[Cinzel,serif] font-bold text-sm text-base-content hover:text-primary block truncate"
+            >
+              {member.name}
+            </a>
+            <p className="text-xs text-base-content/50">{member.position}</p>
+          </div>
+
+          <span className="badge badge-sm badge-outline badge-primary font-[Cinzel,serif]">
+            Lv {member.level}
+          </span>
+        </div>
+
+        {/* Status badges */}
+        <div className="flex flex-wrap gap-1.5">
+          <span className="badge badge-sm" style={{ borderColor: stateColor, color: stateColor }}>
+            {member.status.description.length > 28
+              ? member.status.description.slice(0, 28) + '…'
+              : member.status.description}
+          </span>
+
+          {member.is_in_oc && <span className="badge badge-sm badge-secondary">In OC</span>}
+          {member.is_on_wall && <span className="badge badge-sm badge-warning">On Wall</span>}
+        </div>
+
+        {/* Footer row */}
+        <div className="flex justify-between text-xs text-base-content/40 border-t border-base-content/10 pt-2 mt-1">
+          <span>Last: {member.last_action.relative}</span>
+          <span>{member.days_in_faction}d in faction</span>
+        </div>
+      </div>
     </div>
   );
 }
 ```
 
-The key change: the wrapper div now has `className="responsive-table"` and each `<td>` has `data-label={col.label}`. This triggers the responsive card layout from `responsive-tables.css` at `≤767px`.
+Note: the activity dot and status badge `style={{ borderColor: stateColor, color: stateColor }}` are kept as inline styles because the colors are dynamic (come from data, not a fixed set).
 
-- [ ] **Step 3: Fix the report header/save section to stack on mobile**
+- [ ] **Step 4: Fix the member card grid to be responsive**
 
-In lines 457-496, the save section uses `flex-row` which crams the report name input and buttons. Change the save input container (line 479-495):
-
-Change the input width:
+Change the card grids from `auto-fill, minmax(240px, 1fr)` to:
 ```tsx
-                  className="parchment-input rounded px-2 py-1 text-sm w-64"
-```
-To:
-```tsx
-                  className="parchment-input rounded px-3 py-2 text-sm w-full sm:w-64 min-h-[44px]"
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 ```
 
-And give the save button a touch-friendly size:
+Apply to both the grouped (rank view) and flat (non-rank sorts) grids.
+
+- [ ] **Step 5: Replace loading spinner and error states with daisyUI**
+
+Loading:
 ```tsx
-                  className="btn-gold rounded px-3 py-1 text-xs"
+      {loading && (
+        <div className="flex flex-col items-center py-12 gap-4">
+          <span className="loading loading-spinner loading-lg text-primary"></span>
+          <p className="font-[Cinzel,serif] text-sm text-base-content/60 tracking-widest">Consulting the roster…</p>
+        </div>
+      )}
 ```
-To:
+
+Error:
 ```tsx
-                  className="btn-gold rounded px-4 py-2 text-xs min-h-[44px]"
+      {error && !loading && (
+        <div className="alert alert-error flex flex-col items-center text-center gap-2">
+          <span className="text-2xl">⚠️</span>
+          <p>{error}</p>
+          <button onClick={fetchRoster} className="btn btn-sm btn-primary mt-2">Retry</button>
+        </div>
+      )}
 ```
 
-- [ ] **Step 4: Verify war page on mobile**
+- [ ] **Step 6: Remove the inline `<style>` tag with `@keyframes spin`**
 
-Check at 375px:
-- Date inputs show in a 2×2 grid, not 4 crushed columns
-- Raw data tables show as stacked cards with labels
-- Save input is full-width and tappable
-Expected: All pass.
+daisyUI's `loading` component handles this. Remove the `<style>{...}</style>` block at the end of the component.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 7: Verify build, commit**
 
 ```bash
-git add src/components/WarReport.tsx
-git commit -m "fix(war): stack date inputs on mobile, responsive data tables, larger touch targets"
+npm run build
+git add src/components/RosterView.tsx
+git commit -m "refactor(roster): daisyUI stats, cards, badges, inputs — no inline styles"
 ```
 
 ---
 
-## Task 7: Responsive War Sub-Tables — AttacksTable, RevivesTable, PayoutPanel
-
-Convert the remaining war report tables to use the responsive table pattern.
+## Task 5: WarReport — Responsive Form, daisyUI Table, Cards
 
 **Files:**
-- Modify: `src/components/war/AttacksTable.tsx:73-158`
-- Modify: `src/components/war/RevivesTable.tsx:35-85`
-- Modify: `src/components/war/PayoutPanel.tsx:214-288`
+- Modify: `src/components/WarReport.tsx`
 
-- [ ] **Step 1: Add responsive wrapper and data-labels to AttacksTable**
+- [ ] **Step 1: Replace `DataTable` with daisyUI table + mobile card layout**
 
-In `src/components/war/AttacksTable.tsx`, wrap the existing table `<div>` (line 103) with the `responsive-table` class:
-
-Change:
-```tsx
-      <div style={{ overflowX: 'auto' }}>
-```
-To:
-```tsx
-      <div className="responsive-table">
-```
-
-Then add `data-label` attributes to each `<td>`. For the dynamically-rendered cells (lines 133-151), add the label. For example, change the member cell:
+Rewrite the `DataTable` component:
 
 ```tsx
-{visibleCols.has('member') && <td data-label="Member" style={{...}}>
-```
-
-Repeat for each `visibleCols.has(...)` cell: add `data-label={col.label}` matching the header text.
-
-Also move the column toggle checkboxes into a collapsible section on mobile. Change the toggle container (lines 79-92):
-
-```tsx
-          <div className="flex gap-2 text-xs flex-wrap max-w-lg justify-end">
-```
-To:
-```tsx
-          <details className="sm:open">
-            <summary className="sm:hidden btn-gold px-3 py-2 rounded text-xs cursor-pointer min-h-[44px] flex items-center">
-              ⚙️ Columns
-            </summary>
-            <div className="flex gap-2 text-xs flex-wrap max-w-lg justify-end mt-2 sm:mt-0">
-```
-
-And close the `</details>` after the closing `</div>` of the checkboxes.
-
-- [ ] **Step 2: Add responsive wrapper and data-labels to RevivesTable**
-
-In `src/components/war/RevivesTable.tsx`, change the table wrapper (line 43):
-
-```tsx
-      <div className="overflow-x-auto">
-```
-To:
-```tsx
-      <div className="responsive-table">
-```
-
-Add `data-label` to each `<td>` (lines 66-72):
-
-```tsx
-                <td className="p-2" data-label="Member">{m.member}</td>
-                <td className="p-2" data-label="Total">{m.total}</td>
-                <td className="p-2" data-label="Successful">{m.successful}</td>
-                <td className="p-2" data-label="Offensive" style={{ color: '#fb923c' }}>{m.offensive}</td>
-                <td className="p-2" data-label="Defensive" style={{ color: '#38bdf8' }}>{m.defensive}</td>
-                <td className="p-2" data-label="Failed" style={{ color: '#f87171' }}>{m.failed}</td>
-                <td className="p-2" data-label="Avg Chance %">{m.avgChancePct.toFixed(1)}%</td>
-```
-
-- [ ] **Step 3: Add responsive wrapper and data-labels to PayoutPanel**
-
-In `src/components/war/PayoutPanel.tsx`, the payout table (lines 214-288) is critical for mobile since leaders pay members from their phones. Wrap it:
-
-Change line 214:
-```tsx
-      <table className="w-full text-left">
-```
-
-Wrap the whole table in:
-```tsx
-      <div className="responsive-table">
-        <table className="w-full text-left">
-          ...
+function DataTable({ columns, rows }: { columns: { key: string; label: string }[]; rows: Record<string, unknown>[] }) {
+  return (
+    <>
+      {/* Desktop: daisyUI table */}
+      <div className="overflow-x-auto hidden md:block">
+        <table className="table table-sm table-zebra">
+          <thead>
+            <tr className="text-primary font-[Cinzel,serif]">
+              {columns.map(col => (
+                <th key={col.key} className={col.key === 'member' ? 'text-left' : 'text-right'}>
+                  {col.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i} className="hover border-base-content/10">
+                {columns.map(col => (
+                  <td key={col.key} className={col.key === 'member' ? 'text-left' : 'text-right'}>
+                    {String(row[col.key] ?? '')}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
         </table>
       </div>
+
+      {/* Mobile: stacked cards */}
+      <div className="flex flex-col gap-3 md:hidden">
+        {rows.map((row, i) => (
+          <div key={i} className="card bg-base-300 border border-base-content/10 p-3">
+            {columns.map(col => (
+              <div key={col.key} className="flex justify-between text-sm py-0.5">
+                <span className="text-primary/70 font-[Cinzel,serif] text-xs uppercase tracking-wider">{col.label}</span>
+                <span>{String(row[col.key] ?? '')}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
 ```
 
-Add `data-label` to each `<td>` in the row (lines 227-275):
-- Checkbox td: `data-label="Include"`
-- Member td: `data-label="Member"`
-- Shares td: `data-label="Earned Shares"`
-- Amount td: `data-label="Amount ($)"`
-- Action td: `data-label="Action"`
+- [ ] **Step 2: Stack the date/time inputs on mobile**
 
-Also increase the pay button minimum touch target. The existing payment links are small — ensure they have at least `min-h-[44px] min-w-[44px]` or adequate padding.
-
-Make the bottom button row wrap on mobile (line 290):
-```tsx
-      <div className="mt-4 flex items-center gap-4">
-```
-To:
-```tsx
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-```
-
-- [ ] **Step 4: Verify all war sub-tables on mobile**
-
-At 375px width, check:
-- Attacks table: rows show as cards with labels
-- Revives table: rows show as cards with labels
-- Payout table: rows show as cards, checkboxes and inputs are tappable
-- Column toggles in AttacksTable are behind a "Columns" disclosure
-Expected: All pass, no horizontal scroll.
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add src/components/war/AttacksTable.tsx src/components/war/RevivesTable.tsx src/components/war/PayoutPanel.tsx
-git commit -m "feat(war): responsive card layout for attacks, revives, and payout tables"
-```
-
----
-
-## Task 8: Responsive AdminPanel Table
-
-**Files:**
-- Modify: `src/components/AdminPanel.tsx:153-186`
-
-- [ ] **Step 1: Add responsive wrapper and data-labels**
-
-In `src/components/AdminPanel.tsx`, change the table wrapper (line 153):
+Replace the date input layout with a responsive grid:
 
 ```tsx
-            <div className="overflow-x-auto">
-```
-To:
-```tsx
-            <div className="responsive-table">
-```
-
-Add `data-label` to each `<td>` (lines 166-181):
-
-```tsx
-                    <td className="p-3" data-label="Name" style={{ color: 'var(--ink-dark)' }}>
-                      {member.name} <span className="text-xs opacity-60">[{member.id}]</span>
-                    </td>
-                    <td className="p-3" data-label="Position" style={{ color: 'var(--ink-mid)' }}>{member.position}</td>
-                    <td className="p-3" data-label="Days" style={{ color: 'var(--ink-mid)' }}>{member.days_in_faction}</td>
-                    <td className="p-3 text-center" data-label="Edit Guides">
-```
-
-Increase the checkbox touch target (line 175):
-```tsx
-                          className="form-checkbox h-5 w-5 rounded focus:ring-0 cursor-pointer"
-```
-To:
-```tsx
-                          className="form-checkbox h-6 w-6 rounded focus:ring-0 cursor-pointer"
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <div>
+              <label className="label text-xs">Start Date</label>
+              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
+                className="input input-bordered input-sm w-full" />
+            </div>
+            <div>
+              <label className="label text-xs">Start Time</label>
+              <input type="text" placeholder="HH:MM:SS" value={startTime} onChange={e => setStartTime(e.target.value)}
+                className="input input-bordered input-sm w-full" />
+            </div>
+            <div>
+              <label className="label text-xs">End Date</label>
+              <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
+                className="input input-bordered input-sm w-full" />
+            </div>
+            <div>
+              <label className="label text-xs">End Time</label>
+              <input type="text" placeholder="HH:MM:SS" value={endTime} onChange={e => setEndTime(e.target.value)}
+                className="input input-bordered input-sm w-full" />
+            </div>
+          </div>
 ```
 
-- [ ] **Step 2: Verify admin table on mobile**
-
-At 375px: permission rows show as stacked cards, checkboxes are large enough to tap.
-
-- [ ] **Step 3: Commit**
-
-```bash
-git add src/components/AdminPanel.tsx
-git commit -m "feat(admin): responsive card layout for permissions table"
-```
-
----
-
-## Task 9: AuthGate — Replace JS Hover Handlers with CSS
-
-**Files:**
-- Modify: `src/components/AuthGate.tsx:419-446` (retry button)
-
-- [ ] **Step 1: Replace the retry button's JS hover handlers with CSS**
-
-In `src/components/AuthGate.tsx`, the "Try Again" button (lines 419-446) uses `onMouseEnter`/`onMouseLeave` JS to swap colors. Replace with pure CSS:
-
-Remove the `onMouseEnter` and `onMouseLeave` props (lines 436-443).
-
-Add hover/active styles via inline CSS or a class. The simplest approach for this isolated component:
-
-Change the button's style to add a CSS class instead of JS handlers:
+- [ ] **Step 3: Replace action buttons with daisyUI buttons**
 
 ```tsx
-            <button
-              id="auth-retry-btn"
-              onClick={handleRetry}
-              className="mt-5 px-5 py-2.5 min-h-[44px] rounded-md cursor-pointer transition-all hover:border-gold-mid hover:text-gold-bright active:opacity-80 focus-visible:outline focus-visible:outline-2"
-              style={{
-                background: 'transparent',
-                border: '1px solid var(--bronze-frame)',
-                color: 'var(--parchment-mid)',
-                fontFamily: "'Cinzel', serif",
-                fontSize: '0.7rem',
-                letterSpacing: '0.15em',
-                textTransform: 'uppercase',
-              }}
-            >
-              Try Again
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button onClick={() => fetchData()} disabled={isRunning} className="btn btn-primary">
+              {attackStatus === 'running' || reviveStatus === 'running' ? <span className="loading loading-spinner"></span> : '⚔️ Fetch Data'}
             </button>
+            <button onClick={() => loadReport()} disabled={isRunning || loadingReport} className="btn btn-primary btn-outline">
+              {loadingReport ? <span className="loading loading-spinner"></span> : '📊 Load Report'}
+            </button>
+            <button onClick={clearData} disabled={isRunning} className="btn btn-error">
+              🗑️ Clear Data
+            </button>
+          </div>
 ```
 
-> [!NOTE]
-> The `hover:border-gold-mid` and `hover:text-gold-bright` Tailwind classes may not resolve directly to CSS custom properties. If Tailwind doesn't know about these custom colors, use the `style` prop for the hover state or define them in `tailwind.config` / `global.css` as `@theme`. Alternatively, use the pattern `hover:[color:var(--gold-bright)]` if supported by Tailwind v4. Test and adjust.
+- [ ] **Step 4: Replace status message with daisyUI alert**
 
-- [ ] **Step 2: Verify AuthGate on mobile**
+```tsx
+        {statusMsg && (
+          <div className={`alert mt-4 ${statusMsg.startsWith('✓') ? 'alert-success' : statusMsg.startsWith('✗') ? 'alert-error' : 'alert-info'}`}>
+            <span>{statusMsg}</span>
+          </div>
+        )}
+```
 
-Clear localStorage, reload. The gate should appear. "Try Again" button should be tappable at 44px height. The verify button should also be min-h-[44px] already (it's full-width, so width is fine).
+- [ ] **Step 5: Replace all other inline `style={{}}` with Tailwind classes**
 
-- [ ] **Step 3: Commit**
+Go through the remaining JSX. Convert headings like:
+```tsx
+style={{ fontFamily: "'Cinzel Decorative', ...", fontSize: '1.1rem', ... }}
+```
+to:
+```tsx
+className="text-lg font-bold font-[Cinzel,serif] tracking-widest uppercase text-primary"
+```
+
+Replace save input and button, view mode toggle, raw search input — all with daisyUI classes (`input input-bordered`, `btn btn-primary`, `join` for button groups, etc.).
+
+- [ ] **Step 6: Verify build, commit**
 
 ```bash
+npm run build
+git add src/components/WarReport.tsx
+git commit -m "refactor(war): daisyUI table, cards, inputs, alerts — mobile responsive"
+```
+
+---
+
+## Task 6: War Sub-Tables — AttacksTable, RevivesTable, PayoutPanel
+
+**Files:**
+- Modify: `src/components/war/AttacksTable.tsx`
+- Modify: `src/components/war/RevivesTable.tsx`
+- Modify: `src/components/war/PayoutPanel.tsx`
+
+- [ ] **Step 1: Rewrite AttacksTable with daisyUI table + mobile cards**
+
+Use the same dual desktop-table / mobile-cards pattern from Task 5's DataTable. Use `table table-sm table-zebra` on desktop, stacked cards on mobile. Replace inline `style={{}}` on every `<th>` and `<td>` with Tailwind classes.
+
+Column toggles: wrap in a CSS-only `<details className="collapse">` on mobile:
+```tsx
+<details className="sm:open collapse collapse-arrow bg-base-200 mb-2 sm:bg-transparent">
+  <summary className="collapse-title sm:hidden text-sm">⚙️ Columns</summary>
+  <div className="collapse-content flex gap-2 text-xs flex-wrap">
+    {/* checkbox labels using: checkbox checkbox-xs checkbox-primary */}
+  </div>
+</details>
+```
+
+Export CSV button: `btn btn-primary btn-sm`
+
+- [ ] **Step 2: Rewrite RevivesTable with daisyUI table + mobile cards**
+
+Same pattern: `table table-sm table-zebra` on desktop, stacked cards on mobile. Use `btn btn-primary btn-sm` for export.
+
+- [ ] **Step 3: Rewrite PayoutPanel with responsive daisyUI layout**
+
+Replace the payout table with `table table-sm table-zebra` on desktop and stacked cards on mobile. Replace:
+- Budget input: `input input-bordered input-sm`
+- Share inputs: `input input-bordered input-sm w-20`
+- Amount inputs: `input input-bordered input-sm w-24`
+- Checkboxes: `checkbox checkbox-sm checkbox-primary`
+- Pay links: `btn btn-sm btn-success` / `btn btn-sm btn-ghost`
+- Action buttons: `btn btn-primary btn-sm` / `btn btn-error btn-sm`
+
+Wrap the bottom action buttons in `flex flex-wrap gap-3`.
+
+- [ ] **Step 4: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/war/AttacksTable.tsx src/components/war/RevivesTable.tsx src/components/war/PayoutPanel.tsx
+git commit -m "refactor(war-tables): daisyUI tables with mobile card fallback"
+```
+
+---
+
+## Task 7: KpiTile + Charts — daisyUI Stats, Mobile Margins
+
+**Files:**
+- Modify: `src/components/war/KpiTile.tsx`
+- Modify: `src/components/war/DeviationChart.tsx`
+- Modify: `src/components/war/LossesChart.tsx`
+
+- [ ] **Step 1: Replace KpiTile with daisyUI `stats`**
+
+```tsx
+export function KpiTile({ meta }: { meta: ReportMeta }) {
+  return (
+    <div className="stats stats-vertical sm:stats-horizontal shadow-xl w-full mb-8 bg-base-300">
+      <div className="stat">
+        <div className="stat-figure text-xl">⚔️</div>
+        <div className="stat-title">Faction Mean Valid Score</div>
+        <div className="stat-value text-primary text-2xl">{(meta.factionMeanValidScore ?? 0).toFixed(1)}</div>
+      </div>
+      <div className="stat">
+        <div className="stat-figure text-xl">🏥</div>
+        <div className="stat-title">Defensive Hosps</div>
+        <div className="stat-value text-primary text-2xl">{(meta.totalDefensiveHosps ?? 0).toLocaleString()}</div>
+      </div>
+      <div className="stat">
+        <div className="stat-figure text-xl">🛡️</div>
+        <div className="stat-title">Defensive Revives</div>
+        <div className="stat-value text-primary text-2xl">{(meta.totalDefensiveRevives ?? 0).toLocaleString()}</div>
+      </div>
+      <div className="stat">
+        <div className="stat-figure text-xl">⚡</div>
+        <div className="stat-title">Offensive Revives</div>
+        <div className="stat-value text-primary text-2xl">{(meta.totalOffensiveRevives ?? 0).toLocaleString()}</div>
+      </div>
+    </div>
+  );
+}
+```
+
+- [ ] **Step 2: Reduce chart margins for mobile**
+
+In `DeviationChart.tsx`, change margins to `margin={{ top: 10, right: 10, left: 0, bottom: 5 }}` and YAxis width to `width={80}` with `tick={{ fontSize: 11 }}`.
+
+Same changes in `LossesChart.tsx`.
+
+- [ ] **Step 3: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/war/KpiTile.tsx src/components/war/DeviationChart.tsx src/components/war/LossesChart.tsx
+git commit -m "refactor(kpi+charts): daisyUI stats, reduced chart margins for mobile"
+```
+
+---
+
+## Task 8: AuthGate — Tailwind + daisyUI Only
+
+**Files:**
+- Modify: `src/components/AuthGate.tsx`
+
+- [ ] **Step 1: Replace all inline `style={{}}` with Tailwind/daisyUI classes**
+
+This is a large file (~655 lines) dominated by inline styles. The key replacements:
+
+- Overlay container: replace `style={{ position: 'fixed', inset: 0, ... }}` with `fixed inset-0 z-[9999] flex items-center justify-center bg-base-200 p-4`
+- Main panel: `w-full max-w-md text-center`
+- Success state panel: `card bg-success/10 border border-success p-8`
+- Error state panel: `card bg-error/10 border border-error p-6 mb-6`
+- Input panel: `card bg-base-100 p-8 text-left shadow-xl`
+- API key input: `input input-bordered w-full`
+- Verify button: `btn btn-primary w-full`
+- Try Again button: `btn btn-ghost btn-sm mt-4`
+- Show/hide key button: keep as is (small toggle)
+- Loading spinner: `loading loading-spinner`
+- Remove ALL `onMouseEnter`/`onMouseLeave` JS handlers
+- Remove the inline `<style>` block with keyframes (use daisyUI loading component)
+
+The `RosharanStar` SVG component can remain as-is (it's pure SVG, not CSS).
+
+- [ ] **Step 2: Verify build, commit**
+
+```bash
+npm run build
 git add src/components/AuthGate.tsx
-git commit -m "fix(auth): replace JS hover handlers with CSS, increase touch targets"
+git commit -m "refactor(auth): replace inline styles with Tailwind + daisyUI"
 ```
 
 ---
 
-## Task 10: Recharts Mobile Margin Fix
-
-The DeviationChart and LossesChart use fixed left margins that push chart content off-screen on mobile.
+## Task 9: AdminPanel — daisyUI Table + Responsive
 
 **Files:**
-- Modify: `src/components/war/DeviationChart.tsx:59`
-- Modify: `src/components/war/LossesChart.tsx:39`
+- Modify: `src/components/AdminPanel.tsx`
 
-- [ ] **Step 1: Use a smaller YAxis width and left margin**
+- [ ] **Step 1: Replace with daisyUI table + mobile cards**
 
-In `src/components/war/DeviationChart.tsx`, line 59:
+Same dual-render pattern: `table table-sm table-zebra` on desktop, cards on mobile.
 
-Change:
-```tsx
-        <BarChart layout="vertical" data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-```
-To:
-```tsx
-        <BarChart layout="vertical" data={data} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
-```
+Replace checkboxes with `checkbox checkbox-primary checkbox-sm`.
 
-And change the YAxis width (line 62):
-```tsx
-          <YAxis dataKey="member" type="category" width={100} stroke="#888" />
-```
-To:
-```tsx
-          <YAxis dataKey="member" type="category" width={80} stroke="#888" tick={{ fontSize: 11 }} />
-```
+Replace the loading/error states with daisyUI equivalents:
+- Loading: `<span className="loading loading-spinner loading-lg text-primary"></span>`
+- Error: `<div className="alert alert-error">{error}</div>`
 
-- [ ] **Step 2: Same fix for LossesChart**
-
-In `src/components/war/LossesChart.tsx`, line 39:
-
-Change:
-```tsx
-        <BarChart layout="vertical" data={filteredMembers} margin={{ top: 10, right: 30, left: 20, bottom: 5 }}>
-```
-To:
-```tsx
-        <BarChart layout="vertical" data={filteredMembers} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
-```
-
-And change YAxis (line 42):
-```tsx
-          <YAxis dataKey="member" type="category" width={100} stroke="#888" />
-```
-To:
-```tsx
-          <YAxis dataKey="member" type="category" width={80} stroke="#888" tick={{ fontSize: 11 }} />
-```
-
-- [ ] **Step 3: Verify charts on mobile**
-
-At 375px, the bar charts should not overflow horizontally. Member names may truncate at 80px, which is acceptable.
-
-- [ ] **Step 4: Commit**
+- [ ] **Step 2: Verify build, commit**
 
 ```bash
-git add src/components/war/DeviationChart.tsx src/components/war/LossesChart.tsx
-git commit -m "fix(charts): reduce margins and YAxis width for mobile viewports"
+npm run build
+git add src/components/AdminPanel.tsx
+git commit -m "refactor(admin): daisyUI table with mobile card fallback"
 ```
 
 ---
 
-## Task 11: Main Content Padding + Bottom Nav Clearance
-
-Ensure the `<main>` content area doesn't get hidden behind the fixed bottom nav, and padding is comfortable on mobile.
+## Task 10: Remaining Components — GuideEditor, GuideControls, ApiKeyManager
 
 **Files:**
-- Modify: `src/layouts/BaseLayout.astro:123`
+- Modify: `src/components/GuideEditor.tsx`
+- Modify: `src/components/GuideControls.tsx`
+- Modify: `src/components/ApiKeyManager.tsx`
 
-- [ ] **Step 1: Adjust main padding for mobile**
+- [ ] **Step 1: GuideEditor — daisyUI form elements**
 
-Change line 123:
-```html
-    <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-8">
-```
-To:
-```html
-    <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-4 md:py-8">
-```
+Replace:
+- `parchment-input` → `input input-bordered w-full`
+- `btn-gold` → `btn btn-primary`
+- Checkbox: `checkbox checkbox-primary`
+- Textarea: `textarea textarea-bordered w-full font-mono text-sm`
+- Labels: `label` class (daisyUI)
+- Error/success alerts: `alert alert-error` / `alert alert-success`
+- `parchment-panel` → `card bg-base-100 shadow-xl p-6 max-w-4xl mx-auto`
 
-The bottom tab bar clearance is already handled by the spacer div inside `MobileNav.astro`.
+- [ ] **Step 2: GuideControls — daisyUI button**
 
-- [ ] **Step 2: Commit**
+Replace: `btn-gold` → `btn btn-primary`
+
+- [ ] **Step 3: ApiKeyManager — daisyUI input, button, badge, alert**
+
+Replace:
+- `parchment-panel` → `card bg-base-100 shadow-xl border border-base-content/10 p-6`
+- `parchment-input` → `input input-bordered`
+- `btn-gold` → `btn btn-primary`
+- `btn-crimson` → `btn btn-error`
+- Badge: `badge badge-success`
+- Status toast: `alert alert-success` / `alert alert-error`
+- `gem-diamond` / `animate-gem-pulse` → remove decorative elements or replace with a simple accent dot
+- `section-heading` → `text-base font-bold font-[Cinzel,serif] border-b border-base-content/10 pb-2 mb-4`
+
+- [ ] **Step 4: Verify build, commit**
 
 ```bash
-git add src/layouts/BaseLayout.astro
-git commit -m "fix(layout): reduce main content top padding on mobile"
+npm run build
+git add src/components/GuideEditor.tsx src/components/GuideControls.tsx src/components/ApiKeyManager.tsx
+git commit -m "refactor(guides+api): daisyUI form elements, cards, alerts"
 ```
 
 ---
 
-## Task 12: Final Verification Pass
+## Task 11: Pages — index, dashboard, guides, roster, war, admin
 
-- [ ] **Step 1: Start the dev server**
+**Files:**
+- Modify: `src/pages/index.astro`
+- Modify: `src/pages/tools/dashboard.astro`
+- Modify: `src/pages/guides/[slug].astro`
+- Modify: `src/pages/guides/new.astro`
+- Modify: `src/pages/roster.astro`
+- Modify: `src/pages/war.astro`
+- Modify: `src/pages/admin.astro`
+
+- [ ] **Step 1: index.astro — daisyUI cards for guides**
+
+Replace `parchment-panel` with `card bg-base-100 shadow-xl`. Replace `gem-divider` with `divider`. Replace tags with `badge badge-sm badge-secondary`. Replace the guide grid with responsive `grid grid-cols-1 md:grid-cols-2 gap-5`.
+
+- [ ] **Step 2: dashboard.astro — daisyUI menu, cards, stats**
+
+Replace sidebar `parchment-panel` with `card bg-base-100 shadow-xl`. Replace `catalogue-item` links with `menu` (daisyUI). Replace stat cards with `stats`. Replace alliance guidelines `parchment-panel` with `card bg-base-100 shadow-xl`. Replace `gem-divider` with `divider`. Replace `section-heading` with Tailwind text classes.
+
+- [ ] **Step 3: guides/[slug].astro — daisyUI card, breadcrumbs, badges**
+
+Replace breadcrumb nav with daisyUI `breadcrumbs`. Replace `parchment-panel` with `card bg-base-100 shadow-xl`. Replace `gem-divider` with `divider`. Replace tags with `badge`. Replace "Back to Guides" link with `btn btn-primary btn-sm`.
+
+Keep the `.prose-guide` scoped styles — they style user-generated markdown content and don't conflict with daisyUI.
+
+- [ ] **Step 4: roster.astro, war.astro, admin.astro, guides/new.astro — minor class updates**
+
+Replace `gem-divider` with `divider`, `header-title` stays (it's the gradient text), remove `animate-fade-in-up` references (no longer defined).
+
+- [ ] **Step 5: Verify build, commit**
 
 ```bash
-cd /Users/epeat/orca/workspaces/rosharan-palanaeum/mobile-first && npx astro dev --background
+npm run build
+git add src/pages/
+git commit -m "refactor(pages): daisyUI cards, menus, breadcrumbs, badges"
 ```
 
-- [ ] **Step 2: Verify each page at 375px viewport width**
+---
 
-Check the following pages and confirm no issues:
+## Task 12: Cleanup — Remove Unused CSS, Final Verification
 
-| Page | Check |
-|------|-------|
-| `/` (Guides) | Cards are full-width, no horizontal overflow, guides are tappable |
-| `/tools/dashboard` | Sidebar stacks above main content, stat cards are 2-col, catalogue items are tappable |
-| `/roster` | Stats are 2-col, sort buttons wrap and are 44px+, member cards are single-column |
-| `/war` | Date inputs are 2×2 grid, raw data tables are card layout, action buttons are tappable |
-| `/admin` | Permissions table shows as cards, checkboxes are large |
-| Bottom nav | Visible, tabs are tappable, active state visible |
-| Auth gate (clear LS) | Full-width input, verify button is 44px+, "Try Again" is tappable |
+- [ ] **Step 1: Audit for any remaining old custom classes**
 
-- [ ] **Step 3: Verify each page at 1024px viewport width**
+```bash
+grep -rn "parchment-panel\|btn-gold\|btn-crimson\|stat-card\|member-card\|parchment-input\|nav-link\|gem-divider\|gem-diamond\|section-heading\|catalogue-item\|bg-stone-texture\|member-avatar\|arch-frame\|border-gold-ornate\|animate-glow-pulse\|animate-gem-pulse\|animate-fade-in-up" --include="*.tsx" --include="*.astro" src/
+```
 
-All desktop layouts should remain unchanged — top nav visible, bottom tab hidden, tables in tabular form, ornaments visible.
+If any remain, fix them.
 
-- [ ] **Step 4: Final commit if any fixes needed**
+- [ ] **Step 2: Full build verification**
+
+```bash
+npm run build
+```
+
+- [ ] **Step 3: Visual verification checklist**
+
+Start dev server and check at 375px and 1024px:
+
+| Page | Mobile (375px) | Desktop (1024px) |
+|------|---------------|-----------------|
+| Auth gate | Full-width form, tappable buttons | Centered panel |
+| `/` (Guides) | Cards full-width, bottom nav visible | 2-col grid, top nav visible |
+| `/tools/dashboard` | Sidebar stacked above, stats vertical | Side-by-side, stats horizontal |
+| `/roster` | Stats vertical, cards single-col, sort wraps | Stats horizontal, cards 3-col |
+| `/war` | Inputs 2×2 grid, tables as cards | Inputs 4-col, tables as tables |
+| `/admin` | Table as cards, checkboxes tappable | Standard table |
+
+- [ ] **Step 4: Final commit**
 
 ```bash
 git add -A
-git commit -m "fix: final mobile UX polish pass"
+git commit -m "chore: final cleanup, remove unused custom CSS"
 ```
