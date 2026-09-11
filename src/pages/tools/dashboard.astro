@@ -42,7 +42,7 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
             <!-- Combat Guides -->
             <li>
-              <a href={`${base}/guides`} class="flex items-center gap-3 py-2 group">
+              <a href={`${base}/`} class="flex items-center gap-3 py-2 group">
                 <span class="text-xl">⚔️</span>
                 <div>
                   <p class="font-semibold text-sm">Combat Guides</p>
@@ -64,13 +64,17 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
             <!-- History -->
             <li>
-              <a href={`${base}/history`} class="flex items-center gap-3 py-2 group">
-                <span class="text-xl">🏛️</span>
-                <div>
-                  <p class="font-semibold text-sm">History</p>
-                  <p class="text-xs opacity-70">Faction chronicles</p>
+              <div class="catalogue-item">
+                <div class="flex items-center gap-3 py-2 opacity-50 cursor-not-allowed">
+                  <span class="text-xl">🏛️</span>
+                  <div>
+                    <p class="font-semibold text-sm text-base-content/70">
+                      History <span class="badge badge-xs badge-neutral">Soon</span>
+                    </p>
+                    <p class="text-xs text-base-content/40">Faction chronicles</p>
+                  </div>
                 </div>
-              </a>
+              </div>
             </li>
           </ul>
         </nav>

@@ -41,7 +41,7 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
             ✦ Featured Guide
           </span>
         )}
-        <a href={`${base}/guides/${guide.slug}/edit`} class="guide-edit-btn hidden btn btn-ghost btn-xs border border-primary/40 text-primary">
+        <a href={`${base}/guides/${guide.slug}/edit`} class="guide-edit-btn hidden btn btn-ghost btn-sm sm:btn-xs border border-primary/40 text-primary">
           ✎ Edit Guide
         </a>
       </div>
@@ -80,7 +80,7 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
       <!-- Rendered HTML content -->
       <div
-        class="prose-guide"
+        class="prose-guide overflow-x-auto"
         set:html={htmlContent}
       />
     </div>
@@ -181,5 +181,20 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
     font-style: italic;
     color: rgba(245, 230, 200, 0.7);
     margin: 1rem 0;
+  }
+  .prose-guide :global(a) {
+    color: var(--color-primary, #c9a84c);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .prose-guide :global(a:hover) {
+    color: #e8c97a;
+  }
+  .prose-guide :global(pre) {
+    overflow-x: auto;
+    padding: 0.75rem;
+    background: var(--color-base-300, #2e2218);
+    border-radius: 0.375rem;
+    margin-bottom: 1rem;
   }
 </style>
