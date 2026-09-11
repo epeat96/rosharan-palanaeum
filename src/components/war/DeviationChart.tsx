@@ -54,12 +54,12 @@ export const DeviationChart: React.FC<DeviationChartProps> = ({ members, meta })
   const height = Math.max(300, data.length * 36);
 
   return (
-    <div className="stat-card p-4 rounded-lg mb-8">
+    <div className="card bg-base-300 border border-base-content/10 p-3 sm:p-4 shadow-md mb-8">
       <ResponsiveContainer width="100%" height={height}>
-        <BarChart layout="vertical" data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+        <BarChart layout="vertical" data={data} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#444" horizontal={false} />
           <XAxis type="number" stroke="#888" />
-          <YAxis dataKey="member" type="category" width={100} stroke="#888" />
+          <YAxis dataKey="member" type="category" width={80} stroke="#888" tick={{ fontSize: 11 }} />
           <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#374151' }} />
           <Legend />
           <ReferenceLine x={0} stroke="#666" />
