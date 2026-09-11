@@ -25,13 +25,24 @@ const navLinks = [
   { href: `${base}/war`, label: 'War' },
   { href: `${base}/admin`, label: 'Admin', adminOnly: true },
 ];
+
+function isNavActive(href: string) {
+  if (activeNav === href) return true;
+  if (href === `${base}/` && (activeNav === '' || activeNav === '/' || activeNav === '/guides' || activeNav.startsWith('/guides/'))) {
+    return true;
+  }
+  if (href !== `${base}/` && activeNav.startsWith(href)) {
+    return true;
+  }
+  return false;
+}
 ---
 
 <!doctype html>
 <html lang="en" data-theme="rosharan">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content={description} />
     <title>{title} | Rosharan Palanaeum</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -51,21 +62,24 @@ const navLinks = [
         </a>
       </div>
 
-      <!-- Desktop nav links (hidden on mobile — btm-nav handles it) -->
+      <!-- Desktop nav links (hidden on mobile — dock handles it) -->
       <nav aria-label="Main navigation" class="hidden md:flex gap-1">
-        {navLinks.map(({ href, label, adminOnly }) => (
-          <a
-            href={href}
-            aria-current={activeNav === href ? 'page' : undefined}
-            class:list={[
-              'btn btn-ghost btn-sm font-[Cinzel,serif] text-xs tracking-widest uppercase',
-              activeNav === href ? 'btn-active text-primary' : '',
-              adminOnly ? 'admin-only hidden' : '',
-            ]}
-          >
-            {label}
-          </a>
-        ))}
+        {navLinks.map(({ href, label, adminOnly }) => {
+          const active = isNavActive(href);
+          return (
+            <a
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'btn btn-ghost btn-sm font-[Cinzel,serif] text-xs tracking-widest uppercase',
+                active ? 'btn-active text-primary' : '',
+                adminOnly ? 'admin-only hidden' : '',
+              ]}
+            >
+              {label}
+            </a>
+          );
+        })}
       </nav>
 
       <!-- User profile -->
@@ -86,7 +100,7 @@ const navLinks = [
     </script>
 
     <!-- Main Content -->
-    <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-4 md:py-8">
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-4 md:py-8 pb-20 md:pb-8">
       <slot />
     </main>
 

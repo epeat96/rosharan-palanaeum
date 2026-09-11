@@ -13,23 +13,39 @@ const tabs = [
   { href: `${base}/war`, label: 'War', icon: '⚔️' },
   { href: `${base}/admin`, label: 'Admin', icon: '🛡️', adminOnly: true },
 ];
+
+function isTabActive(href: string) {
+  if (activeNav === href) return true;
+  // Handle base path or guide subroutes
+  if (href === `${base}/` && (activeNav === '' || activeNav === '/' || activeNav === '/guides' || activeNav.startsWith('/guides/'))) {
+    return true;
+  }
+  if (href !== `${base}/` && activeNav.startsWith(href)) {
+    return true;
+  }
+  return false;
+}
 ---
 
-<nav aria-label="Mobile navigation" class="btm-nav btm-nav-sm md:hidden z-50 bg-base-100 border-t border-primary/20 pb-[env(safe-area-inset-bottom)]">
-  {tabs.map(({ href, label, icon, adminOnly }) => (
-    <a
-      href={href}
-      aria-current={activeNav === href ? 'page' : undefined}
-      class:list={[
-        activeNav === href && 'active text-primary border-t-2 border-primary',
-        adminOnly && 'admin-only hidden',
-      ]}
-    >
-      <span class="text-lg" aria-hidden="true">{icon}</span>
-      <span class="btm-nav-label text-[0.6rem] font-['Cinzel',serif] tracking-wider">{label}</span>
-    </a>
-  ))}
+<nav
+  aria-label="Mobile navigation"
+  class="dock dock-sm fixed bottom-0 left-0 right-0 z-50 md:hidden bg-base-100 border-t border-primary/20"
+>
+  {tabs.map(({ href, label, icon, adminOnly }) => {
+    const active = isTabActive(href);
+    return (
+      <a
+        href={href}
+        aria-current={active ? 'page' : undefined}
+        class:list={[
+          'flex flex-col items-center justify-center flex-1 py-1 transition-colors',
+          active ? 'dock-active text-primary font-bold' : 'text-base-content/70 hover:text-base-content',
+          adminOnly && 'admin-only hidden',
+        ]}
+      >
+        <span class="text-lg leading-none" aria-hidden="true">{icon}</span>
+        <span class="dock-label text-[0.65rem] font-['Cinzel',serif] tracking-wider uppercase mt-0.5">{label}</span>
+      </a>
+    );
+  })}
 </nav>
-
-<!-- Spacer so content isn't hidden behind fixed bottom nav -->
-<div class="h-16 md:hidden" aria-hidden="true"></div>
