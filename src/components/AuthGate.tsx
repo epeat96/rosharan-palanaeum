@@ -1,8 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 
-// ─── Rosharan family faction IDs ────────────────────────────────────────────
-const ROSHARAN_FACTION_IDS: number[] = [55523, 53765, 56416];
-
 const FACTION_NAMES: Record<number, string> = {
   55523: 'Rosharan Alliance',
   53765: 'Rosharan Vanguard',
@@ -16,29 +13,6 @@ const LS_PLAYER     = 'rosharan_player_name';
 const LS_PLAYER_ID  = 'rosharan_player_id';
 const LS_FACTION    = 'rosharan_faction_name';
 const LS_POSITION   = 'rosharan_faction_position';
-
-// ─── Torn API v2 response types ──────────────────────────────────────────────
-interface TornV2Faction {
-  id: number;
-  name: string;
-  tag: string;
-  tag_image: string;
-  position: string;
-  days_in_faction: number;
-}
-
-interface TornV2Profile {
-  id: number;
-  name: string;
-  level: number;
-  gender: string;
-}
-
-interface TornV2UserResponse {
-  profile?: TornV2Profile;
-  faction?: TornV2Faction | null;
-  error?: { code: number; error: string };
-}
 
 type GateState =
   | 'checking_storage'  // initial — reading localStorage
@@ -524,8 +498,8 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
               marginBottom: '1.25rem',
               lineHeight: 1.5,
             }}>
-              Your key is verified against the Torn API and stored only in this browser.
-              It never touches any external server.
+              Your key is verified with Torn and securely exchanged for an encrypted session cookie.
+              It is stored locally in your browser.
             </p>
 
             {/* Submit button */}

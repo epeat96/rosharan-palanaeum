@@ -39,14 +39,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       });
     }
 
-    if (!res.ok) {
-      return new Response(JSON.stringify({ error: 'Upstream Torn API error' }), {
-        status: 502,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
+    const data = await res.json().catch(() => null);
 
-    const data = await res.json();
     if (data?.error) {
       return new Response(
         JSON.stringify({
@@ -58,6 +52,13 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           headers: { 'Content-Type': 'application/json' },
         }
       );
+    }
+
+    if (!res.ok) {
+      return new Response(JSON.stringify({ error: 'Upstream Torn API error' }), {
+        status: 502,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
     const faction = data?.faction;
