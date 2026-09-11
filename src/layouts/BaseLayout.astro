@@ -56,6 +56,7 @@ const navLinks = [
         {navLinks.map(({ href, label, adminOnly }) => (
           <a
             href={href}
+            aria-current={activeNav === href ? 'page' : undefined}
             class:list={[
               'btn btn-ghost btn-sm font-[Cinzel,serif] text-xs tracking-widest uppercase',
               activeNav === href ? 'btn-active text-primary' : '',
@@ -74,10 +75,14 @@ const navLinks = [
     </header>
 
     <script>
-      const position = localStorage.getItem('rosharan_faction_position');
-      if (position === 'Leader' || position === 'Co-leader') {
-        document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+      function checkAdminVisibility() {
+        const position = localStorage.getItem('rosharan_faction_position');
+        if (position === 'Leader' || position === 'Co-leader') {
+          document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+        }
       }
+      checkAdminVisibility();
+      window.addEventListener('rosharan_auth_success', checkAdminVisibility);
     </script>
 
     <!-- Main Content -->

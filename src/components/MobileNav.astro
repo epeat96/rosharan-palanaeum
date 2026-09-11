@@ -11,17 +11,25 @@ const tabs = [
   { href: `${base}/tools/dashboard`, label: 'Dash', icon: '🔮' },
   { href: `${base}/roster`, label: 'Roster', icon: '👥' },
   { href: `${base}/war`, label: 'War', icon: '⚔️' },
+  { href: `${base}/admin`, label: 'Admin', icon: '🛡️', adminOnly: true },
 ];
 ---
 
-<div class="btm-nav btm-nav-sm md:hidden z-50 bg-base-100 border-t border-primary/20">
-  {tabs.map(({ href, label, icon }) => (
-    <a href={href} class:list={[activeNav === href && 'active text-primary border-t-2 border-primary']}>
-      <span class="text-lg">{icon}</span>
+<nav aria-label="Mobile navigation" class="btm-nav btm-nav-sm md:hidden z-50 bg-base-100 border-t border-primary/20 pb-[env(safe-area-inset-bottom)]">
+  {tabs.map(({ href, label, icon, adminOnly }) => (
+    <a
+      href={href}
+      aria-current={activeNav === href ? 'page' : undefined}
+      class:list={[
+        activeNav === href && 'active text-primary border-t-2 border-primary',
+        adminOnly && 'admin-only hidden',
+      ]}
+    >
+      <span class="text-lg" aria-hidden="true">{icon}</span>
       <span class="btm-nav-label text-[0.6rem] font-['Cinzel',serif] tracking-wider">{label}</span>
     </a>
   ))}
-</div>
+</nav>
 
 <!-- Spacer so content isn't hidden behind fixed bottom nav -->
 <div class="h-16 md:hidden" aria-hidden="true"></div>
