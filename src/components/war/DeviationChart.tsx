@@ -51,6 +51,17 @@ export const DeviationChart: React.FC<DeviationChartProps> = ({ members, meta })
     })
     .sort((a, b) => b.validScore - a.validScore);
 
+  if (data.length === 0) {
+    return (
+      <div className="card bg-base-300 border border-base-content/10 p-6 text-center text-base-content/60">
+        <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-primary uppercase tracking-wider mb-2">
+          📊 Score Deviation from Faction Mean
+        </h3>
+        No score deviation data available yet.
+      </div>
+    );
+  }
+
   const height = Math.max(300, data.length * 36);
 
   return (
@@ -61,7 +72,7 @@ export const DeviationChart: React.FC<DeviationChartProps> = ({ members, meta })
           <CartesianGrid strokeDasharray="3 3" stroke="#444" horizontal={false} />
           <XAxis type="number" stroke="#888" />
           <YAxis dataKey="member" type="category" width={80} stroke="#888" tick={{ fontSize: 11 }} />
-          <Tooltip formatter={(val: any) => [typeof val === 'number' ? val.toFixed(1) : val, '']} contentStyle={{ backgroundColor: '#1f2937', borderColor: '#374151' }} />
+          <Tooltip formatter={(val: any) => typeof val === 'number' ? val.toFixed(1) : val} contentStyle={{ backgroundColor: '#1f2937', borderColor: '#374151' }} />
           <Legend />
           <ReferenceLine x={0} stroke="#666" />
           <Bar dataKey="insideDeviation" name="Inside Hit Dev." stackId="dev" fill="#f59e0b" />
