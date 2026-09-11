@@ -28,31 +28,53 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
     }
   }, []);
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     const trimmed = inputValue.trim();
     if (!trimmed) return;
+
+    // Attempt to verify and get new JWT cookie
     try {
+      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+      const res = await fetch(`${base}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: trimmed }),
+      });
+      if (!res.ok) {
+        console.error('Failed to verify new API key');
+        // Let it fail silently or show error (for simplicity, we'll just fail here)
+        return;
+      }
+
       localStorage.setItem(STORAGE_KEY, trimmed);
       setStoredKey(trimmed);
       setInputValue('');
       setStatus('saved');
       onKeyChange?.(trimmed);
       setTimeout(() => setStatus('idle'), 2500);
+
+      // Reload so new permissions apply
+      setTimeout(() => window.location.reload(), 1000);
     } catch {
-      console.error('Failed to write API key to localStorage');
+      console.error('Failed to update API key');
     }
   }, [inputValue, onKeyChange]);
 
-  const handleClear = useCallback(() => {
+  const handleClear = useCallback(async () => {
     try {
+      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+      await fetch(`${base}/api/auth/logout`, { method: 'POST' });
+
       localStorage.removeItem(STORAGE_KEY);
       setStoredKey(null);
       setInputValue('');
       setStatus('cleared');
       onKeyChange?.(null);
       setTimeout(() => setStatus('idle'), 2500);
+
+      setTimeout(() => window.location.reload(), 1000);
     } catch {
-      console.error('Failed to remove API key from localStorage');
+      console.error('Failed to clear API key');
     }
   }, [onKeyChange]);
 
