@@ -19,7 +19,7 @@ export function LossesChart({ members }: LossesChartProps) {
 
   if (filteredMembers.length === 0) {
     return (
-      <div className="card bg-base-300 border border-base-content/10 p-6 rounded-lg mt-8 text-center text-success">
+      <div className="card bg-base-300 border border-base-content/10 p-6 text-center text-success">
         <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-error uppercase tracking-wider mb-4">
           ☠️ Hits Fed to Enemy
         </h3>
@@ -31,7 +31,7 @@ export function LossesChart({ members }: LossesChartProps) {
   const height = Math.max(200, filteredMembers.length * 36);
 
   return (
-    <div className="card bg-base-300 border border-base-content/10 p-3 sm:p-4 shadow-md mt-8">
+    <div className="card bg-base-300 border border-base-content/10 p-3 sm:p-4 shadow-md">
       <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-error uppercase tracking-wider mb-4">
         ☠️ Hits Fed to Enemy
       </h3>

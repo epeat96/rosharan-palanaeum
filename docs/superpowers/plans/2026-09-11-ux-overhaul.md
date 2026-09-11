@@ -180,7 +180,7 @@ git commit -m "refactor(war): daisyUI table, cards, inputs, alerts — mobile re
 - Modify: `src/components/war/RevivesTable.tsx`
 - Modify: `src/components/war/PayoutPanel.tsx`
 
-- [ ] **Step 1: Rewrite AttacksTable with daisyUI table + mobile cards**
+- [x] **Step 1: Rewrite AttacksTable with daisyUI table + mobile cards**
 
 Use the same dual desktop-table / mobile-cards pattern from Task 5's DataTable. Use `table table-sm table-zebra` on desktop, stacked cards on mobile. Replace inline `style={{}}` on every `<th>` and `<td>` with Tailwind classes.
 
@@ -196,11 +196,11 @@ Column toggles: wrap in a CSS-only `<details className="collapse">` on mobile:
 
 Export CSV button: `btn btn-primary btn-sm`
 
-- [ ] **Step 2: Rewrite RevivesTable with daisyUI table + mobile cards**
+- [x] **Step 2: Rewrite RevivesTable with daisyUI table + mobile cards**
 
 Same pattern: `table table-sm table-zebra` on desktop, stacked cards on mobile. Use `btn btn-primary btn-sm` for export.
 
-- [ ] **Step 3: Rewrite PayoutPanel with responsive daisyUI layout**
+- [x] **Step 3: Rewrite PayoutPanel with responsive daisyUI layout**
 
 Replace the payout table with `table table-sm table-zebra` on desktop and stacked cards on mobile. Replace:
 - Budget input: `input input-bordered input-sm`
@@ -212,7 +212,7 @@ Replace the payout table with `table table-sm table-zebra` on desktop and stacke
 
 Wrap the bottom action buttons in `flex flex-wrap gap-3`.
 
-- [ ] **Step 4: Verify build, commit**
+- [x] **Step 4: Verify build, commit**
 
 ```bash
 npm run build
@@ -229,7 +229,7 @@ git commit -m "refactor(war-tables): daisyUI tables with mobile card fallback"
 - Modify: `src/components/war/DeviationChart.tsx`
 - Modify: `src/components/war/LossesChart.tsx`
 
-- [ ] **Step 1: Replace KpiTile with daisyUI `stats`**
+- [x] **Step 1: Replace KpiTile with daisyUI `stats`**
 
 ```tsx
 export function KpiTile({ meta }: { meta: ReportMeta }) {
@@ -260,13 +260,13 @@ export function KpiTile({ meta }: { meta: ReportMeta }) {
 }
 ```
 
-- [ ] **Step 2: Reduce chart margins for mobile**
+- [x] **Step 2: Reduce chart margins for mobile**
 
 In `DeviationChart.tsx`, change margins to `margin={{ top: 10, right: 10, left: 0, bottom: 5 }}` and YAxis width to `width={80}` with `tick={{ fontSize: 11 }}`.
 
 Same changes in `LossesChart.tsx`.
 
-- [ ] **Step 3: Verify build, commit**
+- [x] **Step 3: Verify build, commit**
 
 ```bash
 npm run build
