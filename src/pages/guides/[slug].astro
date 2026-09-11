@@ -24,35 +24,35 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 <BaseLayout title={guide.title} description={guide.description} activeNav="/guides">
 
   <article class="max-w-3xl mx-auto">
-    <!-- Breadcrumb -->
-    <nav class="text-xs mb-6 animate-fade-in-up" style="color: var(--parchment-mid); font-family: 'Cinzel', serif; letter-spacing: 0.08em;">
-      <a href={`${base}/`} class="hover:text-gold">Home</a>
-      <span class="mx-2 opacity-50">◆</span>
-      <a href={`${base}/`} class="hover:text-gold">Guides</a>
-      <span class="mx-2 opacity-50">◆</span>
-      <span style="color: var(--gold-bright);">{guide.title}</span>
-    </nav>
+    <!-- Breadcrumbs -->
+    <div class="breadcrumbs text-xs font-['Cinzel',serif] tracking-wider mb-6">
+      <ul>
+        <li><a href={`${base}/`} class="text-base-content/70 hover:text-primary">Home</a></li>
+        <li><a href={`${base}/`} class="text-base-content/70 hover:text-primary">Guides</a></li>
+        <li class="text-primary font-bold">{guide.title}</li>
+      </ul>
+    </div>
 
-    <div class="parchment-panel rounded-lg p-8 animate-fade-in-up delay-100">
+    <div class="card bg-base-100 border border-base-content/10 shadow-xl p-5 sm:p-8">
       <div class="flex items-center justify-center gap-3 mb-4">
         <!-- Featured badge -->
         {guide.featured && (
-          <span class="text-xs px-3 py-1 rounded-full" style="background: var(--gold-mid); color: var(--ink-dark); font-family: 'Cinzel', serif; letter-spacing: 0.1em;">
+          <span class="badge badge-sm badge-primary font-['Cinzel',serif]">
             ✦ Featured Guide
           </span>
         )}
-        <a href={`${base}/guides/${guide.slug}/edit`} class="guide-edit-btn hidden text-xs px-3 py-1 rounded-full transition hover:opacity-80" style="background: rgba(92,61,30,0.1); color: var(--gold-deep); border: 1px solid var(--gold-mid); font-family: 'Cinzel', serif; letter-spacing: 0.1em;">
+        <a href={`${base}/guides/${guide.slug}/edit`} class="guide-edit-btn hidden btn btn-ghost btn-xs border border-primary/40 text-primary">
           ✎ Edit Guide
         </a>
       </div>
 
       <!-- Title -->
-      <h1 class="text-2xl md:text-3xl font-black text-center mb-2" style="font-family: 'Cinzel', serif; color: var(--ink-dark);">
+      <h1 class="text-2xl sm:text-3xl font-black text-center font-['Cinzel',serif] text-primary mb-2">
         {guide.title}
       </h1>
 
       <!-- Meta -->
-      <div class="flex items-center justify-center gap-4 text-xs mb-2" style="color: var(--ink-light); font-style: italic;">
+      <div class="flex items-center justify-center gap-4 text-xs text-base-content/60 italic mb-3">
         <span>by {guide.author}</span>
         <span class="opacity-50">◆</span>
         <time datetime={new Date(Number(guide.pubDate)).toISOString()}>
@@ -64,38 +64,30 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
       {guide.tags && guide.tags.length > 0 && (
         <div class="flex flex-wrap justify-center gap-2 mb-4">
           {guide.tags.map(tag => (
-            <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(42,139,139,0.15); color: var(--gem-light); border: 1px solid var(--gem-deep);">
+            <span class="badge badge-sm badge-secondary font-mono">
               {tag}
             </span>
           ))}
         </div>
       )}
 
-      <div class="gem-divider my-5 opacity-50">
-        <span class="gem-diamond" style="width:5px; height:5px; background: var(--gold-mid);"></span>
-      </div>
+      <div class="divider my-4"></div>
 
       <!-- Description -->
-      <p class="text-sm mb-6 leading-relaxed text-center" style="color: var(--ink-light); font-style: italic;">
+      <p class="text-sm mb-6 text-base-content/70 italic text-center leading-relaxed max-w-xl mx-auto">
         {guide.description}
       </p>
 
       <!-- Rendered HTML content -->
       <div
         class="prose-guide"
-        style="
-          color: var(--ink-mid);
-          font-family: 'EB Garamond', serif;
-          font-size: 1.05rem;
-          line-height: 1.8;
-        "
         set:html={htmlContent}
       />
     </div>
 
     <!-- Back link -->
-    <div class="text-center mt-6 animate-fade-in-up delay-200">
-      <a href={`${base}/`} class="btn-gold px-6 py-2 rounded inline-block text-xs">
+    <div class="text-center mt-6">
+      <a href={`${base}/`} class="btn btn-primary btn-sm font-['Cinzel',serif] tracking-wider uppercase">
         ← Back to Guides
       </a>
     </div>
@@ -111,12 +103,18 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
 <style>
   /* Prose styles scoped to guide content */
+  .prose-guide {
+    color: var(--color-base-content, #f5e6c8);
+    font-family: 'EB Garamond', serif;
+    font-size: 1.05rem;
+    line-height: 1.8;
+  }
   .prose-guide :global(h2) {
     font-family: 'Cinzel', serif;
     font-size: 1.15rem;
     font-weight: 700;
-    color: var(--ink-dark);
-    border-bottom: 1px solid var(--bronze-frame);
+    color: var(--color-primary, #c9a84c);
+    border-bottom: 1px solid rgba(245, 230, 200, 0.15);
     padding-bottom: 0.25rem;
     margin-top: 1.75rem;
     margin-bottom: 0.75rem;
@@ -126,7 +124,7 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
     font-family: 'Cinzel', serif;
     font-size: 1rem;
     font-weight: 600;
-    color: var(--ink-dark);
+    color: var(--color-primary, #c9a84c);
     margin-top: 1.25rem;
     margin-bottom: 0.5rem;
   }
@@ -142,7 +140,7 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
     margin-bottom: 0.3rem;
   }
   .prose-guide :global(strong) {
-    color: var(--ink-dark);
+    color: var(--color-base-content, #f5e6c8);
     font-weight: 600;
   }
   .prose-guide :global(table) {
@@ -157,31 +155,31 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
     letter-spacing: 0.08em;
     text-align: left;
     padding: 0.5rem 0.75rem;
-    background: rgba(92,61,30,0.15);
-    color: var(--ink-dark);
-    border: 1px solid var(--bronze-frame);
+    background: var(--color-base-300, #2e2218);
+    color: var(--color-primary, #c9a84c);
+    border: 1px solid rgba(245, 230, 200, 0.15);
   }
   .prose-guide :global(td) {
     padding: 0.4rem 0.75rem;
-    border: 1px solid rgba(92,61,30,0.3);
-    color: var(--ink-mid);
+    border: 1px solid rgba(245, 230, 200, 0.1);
+    color: var(--color-base-content, #f5e6c8);
   }
   .prose-guide :global(tr:nth-child(even) td) {
-    background: rgba(92,61,30,0.05);
+    background: rgba(255, 255, 255, 0.03);
   }
   .prose-guide :global(code) {
     font-family: monospace;
     font-size: 0.85em;
-    background: rgba(92,61,30,0.1);
+    background: var(--color-base-300, #2e2218);
     padding: 0.1em 0.3em;
     border-radius: 3px;
-    color: var(--ink-dark);
+    color: var(--color-primary, #c9a84c);
   }
   .prose-guide :global(blockquote) {
-    border-left: 3px solid var(--gold-mid);
+    border-left: 3px solid var(--color-primary, #c9a84c);
     padding-left: 1rem;
     font-style: italic;
-    color: var(--ink-light);
+    color: rgba(245, 230, 200, 0.7);
     margin: 1rem 0;
   }
 </style>

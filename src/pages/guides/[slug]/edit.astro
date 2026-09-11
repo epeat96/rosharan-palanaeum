@@ -22,23 +22,23 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
 <BaseLayout title={`Edit: ${guide.title}`} description="Edit guide" activeNav="/">
 
-  <div class="mb-8 animate-fade-in-up max-w-4xl mx-auto">
-    <!-- Breadcrumb -->
-    <nav class="text-xs mb-6" style="color: var(--parchment-mid); font-family: 'Cinzel', serif; letter-spacing: 0.08em;">
-      <a href={`${base}/`} class="hover:text-gold">Home</a>
-      <span class="mx-2 opacity-50">◆</span>
-      <a href={`${base}/guides/${guide.slug}`} class="hover:text-gold">{guide.title}</a>
-      <span class="mx-2 opacity-50">◆</span>
-      <span style="color: var(--gold-bright);">Edit</span>
-    </nav>
+  <div class="mb-8 max-w-4xl mx-auto">
+    <!-- Breadcrumbs -->
+    <div class="breadcrumbs text-xs font-['Cinzel',serif] tracking-wider mb-6">
+      <ul>
+        <li><a href={`${base}/`} class="text-base-content/70 hover:text-primary">Home</a></li>
+        <li><a href={`${base}/guides/${guide.slug}`} class="text-base-content/70 hover:text-primary">{guide.title}</a></li>
+        <li class="text-primary font-bold">Edit</li>
+      </ul>
+    </div>
   </div>
 
   <GuideEditor client:only="react" initialData={{
     title: guide.title,
     slug: guide.slug,
     description: guide.description,
-    tags: guide.tags,
-    featured: guide.featured,
+    tags: guide.tags ?? undefined,
+    featured: guide.featured ?? undefined,
     content: guide.content
   }} />
 
