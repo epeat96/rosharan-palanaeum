@@ -268,17 +268,14 @@ git commit -m "refactor(auth): replace inline styles with Tailwind + daisyUI"
 **Files:**
 - Modify: `src/components/AdminPanel.tsx`
 
-- [ ] **Step 1: Replace with daisyUI table + mobile cards**
+- [x] **Step 1: Replace with daisyUI table + mobile cards**
+- [x] **Step 2: Verify build, commit**
 
-Same dual-render pattern: `table table-sm table-zebra` on desktop, cards on mobile.
-
-Replace checkboxes with `checkbox checkbox-primary checkbox-sm`.
-
-Replace the loading/error states with daisyUI equivalents:
-- Loading: `<span className="loading loading-spinner loading-lg text-primary"></span>`
-- Error: `<div className="alert alert-error">{error}</div>`
-
-- [ ] **Step 2: Verify build, commit**
+```bash
+npm run build
+git add src/components/AdminPanel.tsx
+git commit -m "refactor(admin): daisyUI table with mobile card fallback"
+```
 
 ```bash
 npm run build
@@ -295,7 +292,7 @@ git commit -m "refactor(admin): daisyUI table with mobile card fallback"
 - Modify: `src/components/GuideControls.tsx`
 - Modify: `src/components/ApiKeyManager.tsx`
 
-- [ ] **Step 1: GuideEditor — daisyUI form elements**
+- [x] **Step 1: GuideEditor — daisyUI form elements**
 
 Replace:
 - `parchment-input` → `input input-bordered w-full`
@@ -306,11 +303,11 @@ Replace:
 - Error/success alerts: `alert alert-error` / `alert alert-success`
 - `parchment-panel` → `card bg-base-100 shadow-xl p-6 max-w-4xl mx-auto`
 
-- [ ] **Step 2: GuideControls — daisyUI button**
+- [x] **Step 2: GuideControls — daisyUI button**
 
 Replace: `btn-gold` → `btn btn-primary`
 
-- [ ] **Step 3: ApiKeyManager — daisyUI input, button, badge, alert**
+- [x] **Step 3: ApiKeyManager — daisyUI input, button, badge, alert**
 
 Replace:
 - `parchment-panel` → `card bg-base-100 shadow-xl border border-base-content/10 p-6`
@@ -322,7 +319,7 @@ Replace:
 - `gem-diamond` / `animate-gem-pulse` → remove decorative elements or replace with a simple accent dot
 - `section-heading` → `text-base font-bold font-[Cinzel,serif] border-b border-base-content/10 pb-2 mb-4`
 
-- [ ] **Step 4: Verify build, commit**
+- [x] **Step 4: Verify build, commit**
 
 ```bash
 npm run build

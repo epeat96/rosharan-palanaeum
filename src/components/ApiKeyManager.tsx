@@ -104,7 +104,7 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
             <p className="text-xs mb-0.5 text-base-content/60">Stored key</p>
             <code
               className="text-sm text-secondary font-mono"
-              aria-label="Masked API key"
+              aria-label={isVisible ? 'Torn API key' : 'Masked API key'}
             >
               {isVisible ? storedKey : maskedKey}
             </code>
@@ -113,7 +113,8 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
             id="api-key-toggle-visibility"
             onClick={() => setIsVisible(v => !v)}
             title={isVisible ? 'Hide key' : 'Show key'}
-            className="btn btn-ghost btn-xs border border-base-content/20"
+            aria-label={isVisible ? 'Hide API key' : 'Show API key'}
+            className="btn btn-ghost btn-sm sm:btn-xs border border-base-content/20"
           >
             {isVisible ? '🙈 Hide' : '👁 Show'}
           </button>
@@ -129,7 +130,7 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
         <input
           id="api-key-input"
           type={isVisible ? 'text' : 'password'}
-          className="input input-bordered flex-1 text-sm"
+          className="input input-bordered flex-1 text-base sm:text-sm"
           placeholder={storedKey ? 'Enter new key to replace…' : 'Paste your Torn API key…'}
           value={inputValue}
           onChange={e => setInputValue(e.target.value)}

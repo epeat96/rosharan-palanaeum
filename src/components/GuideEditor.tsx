@@ -95,10 +95,11 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
       
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>
-          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Title</label>
+          <label htmlFor="guide-title" className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Title</label>
           <input 
+            id="guide-title"
             type="text" 
-            className="input input-bordered w-full" 
+            className="input input-bordered w-full text-base sm:text-sm" 
             value={title}
             onChange={handleTitleChange}
             required
@@ -106,10 +107,11 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         </div>
 
         <div>
-          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">URL Slug</label>
+          <label htmlFor="guide-slug" className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">URL Slug</label>
           <input 
+            id="guide-slug"
             type="text" 
-            className="input input-bordered w-full" 
+            className="input input-bordered w-full text-base sm:text-sm" 
             value={slug}
             onChange={e => setSlug(e.target.value)}
             required
@@ -119,10 +121,11 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         </div>
 
         <div>
-          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Description</label>
+          <label htmlFor="guide-description" className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Description</label>
           <input 
+            id="guide-description"
             type="text" 
-            className="input input-bordered w-full" 
+            className="input input-bordered w-full text-base sm:text-sm" 
             value={description}
             onChange={e => setDescription(e.target.value)}
             required
@@ -130,10 +133,11 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         </div>
 
         <div>
-          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Tags (comma separated)</label>
+          <label htmlFor="guide-tags" className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Tags (comma separated)</label>
           <input 
+            id="guide-tags"
             type="text" 
-            className="input input-bordered w-full" 
+            className="input input-bordered w-full text-base sm:text-sm" 
             value={tags}
             onChange={e => setTags(e.target.value)}
             placeholder="e.g. OC, beginner, war"
@@ -153,9 +157,10 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         </div>
 
         <div>
-          <label className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Content (Markdown)</label>
+          <label htmlFor="guide-content" className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">Content (Markdown)</label>
           <textarea 
-            className="textarea textarea-bordered w-full font-mono text-sm leading-relaxed" 
+            id="guide-content"
+            className="textarea textarea-bordered w-full font-mono text-base sm:text-sm leading-relaxed" 
             rows={15}
             value={content}
             onChange={e => setContent(e.target.value)}
@@ -167,8 +172,9 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
         <button 
           type="submit" 
           disabled={loading}
-          className="btn btn-primary w-full sm:w-auto self-center font-['Cinzel',serif] uppercase tracking-widest px-8 mt-4"
+          className="btn btn-primary w-full sm:w-auto self-center font-['Cinzel',serif] uppercase tracking-widest px-8 mt-4 flex items-center gap-2"
         >
+          {loading && <span className="loading loading-spinner loading-xs" />}
           {loading ? 'Saving...' : 'Publish Guide'}
         </button>
       </form>
