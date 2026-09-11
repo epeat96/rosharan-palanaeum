@@ -293,33 +293,15 @@ git commit -m "refactor(admin): daisyUI table with mobile card fallback"
 - Modify: `src/components/ApiKeyManager.tsx`
 
 - [x] **Step 1: GuideEditor — daisyUI form elements**
-
-Replace:
-- `parchment-input` → `input input-bordered w-full`
-- `btn-gold` → `btn btn-primary`
-- Checkbox: `checkbox checkbox-primary`
-- Textarea: `textarea textarea-bordered w-full font-mono text-sm`
-- Labels: `label` class (daisyUI)
-- Error/success alerts: `alert alert-error` / `alert alert-success`
-- `parchment-panel` → `card bg-base-100 shadow-xl p-6 max-w-4xl mx-auto`
-
 - [x] **Step 2: GuideControls — daisyUI button**
-
-Replace: `btn-gold` → `btn btn-primary`
-
 - [x] **Step 3: ApiKeyManager — daisyUI input, button, badge, alert**
-
-Replace:
-- `parchment-panel` → `card bg-base-100 shadow-xl border border-base-content/10 p-6`
-- `parchment-input` → `input input-bordered`
-- `btn-gold` → `btn btn-primary`
-- `btn-crimson` → `btn btn-error`
-- Badge: `badge badge-success`
-- Status toast: `alert alert-success` / `alert alert-error`
-- `gem-diamond` / `animate-gem-pulse` → remove decorative elements or replace with a simple accent dot
-- `section-heading` → `text-base font-bold font-[Cinzel,serif] border-b border-base-content/10 pb-2 mb-4`
-
 - [x] **Step 4: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/GuideEditor.tsx src/components/GuideControls.tsx src/components/ApiKeyManager.tsx
+git commit -m "refactor(guides+api): daisyUI form elements, cards, alerts"
+```
 
 ```bash
 npm run build
