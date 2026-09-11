@@ -12,7 +12,8 @@
     "astro": "astro",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "env:generate": "node scripts/generate-env.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.0.2",
