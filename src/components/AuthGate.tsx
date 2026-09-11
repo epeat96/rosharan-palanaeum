@@ -61,45 +61,30 @@ async function verifyWithTorn(apiKey: string): Promise<{
   wrongFactionName?: string;
 }> {
   try {
-    // Torn API v2 — selections=basic returns profile obj, faction returns faction obj
     const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-    const res = await fetch(
-      `${base}/api/torn/user?selections=basic,faction`,
-      {
-        headers: {
-          'X-Torn-ApiKey': apiKey
-        },
-        credentials: 'same-origin'
-      }
-    );
+    const res = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey }),
+    });
 
     if (!res.ok) {
+      if (res.status === 403) {
+        const errData = await res.json().catch(() => ({}));
+        return { ok: false, reason: 'wrong_faction', wrongFactionName: errData.wrongFactionName };
+      }
+      if (res.status === 401) return { ok: false, reason: 'bad_key' };
       return { ok: false, reason: 'network' };
     }
 
-    const data: TornV2UserResponse = await res.json();
-
-    if (data.error) {
-      return { ok: false, reason: 'bad_key' };
-    }
-
-    const faction = data.faction;
-
-    if (!faction || !faction.id || !ROSHARAN_FACTION_IDS.includes(faction.id)) {
-      return {
-        ok: false,
-        reason: 'wrong_faction',
-        wrongFactionName: faction?.name ?? 'No faction',
-      };
-    }
-
+    const data = await res.json();
     return {
       ok: true,
-      playerName: data.profile?.name,
-      playerId: data.profile?.id,
-      factionName: faction.name,
-      factionId: faction.id,
-      factionPosition: faction.position,
+      playerName: data.name,
+      playerId: data.id,
+      factionName: data.factionName,
+      factionId: data.factionId,
+      factionPosition: data.position,
     };
   } catch {
     return { ok: false, reason: 'network' };
@@ -142,8 +127,8 @@ function RosharanStar({ className = '', size = 80 }: { className?: string; size?
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function AuthGate() {
-  const [gateState, setGateState] = useState<GateState>('checking_storage');
+export default function AuthGate({ initiallyAuthenticated = false }: { initiallyAuthenticated?: boolean }) {
+  const [gateState, setGateState] = useState<GateState>(initiallyAuthenticated ? 'authenticated' : 'checking_storage');
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [errorDetail, setErrorDetail] = useState('');
@@ -154,20 +139,20 @@ export default function AuthGate() {
   } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // ── On mount: check localStorage ──────────────────────────────────────────
+  // ── On mount: check auth state ──────────────────────────────────────────
   useEffect(() => {
+    if (initiallyAuthenticated) {
+      setGateState('authenticated');
+      return;
+    }
+    // If not authenticated by server, clear client verification so gate appears
     try {
-      const verified = localStorage.getItem(LS_VERIFIED);
-      const key = localStorage.getItem(LS_API_KEY);
-      if (verified === 'true' && key) {
-        setGateState('authenticated');
-        return;
-      }
+      localStorage.removeItem(LS_VERIFIED);
     } catch {
       // localStorage unavailable
     }
     setGateState('idle');
-  }, []);
+  }, [initiallyAuthenticated]);
 
   // ── Auto-focus input when gate appears ───────────────────────────────────
   useEffect(() => {
@@ -209,6 +194,7 @@ export default function AuthGate() {
       setTimeout(() => {
         setGateState('authenticated');
         window.dispatchEvent(new Event('rosharan_auth_success'));
+        window.location.reload();
       }, 2800);
     } else {
       if (result.reason === 'bad_key') {
