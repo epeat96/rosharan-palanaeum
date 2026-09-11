@@ -38,7 +38,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth >= 640) {
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
       setDetailsOpen(true);
     }
   }, []);
@@ -95,12 +95,12 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
       <details
         open={detailsOpen}
         onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
-        className="sm:open collapse collapse-arrow bg-base-100 sm:bg-transparent rounded border border-base-content/10 sm:border-0 mb-2"
+        className="md:open collapse collapse-arrow bg-base-100 md:bg-transparent rounded border border-base-content/10 md:border-0 mb-2"
       >
-        <summary className="collapse-title sm:hidden text-xs py-1 min-h-0 font-medium">⚙️ Toggle Columns</summary>
-        <div className="collapse-content flex gap-2 text-xs flex-wrap pt-2 sm:pt-0 sm:p-0">
+        <summary className="collapse-title md:hidden text-xs py-1 min-h-0 font-medium">⚙️ Toggle Columns</summary>
+        <div className="collapse-content flex gap-2 text-xs flex-wrap pt-2 md:pt-0 md:p-0">
           {ALL_COLUMNS.map(col => (
-            <label key={col.key} className="flex items-center gap-1.5 cursor-pointer text-xs">
+            <label key={col.key} className="flex items-center gap-1.5 cursor-pointer text-xs py-1 px-1.5 rounded hover:bg-base-200">
               <input 
                 type="checkbox" 
                 checked={visibleCols.has(col.key)} 
@@ -131,11 +131,11 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
             </tr>
           </thead>
           <tbody>
-            {sortedMembers.map((m, i) => {
+            {sortedMembers.map((m) => {
               const rankFloor = WAR_CONFIG.rankFloors[m.rank];
               const floorDisplay = rankFloor !== undefined ? `(${rankFloor})` : '(0)';
               return (
-                <tr key={i}>
+                <tr key={m.attackerId}>
                   {visibleCols.has('member') && (
                     <td className="text-left font-medium whitespace-nowrap">{m.member}</td>
                   )}
@@ -194,11 +194,11 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
 
       {/* Mobile view */}
       <div className="md:hidden flex flex-col gap-3 mt-3">
-        {sortedMembers.map((m, i) => {
+        {sortedMembers.map((m) => {
           const rankFloor = WAR_CONFIG.rankFloors[m.rank];
           const floorDisplay = rankFloor !== undefined ? `(${rankFloor})` : '(0)';
           return (
-            <div key={i} className="card bg-base-100 border border-base-content/10 p-3 shadow-sm">
+            <div key={m.attackerId} className="card bg-base-100 border border-base-content/10 p-3 shadow-sm">
               {visibleCols.has('member') && (
                 <div className="flex items-center justify-between pb-2 border-b border-base-content/10 mb-2">
                   <span className="font-['Cinzel',serif] font-bold text-sm text-primary">

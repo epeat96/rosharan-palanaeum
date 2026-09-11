@@ -26,19 +26,32 @@ function FormattedNumberInput({
   placeholder?: string;
 }) {
   const [isFocused, setIsFocused] = useState(false);
-  
-  // When focused, show raw number (or empty string). When blurred, show formatted string.
-  const displayValue = isFocused 
-    ? value.toString() 
-    : (value === '' ? '' : Number(value).toLocaleString());
+  const [localValue, setLocalValue] = useState(value.toString());
+
+  useEffect(() => {
+    if (!isFocused) {
+      setLocalValue(value === '' || value === 0 ? (value === 0 ? '0' : '') : Number(value).toLocaleString());
+    }
+  }, [value, isFocused]);
 
   return (
     <input
-      type={isFocused ? "number" : "text"}
-      value={displayValue}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
-      onChange={(e) => onChange(e.target.value)}
+      type="text"
+      inputMode="numeric"
+      value={isFocused ? localValue : (value === '' || value === 0 ? (value === 0 ? '0' : '') : Number(value).toLocaleString())}
+      onFocus={() => {
+        setIsFocused(true);
+        setLocalValue(value === 0 ? '' : value.toString());
+      }}
+      onBlur={() => {
+        setIsFocused(false);
+        onChange(localValue);
+      }}
+      onChange={(e) => {
+        const raw = e.target.value.replace(/[^0-9]/g, '');
+        setLocalValue(raw);
+        onChange(raw);
+      }}
       disabled={disabled}
       className={className}
       placeholder={placeholder}
@@ -77,13 +90,12 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
 
   const recalculate = useCallback((newRows: PayoutRow[], budget: number) => {
     const totalShares = newRows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
-    if (totalShares > 0) {
-      newRows.forEach(r => r.amount = r.enabled ? Math.floor(budget * (r.shares / totalShares)) : 0);
-    } else {
-      newRows.forEach(r => r.amount = 0);
-    }
-    setRows([...newRows]);
-    setIsSaved(false); // require saving again if recalculated
+    const updated = newRows.map(r => ({
+      ...r,
+      amount: r.enabled && totalShares > 0 ? Math.floor(budget * (r.shares / totalShares)) : 0
+    }));
+    setRows(updated);
+    setIsSaved(false);
   }, []);
 
   const handleShareChange = (memberId: number, newShares: string) => {
@@ -196,6 +208,10 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
 
   return (
     <div className="mt-6">
+      <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary mb-4">
+        💰 Payout Distribution
+      </h3>
+
       {/* Total Budget row */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <label className="font-bold font-['Cinzel',serif] text-sm">Total Budget ($):</label>

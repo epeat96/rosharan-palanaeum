@@ -46,7 +46,7 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
   return (
     <div className="flex flex-col">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="font-['Cinzel',serif] text-lg font-bold text-primary">💉 Member Revives</h2>
+        <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary">💉 Member Revives</h3>
         <button className="btn btn-primary btn-sm" onClick={onExportCsv}>
           Export CSV
         </button>
