@@ -25,7 +25,7 @@ export const GET: APIRoute = async ({ request }) => {
       }
 
       try {
-        const rosterRes = await fetchTornApi(`https://api.torn.com/v2/faction/members?key=${apiKey}`);
+        const rosterRes = await fetchTornApi(`https://api.torn.com/v2/faction/members?key=${encodeURIComponent(apiKey)}`);
         if (rosterRes.ok) {
           const data = await rosterRes.json();
           if (data?.members) {

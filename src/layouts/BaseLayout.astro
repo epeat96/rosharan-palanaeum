@@ -3,6 +3,7 @@
 import '../styles/global.css';
 import AuthGate from '../components/AuthGate';
 import UserProfile from '../components/UserProfile';
+import { verifyJwt } from '../lib/jwt';
 
 interface Props {
   title: string;
@@ -15,6 +16,11 @@ const {
   description = 'The Rosharan Palanaeum — Knowledge base and utility dashboard for the Rosharan Alliance faction.',
   activeNav = '',
 } = Astro.props;
+
+const jwtCookie = Astro.cookies.get('rosharan_jwt')?.value;
+const authData = jwtCookie ? await verifyJwt(jwtCookie) : null;
+const isAuthenticated = !!authData;
+const isAdmin = authData?.position === 'Leader' || authData?.position === 'Co-leader';
 
 const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
@@ -51,7 +57,7 @@ const navLinks = [
     <!-- ═══════════════════════════════════════
          AUTH GATE — guards every page client-side
     ═══════════════════════════════════════ -->
-    <AuthGate client:only="react" />
+    <AuthGate client:only="react" initiallyAuthenticated={isAuthenticated} />
 
     <!-- ═══════════════════════════════════════
          USER PROFILE & LOGOUT
@@ -98,24 +104,19 @@ const navLinks = [
 
       <!-- Navigation -->
       <nav aria-label="Main navigation" class="flex items-center justify-center gap-6 md:gap-10 py-3 px-4">
-        {navLinks.map(({ href, label, adminOnly }) => (
-          <a
-            href={href}
-            class={`nav-link ${activeNav === href ? 'active' : ''} ${adminOnly ? 'admin-only hidden' : ''}`}
-          >
-            {label}
-          </a>
-        ))}
+        {navLinks.map(({ href, label, adminOnly }) => {
+          if (adminOnly && !isAdmin) return null;
+          return (
+            <a
+              href={href}
+              class={`nav-link ${activeNav === href ? 'active' : ''}`}
+            >
+              {label}
+            </a>
+          );
+        })}
       </nav>
     </header>
-
-    <script>
-      // Show admin links if user is Leader or Co-leader
-      const position = localStorage.getItem('rosharan_faction_position');
-      if (position === 'Leader' || position === 'Co-leader') {
-        document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
-      }
-    </script>
 
     <!-- ═══════════════════════════════════════
          MAIN CONTENT
@@ -136,9 +137,12 @@ const navLinks = [
           © Rosharan Alliance Archivists
         </p>
         <div class="flex gap-6">
-          {navLinks.map(({ href, label, adminOnly }) => (
-            <a href={href} class={`nav-link opacity-60 hover:opacity-100 ${adminOnly ? 'admin-only hidden' : ''}`}>{label}</a>
-          ))}
+          {navLinks.map(({ href, label, adminOnly }) => {
+            if (adminOnly && !isAdmin) return null;
+            return (
+              <a href={href} class="nav-link opacity-60 hover:opacity-100">{label}</a>
+            );
+          })}
         </div>
       </div>
     </footer>

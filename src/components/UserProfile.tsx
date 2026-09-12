@@ -31,13 +31,11 @@ export default function UserProfile() {
   const handleLogout = async () => {
     try {
       const apiKey = localStorage.getItem(LS_API_KEY);
-      if (apiKey) {
-        const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-        await fetch(`${base}/api/auth/logout`, {
-          method: 'POST',
-          headers: { 'X-Torn-ApiKey': apiKey }
-        });
-      }
+      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+      await fetch(`${base}/api/auth/logout`, {
+        method: 'POST',
+        headers: apiKey ? { 'X-Torn-ApiKey': apiKey } : {},
+      });
 
       localStorage.removeItem(LS_VERIFIED);
       localStorage.removeItem(LS_API_KEY);
