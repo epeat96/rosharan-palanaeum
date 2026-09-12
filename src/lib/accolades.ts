@@ -13,6 +13,7 @@ export interface AccoladeDefinition {
   isMin?: boolean;
   threshold?: number;
   prestige: number;
+  metric: string;
 }
 
 export const ACCOLADES: AccoladeDefinition[] = [
@@ -22,7 +23,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   
   // The Frontline
   {
-    id: 'sweatlord', titles: ['Sweatlord', 'Tryhard Supreme', 'The Carpal Tunnel Candidate'], category: 'Victory', prestige: 100,
+    id: 'sweatlord', titles: ['Sweatlord', 'Tryhard Supreme', 'The Carpal Tunnel Candidate'], category: 'Victory', prestige: 100, metric: 'Highest Valid Score',
     icon: 'game-icons:broadsword', descriptions: [
       'Highest valid score. Requires a shower and an immediate break from Torn.',
       'You topped the charts for valid hits. We\'re all very proud; now please step outside and touch some grass.'
@@ -30,7 +31,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.validScore, threshold: 1
   },
   {
-    id: 'free_respect_dispenser', titles: ['Free Respect Dispenser', 'The Floor Inspector', 'Punching Bag Pro'], category: 'Victory', prestige: 90,
+    id: 'free_respect_dispenser', titles: ['Free Respect Dispenser', 'The Floor Inspector', 'Punching Bag Pro'], category: 'Victory', prestige: 90, metric: 'Most Combat Losses',
     icon: 'game-icons:floor-hatch', descriptions: [
       'Highest number of combat losses. You spent more time inspecting the hospital ceiling than fighting the enemy.',
       'You absorbed so many hits the opposing team probably considered putting you on their payroll. Thanks for tanking for the team.'
@@ -38,7 +39,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.losses, threshold: 1
   },
   {
-    id: 'collateral_damage', titles: ['Collateral Damage', 'Friendly Fire Fanatic', 'Spray and Pray'], category: 'Victory', prestige: 80,
+    id: 'collateral_damage', titles: ['Collateral Damage', 'Friendly Fire Fanatic', 'Spray and Pray'], category: 'Victory', prestige: 80, metric: 'Most Invalid Outside Attacks',
     icon: 'game-icons:crosshair', descriptions: [
       'Most invalid outside attacks. You were hitting the wrong targets, but nobody can question your raw enthusiasm.',
       'You racked up the most invalid hits. Next war, double-check that their faction tag actually matches before pulling the trigger.'
@@ -46,7 +47,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.invalidOutside, threshold: 1
   },
   {
-    id: 'the_hitchhiker', titles: ['The Hitchhiker', 'Barely Conscious', 'Participation Trophy'], category: 'Victory', prestige: 70, isMin: true,
+    id: 'the_hitchhiker', titles: ['The Hitchhiker', 'Barely Conscious', 'Participation Trophy'], category: 'Victory', prestige: 70, metric: 'Lowest Valid Score (>0)', isMin: true,
     icon: 'game-icons:sleeping-bag', descriptions: [
       'Lowest valid score while still technically "active." Thanks for riding the faction\'s coattails across the finish line.',
       'You achieved the absolute mathematical minimum required to stay on the roster. We admire your efficiency in doing nothing.'
@@ -54,7 +55,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.validScore, threshold: 0.1
   },
   {
-    id: 'teachers_pet', titles: ["Teacher's Pet", 'Curve Wrecker', 'The Overachiever'], category: 'Victory', prestige: 95,
+    id: 'teachers_pet', titles: ["Teacher's Pet", 'Curve Wrecker', 'The Overachiever'], category: 'Victory', prestige: 95, metric: 'Highest Target Share Deviation',
     icon: 'game-icons:graduate-cap', descriptions: [
       'Highest deviation percentage above the target share tier. Stop making the rest of us look lazy.',
       'You blasted past your assigned target tier by a mile. We get it, you\'re better than us.'
@@ -64,7 +65,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
 
   // The Medical Ward & Support
   {
-    id: 'tough_love', titles: ['Tough Love', 'Blue-on-Blue "Savior"', 'The Euthanizer'], category: 'Victory', prestige: 85,
+    id: 'tough_love', titles: ['Tough Love', 'Blue-on-Blue "Savior"', 'The Euthanizer'], category: 'Victory', prestige: 85, metric: 'Most Defensive Hospitalizations',
     icon: 'game-icons:cracked-mask', descriptions: [
       'Most defensive hospitalizations. You beat your own teammates into hospital beds to deny the enemy easy respect. With friends like you, who needs enemies?',
       'You hospitalized more faction mates than the opposition did. A brilliant tactical denial, even if everyone hates you for it right now.'
@@ -72,7 +73,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.defensiveHosps, threshold: 1
   },
   {
-    id: 'i_didnt_hear_no_bell', titles: ["I Didn't Hear No Bell", 'The Harvester', 'Necromancer of Pain'], category: 'Victory', prestige: 85,
+    id: 'i_didnt_hear_no_bell', titles: ["I Didn't Hear No Bell", 'The Harvester', 'Necromancer of Pain'], category: 'Victory', prestige: 85, metric: 'Most Offensive Revives',
     icon: 'game-icons:tombstone', descriptions: [
       'Most offensive revives. You dragged enemies back from the brink of death purely so the faction could beat them unconscious all over again.',
       'Nothing says warm hospitality quite like reviving an enemy player solely to farm them for easy respect points.'
@@ -80,7 +81,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateRevive: m => m.offensive, threshold: 1
   },
   {
-    id: 'malpractice_suit', titles: ['Malpractice Suit', 'Corpse Poker', 'The Quack'], category: 'Victory', prestige: 80,
+    id: 'malpractice_suit', titles: ['Malpractice Suit', 'Corpse Poker', 'The Quack'], category: 'Victory', prestige: 80, metric: 'Most Failed Revives',
     icon: 'game-icons:syringe', descriptions: [
       'Highest count of failed revives. You tried your best, but you ultimately just ended up aggressively poking a body.',
       'We appreciate the medical initiative, but you should probably surrender your medical license before someone gets hurt.'
@@ -88,7 +89,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateRevive: m => m.failed, threshold: 1
   },
   {
-    id: 'the_defibrillator', titles: ['The Defibrillator', 'Miracle Worker', 'Actual Doctor'], category: 'Victory', prestige: 95,
+    id: 'the_defibrillator', titles: ['The Defibrillator', 'Miracle Worker', 'Actual Doctor'], category: 'Victory', prestige: 95, metric: 'Most Successful Revives',
     icon: 'game-icons:defibrilate', descriptions: [
       'Most successful revives completed. The only person on the entire battlefield who actually knows basic triage.',
       'Highest successful revive count. You single-handedly kept the faction alive and off life support.'
@@ -98,7 +99,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
 
   // The Opportunists & Tacticians
   {
-    id: 'lunch_money_thief', titles: ['Lunch Money Thief', 'Toddler Kicker', 'Shameless Bully'], category: 'Victory', prestige: 70, isMin: true,
+    id: 'lunch_money_thief', titles: ['Lunch Money Thief', 'Toddler Kicker', 'Shameless Bully'], category: 'Victory', prestige: 70, metric: 'Lowest Average Fair Fight', isMin: true,
     icon: 'game-icons:robber', descriptions: [
       'Lowest average fair fight multiplier. You strictly hunted down the weak, the un-trained, and the blissfully AFK.',
       'You clearly prefer zero resistance. Thank you for bravely neutralizing enemies who forgot to train their stats.'
@@ -106,7 +107,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.avgFairFight, threshold: 1
   },
   {
-    id: 'ankle_biter', titles: ['Ankle Biter', 'David vs. Goliath', 'Suicidally Brave'], category: 'Victory', prestige: 85,
+    id: 'ankle_biter', titles: ['Ankle Biter', 'David vs. Goliath', 'Suicidally Brave'], category: 'Victory', prestige: 85, metric: 'Highest Average Fair Fight',
     icon: 'game-icons:achilles-heel', descriptions: [
       'Highest average fair fight multiplier. You consistently swung way above your weight class and somehow lived to tell the tale.',
       'You tackled stat giants all war long. We have no idea how your character is still in one piece, but it worked.'
@@ -114,7 +115,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.avgFairFight, threshold: 1
   },
   {
-    id: 'petty_avenger', titles: ['Petty Avenger', 'Grudge Holder', 'The Boomerang'], category: 'Victory', prestige: 80,
+    id: 'petty_avenger', titles: ['Petty Avenger', 'Grudge Holder', 'The Boomerang'], category: 'Victory', prestige: 80, metric: 'Most Retaliation Hits',
     icon: 'game-icons:boomerang', descriptions: [
       'Highest frequency of retaliation attacks. You made sure anyone hitting our wall immediately regretted that life choice.',
       'Most retaliation hits. Proof that you simply do not know how to let a grudge go.'
@@ -122,7 +123,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.retaliationHits, threshold: 1
   },
   {
-    id: 'coward_in_numbers', titles: ['Coward in Numbers', 'Jump Squad Leader', 'Bring Your Friends to Work Day'], category: 'Victory', prestige: 75,
+    id: 'coward_in_numbers', titles: ['Coward in Numbers', 'Jump Squad Leader', 'Bring Your Friends to Work Day'], category: 'Victory', prestige: 75, metric: 'Most Group Attacks',
     icon: 'game-icons:three-friends', descriptions: [
       'Highest frequency of attacks using group attack bonuses. You only fight when four teammates are holding the enemy down.',
       'You fundamentally reject the concept of a fair 1v1 duel, and we fully endorse that tactical cowardice.'
@@ -130,7 +131,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.groupAttacks, threshold: 1
   },
   {
-    id: 'vacation_ruiner', titles: ['Vacation Ruiner', 'International Menace', 'Mile High Mugger'], category: 'Victory', prestige: 85,
+    id: 'vacation_ruiner', titles: ['Vacation Ruiner', 'International Menace', 'Mile High Mugger'], category: 'Victory', prestige: 85, metric: 'Most Overseas Attacks',
     icon: 'game-icons:palm-tree', descriptions: [
       'Most attacks executed overseas. You booked a commercial flight just to hospitalize someone while they were relaxing on a beach.',
       'You tracked down targets in foreign countries just to leave them stranded in an international ER. Elite dedication.'
@@ -138,7 +139,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.overseasAttacks, threshold: 1
   },
   {
-    id: 'chain_smoking_hero', titles: ['Chain-Smoking Hero', 'The Glory Hound', 'Clutch Hitter'], category: 'Victory', prestige: 90,
+    id: 'chain_smoking_hero', titles: ['Chain-Smoking Hero', 'The Glory Hound', 'Clutch Hitter'], category: 'Victory', prestige: 90, metric: 'Most Chain Bonus Hits',
     icon: 'game-icons:cigar', descriptions: [
       'Most hits landed on major chain bonus milestones right before the timer expired.',
       'You lurked in the shadows until the multiplier peaked, then struck to steal all the chain glory. Respect the hustle.'
@@ -146,7 +147,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.chainBonusHits, threshold: 1
   },
   {
-    id: 'war_profiteer', titles: ['War Profiteer', 'Sticky Fingers', 'The Tax Collector'], category: 'Victory', prestige: 85,
+    id: 'war_profiteer', titles: ['War Profiteer', 'Sticky Fingers', 'The Tax Collector'], category: 'Victory', prestige: 85, metric: 'Most Successful Mugs',
     icon: 'game-icons:money-stack', descriptions: [
       'Highest count of successful mugs. You completely sidelined faction respect goals just to shake down targets for spare change.',
       'You treated an organized faction war as a prime opportunity to line your own pockets.'
@@ -154,7 +155,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.mugs, threshold: 1
   },
   {
-    id: 'pillow_fighter', titles: ['Pillow Fighter', 'The Staring Contest', 'Noodle Arms'], category: 'Victory', prestige: 75,
+    id: 'pillow_fighter', titles: ['Pillow Fighter', 'The Staring Contest', 'Noodle Arms'], category: 'Victory', prestige: 75, metric: 'Most Stalemates',
     icon: 'game-icons:pillow', descriptions: [
       'Highest count of stalemates. Neither of you could land a finisher, so you settled for glaring aggressively at each other for 25 turns.',
       'You burned an entire combat encounter throwing soft hits against an unyielding wall. At least you didn\'t give them respect points.'
@@ -168,7 +169,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
 
   // The Frontline Resistance
   {
-    id: 'violinist_on_titanic', titles: ['Violinist on the Titanic', 'Last Stand', 'Atlas'], category: 'Defeat', prestige: 100,
+    id: 'violinist_on_titanic', titles: ['Violinist on the Titanic', 'Last Stand', 'Atlas'], category: 'Defeat', prestige: 100, metric: 'Highest Valid Score',
     icon: 'game-icons:broadsword', descriptions: [
       'Highest valid score. You carried the faction as far as humanly possible before your spine gave out. Rest well, hero.',
       'You went down swinging until the very final second. We lost the match, but you won our hearts (and probably need a giant ice pack for your back).'
@@ -176,7 +177,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.validScore, threshold: 1
   },
   {
-    id: 'tactical_decoy', titles: ['Tactical Decoy', 'The Meat Shield', 'MVP (Most Vulnerable Player)'], category: 'Defeat', prestige: 90,
+    id: 'tactical_decoy', titles: ['Tactical Decoy', 'The Meat Shield', 'MVP (Most Vulnerable Player)'], category: 'Defeat', prestige: 90, metric: 'Most Combat Losses',
     icon: 'game-icons:floor-hatch', descriptions: [
       'Highest combat losses taken. You bravely intercepted enemy attacks with your face so the rest of us could catch our breath.',
       'You spent 95% of the war staring at hospital tiles, but your selfless sacrifice burned through enemy energy reserves.'
@@ -184,7 +185,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.losses, threshold: 1
   },
   {
-    id: 'the_brick_wall', titles: ['The Brick Wall', 'Tis But a Scratch', 'Staring Contest Champion'], category: 'Defeat', prestige: 85,
+    id: 'the_brick_wall', titles: ['The Brick Wall', 'Tis But a Scratch', 'Staring Contest Champion'], category: 'Defeat', prestige: 85, metric: 'Most Stalemates',
     icon: 'game-icons:pillow', descriptions: [
       'Most stalemates. You stubbornly refused to give them the satisfaction of a win, wasting their turns out of pure spite.',
       'Neither fighter hit the floor, but you dragged them through 25 turns of agony. A moral victory in its purest form.'
@@ -192,7 +193,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.stalemates, threshold: 1
   },
   {
-    id: 'the_ghost', titles: ['The Ghost', 'Master of Invisibility', 'Nap Time Enthusiast'], category: 'Defeat', prestige: 70, isMin: true,
+    id: 'the_ghost', titles: ['The Ghost', 'Master of Invisibility', 'Nap Time Enthusiast'], category: 'Defeat', prestige: 70, metric: 'Lowest Valid Score (>0)', isMin: true,
     icon: 'game-icons:sleeping-bag', descriptions: [
       'Lowest valid score during the loss. You sensed disaster early and decided a nice, peaceful nap was preferable to war.',
       'You contributed the absolute bare minimum, wisely saving your medical supplies while the ship went down.'
@@ -202,7 +203,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
 
   // The Medical Ward (Under Siege)
   {
-    id: 'sisyphus', titles: ['Sisyphus', 'The Exhausted EMT', 'Duct Tape Medic'], category: 'Defeat', prestige: 95,
+    id: 'sisyphus', titles: ['Sisyphus', 'The Exhausted EMT', 'Duct Tape Medic'], category: 'Defeat', prestige: 95, metric: 'Most Successful Revives',
     icon: 'game-icons:defibrilate', descriptions: [
       'Most successful revives. You kept gluing teammates back together just to watch them get knocked right back down. We see that hustle.',
       'You worked overtime with the defibrillator against impossible odds. Go take a long break—you did everything humanly possible.'
@@ -210,7 +211,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateRevive: m => m.successful, threshold: 1
   },
   {
-    id: 'the_mercy_killer', titles: ['The Mercy Killer', 'Scorched Earth', '"Look at the Flowers"'], category: 'Defeat', prestige: 85,
+    id: 'the_mercy_killer', titles: ['The Mercy Killer', 'Scorched Earth', '"Look at the Flowers"'], category: 'Defeat', prestige: 85, metric: 'Most Defensive Hospitalizations',
     icon: 'game-icons:cracked-mask', descriptions: [
       'Most defensive hospitalizations. You ensured the opposing faction starved for easy points by beating your friends into hospital beds first.',
       'You took "if anyone is going to take us down, it\'s me" entirely too literally. Top-tier points denial.'
@@ -218,7 +219,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.defensiveHosps, threshold: 1
   },
   {
-    id: 'grave_robber', titles: ['Grave Robber', 'Deflated Defibrillator', 'The Bystander'], category: 'Defeat', prestige: 80,
+    id: 'grave_robber', titles: ['Grave Robber', 'Deflated Defibrillator', 'The Bystander'], category: 'Defeat', prestige: 80, metric: 'Most Failed Revives',
     icon: 'game-icons:syringe', descriptions: [
       'Highest count of failed revives. You tried to resurrect fallen teammates during a collapse, but the universe simply refused.',
       'The revive kit just wasn\'t cooperating today. We appreciate the frantic CPR attempts all the same.'
@@ -228,7 +229,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
 
   // Silver Linings & Spite
   {
-    id: 'the_giant_slayer', titles: ['The Giant Slayer', 'David vs. Goliath', 'The Anomaly'], category: 'Defeat', prestige: 90,
+    id: 'the_giant_slayer', titles: ['The Giant Slayer', 'David vs. Goliath', 'The Anomaly'], category: 'Defeat', prestige: 90, metric: 'Highest Average Fair Fight',
     icon: 'game-icons:achilles-heel', descriptions: [
       'Highest average fair fight multiplier on won hits. You picked fights with their biggest roster giants and won, single-handedly defending our faction\'s pride.',
       'You took down players who statistically should have wiped the floor with you. If only we could have cloned you across the rest of the war.'
@@ -236,7 +237,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.avgFairFight, threshold: 1
   },
   {
-    id: 'the_morale_booster', titles: ['The Morale Booster', 'Small Victories', 'At Least We Beat That Guy'], category: 'Defeat', prestige: 70, isMin: true,
+    id: 'the_morale_booster', titles: ['The Morale Booster', 'Small Victories', 'At Least We Beat That Guy'], category: 'Defeat', prestige: 70, metric: 'Lowest Average Fair Fight', isMin: true,
     icon: 'game-icons:robber', descriptions: [
       'Lowest average fair fight multiplier. Even while the team was going down, you made sure their weakest members still suffered.',
       'You relentlessly beat up their easiest targets just so our score screen had a little bit of green. We appreciate the ego boost.'
@@ -244,7 +245,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.avgFairFight, threshold: 1
   },
   {
-    id: 'the_silver_lining', titles: ['The Silver Lining', 'War Profiteer', 'Priorities'], category: 'Defeat', prestige: 85,
+    id: 'the_silver_lining', titles: ['The Silver Lining', 'War Profiteer', 'Priorities'], category: 'Defeat', prestige: 85, metric: 'Most Successful Mugs',
     icon: 'game-icons:money-stack', descriptions: [
       'Highest number of successful mugs. We might have dropped the war, but your personal vault is looking exceptionally healthy. Drinks are on you.',
       'You recognized early that the war was slipping away and pivoted directly to extracting personal cash compensation.'
@@ -252,7 +253,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.mugs, threshold: 1
   },
   {
-    id: 'spite_machine', titles: ['Spite Machine', 'Bitter to the End', 'The Payback'], category: 'Defeat', prestige: 80,
+    id: 'spite_machine', titles: ['Spite Machine', 'Bitter to the End', 'The Payback'], category: 'Defeat', prestige: 80, metric: 'Most Retaliation Hits',
     icon: 'game-icons:boomerang', descriptions: [
       'Most retaliation hits during a defeat. We lost, but you made sure whoever hit us paid an immediate tax for doing so.',
       'You made it your personal mission to drag your attackers down into the hospital alongside you out of pure, concentrated stubbornness.'
@@ -260,7 +261,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
     evaluateAttack: m => m.retaliationHits, threshold: 1
   },
   {
-    id: 'the_escapist', titles: ['The Escapist', 'Wrong Flight', 'Foreign Fugitive'], category: 'Defeat', prestige: 85,
+    id: 'the_escapist', titles: ['The Escapist', 'Wrong Flight', 'Foreign Fugitive'], category: 'Defeat', prestige: 85, metric: 'Most Overseas Attacks',
     icon: 'game-icons:palm-tree', descriptions: [
       'Most overseas attacks. While our home base was burning down, you were across the globe starting secondary fires on international beaches.',
       'You spent the entire defeat causing chaos abroad. At least you avoided the wreckage back home.'
@@ -272,6 +273,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
 export interface AssignedAccolade extends AccoladeDefinition {
   title: string;
   description: string;
+  metric: string;
 }
 
 export interface MemberAccoladeData {

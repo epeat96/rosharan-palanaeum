@@ -190,9 +190,14 @@ defeatUrl.searchParams.set('isVictory', 'false');
                     <div class="text-primary shrink-0 mt-1">
                       <Icon name={accolade.icon || 'game-icons:stars-stack'} class="size-8" />
                     </div>
-                    <div>
-                      <h4 class="font-bold text-sm tracking-wide">{accolade.title}</h4>
-                      <p class="text-xs text-base-content/70 mt-1 leading-relaxed">{accolade.description}</p>
+                    <div class="flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 class="font-bold text-sm tracking-wide">{accolade.title}</h4>
+                        <p class="text-xs text-base-content/70 mt-1 leading-relaxed">{accolade.description}</p>
+                      </div>
+                      <div class="mt-2 text-[10px] font-mono text-base-content/40 uppercase tracking-wider bg-base-200/50 inline-block px-1.5 py-0.5 rounded w-fit border border-base-content/5">
+                        Awarded for: {accolade.metric}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -210,9 +215,12 @@ defeatUrl.searchParams.set('isVictory', 'false');
                       {member.applicable.map((accolade) => (
                         <li class="flex items-start gap-2 text-xs">
                           <Icon name={accolade.icon || 'game-icons:stars-stack'} class="size-4 text-base-content/50 shrink-0 mt-0.5" />
-                          <div>
+                          <div class="flex-1">
                             <strong class="text-base-content/90 block">{accolade.title}</strong>
-                            <span class="text-base-content/60">{accolade.description}</span>
+                            <span class="text-base-content/60 block">{accolade.description}</span>
+                            <span class="text-[9px] font-mono text-base-content/40 uppercase mt-1 block">
+                              Awarded for: {accolade.metric}
+                            </span>
                           </div>
                         </li>
                       ))}
