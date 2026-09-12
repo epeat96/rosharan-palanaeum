@@ -90,7 +90,7 @@ function MemberCard({ member }: { member: FactionMember }) {
           <div className="relative shrink-0">
             <div className="avatar placeholder">
               <div className="bg-neutral text-primary rounded-lg w-10 border-2 border-primary/50">
-                <span className="text-sm font-bold font-['Cinzel',serif]">{initials(member.name)}</span>
+                <span className="text-sm font-bold font-cinzel">{initials(member.name)}</span>
               </div>
             </div>
             <div
@@ -105,14 +105,14 @@ function MemberCard({ member }: { member: FactionMember }) {
               href={`https://www.torn.com/profiles.php?XID=${member.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-['Cinzel',serif] font-bold text-sm text-base-content hover:text-primary block truncate"
+              className="font-cinzel font-bold text-sm text-base-content hover:text-primary block truncate"
             >
               {member.name}
             </a>
             <p className="text-xs text-base-content/50">{member.position}</p>
           </div>
 
-          <span className="badge badge-sm badge-outline badge-primary font-['Cinzel',serif]">
+          <span className="badge badge-sm badge-outline badge-primary font-cinzel">
             Lv {member.level}
           </span>
         </div>
@@ -128,7 +128,7 @@ function MemberCard({ member }: { member: FactionMember }) {
           {(() => {
             const abbr = member._factionName.replace('Rosharan ', '');
             return (
-              <span className="badge badge-sm badge-neutral font-['Cinzel',serif] tracking-wider text-[0.65rem]">
+              <span className="badge badge-sm badge-neutral font-cinzel tracking-wider text-[0.65rem]">
                 {abbr}
               </span>
             );
@@ -288,7 +288,7 @@ export default function RosterView() {
           ].map(({ label, value, icon }) => (
             <div key={label} className="stat place-items-center">
               <div className="stat-figure text-xl">{icon}</div>
-              <div className="stat-title font-['Cinzel',serif] text-xs">{label}</div>
+              <div className="stat-title font-cinzel text-xs">{label}</div>
               <div className="stat-value text-primary text-2xl">{value}</div>
             </div>
           ))}
@@ -315,7 +315,7 @@ export default function RosterView() {
               key={key}
               id={`roster-sort-${key}`}
               onClick={() => setSortKey(key)}
-              className={`btn btn-sm ${sortKey === key ? 'btn-primary' : 'btn-ghost'} font-['Cinzel',serif] text-xs`}
+              className={`btn btn-sm ${sortKey === key ? 'btn-primary' : 'btn-ghost'} font-cinzel text-xs`}
             >
               {label}
             </button>
@@ -344,7 +344,7 @@ export default function RosterView() {
       {loading && (
         <div className="flex flex-col items-center py-12 gap-4">
           <span className="loading loading-spinner loading-lg text-primary"></span>
-          <p className="font-['Cinzel',serif] text-sm text-base-content/60 tracking-widest">Consulting the roster…</p>
+          <p className="font-cinzel text-sm text-base-content/60 tracking-widest">Consulting the roster…</p>
         </div>
       )}
 
@@ -366,11 +366,11 @@ export default function RosterView() {
               <div key={position}>
                 {/* Group heading */}
                 <div className="flex items-center gap-3 mb-3">
-                  <h3 className="font-['Cinzel',serif] text-xs tracking-widest uppercase text-primary whitespace-nowrap">
+                  <h3 className="font-cinzel text-xs tracking-widest uppercase text-primary whitespace-nowrap">
                     {position}
                   </h3>
                   <div className="flex-1 h-px bg-base-content/10" />
-                  <span className="text-xs text-base-content/50 font-['Cinzel',serif]">
+                  <span className="text-xs text-base-content/50 font-cinzel">
                     {group.length}
                   </span>
                 </div>

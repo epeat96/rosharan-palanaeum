@@ -27,34 +27,35 @@ function isNavActive(href: string) {
 ---
 <aside class="hidden lg:flex flex-col w-64 bg-base-100 shadow-xl z-20 h-screen sticky top-0 border-r border-base-content/5">
   <div class="p-6">
-    <a href={`${base}/`} class="font-['Cinzel',serif] text-2xl font-black tracking-widest uppercase text-primary">
+    <a href={`${base}/`} class="font-cinzel text-2xl font-black tracking-widest uppercase text-primary">
       Rosharan
       <br/>
       <span class="text-base-content">Palanaeum</span>
     </a>
   </div>
   
-  <nav aria-label="Main navigation" class="flex-1 px-4 space-y-2 overflow-y-auto">
+  <ul aria-label="Main navigation" class="menu flex-1 px-4 space-y-1 overflow-y-auto w-full">
     {navLinks.map(({ href, label, icon, adminOnly }) => {
       const active = isNavActive(href);
       return (
-        <a
-          href={href}
-          aria-current={active ? 'page' : undefined}
-          class:list={[
-            'flex items-center gap-3 px-4 py-3 rounded-lg transition-colors font-[Cinzel,serif] text-sm tracking-wider uppercase',
-            active ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-base-200 text-base-content/80 hover:text-base-content',
-            adminOnly ? (isAdmin ? '' : 'admin-only hidden') : '',
-          ]}
-        >
-          <span class="text-lg" aria-hidden="true">{icon}</span>
-          {label}
-        </a>
+        <li class={adminOnly ? (isAdmin ? '' : 'admin-only hidden') : ''}>
+          <a
+            href={href}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'font-cinzel text-sm tracking-wider uppercase gap-3 py-3',
+              active ? 'active bg-primary/10 text-primary font-bold' : 'text-base-content/80',
+            ]}
+          >
+            <span class="text-lg" aria-hidden="true">{icon}</span>
+            {label}
+          </a>
+        </li>
       );
     })}
-  </nav>
+  </ul>
 
-  <div class="p-4 border-t border-base-content/5 text-xs text-center text-base-content/60 font-[Cinzel,serif]">
+  <div class="p-4 border-t border-base-content/5 text-xs text-center text-base-content/60 font-cinzel">
     © Rosharan Alliance
   </div>
 </aside>

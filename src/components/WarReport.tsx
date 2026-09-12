@@ -37,7 +37,7 @@ function DataTable({ columns, rows }: { columns: { key: string; label: string }[
       <div className="overflow-x-auto hidden md:block">
         <table className="table table-sm table-zebra">
           <thead>
-            <tr className="text-primary font-['Cinzel',serif]">
+            <tr className="text-primary font-cinzel">
               {columns.map(col => (
                 <th key={col.key} className={col.key === 'member' || col.key === 'attacker_name' || col.key === 'reviver_name' ? 'text-left' : 'text-right'}>
                   {col.label}
@@ -65,7 +65,7 @@ function DataTable({ columns, rows }: { columns: { key: string; label: string }[
           <div key={i} className="card bg-base-300 border border-base-content/10 p-3">
             {columns.map(col => (
               <div key={col.key} className="flex justify-between text-sm py-0.5">
-                <span className="text-primary/70 font-['Cinzel',serif] text-xs uppercase tracking-wider">{col.label}</span>
+                <span className="text-primary/70 font-cinzel text-xs uppercase tracking-wider">{col.label}</span>
                 <span className="text-right">{String(row[col.key] ?? '')}</span>
               </div>
             ))}
@@ -340,7 +340,7 @@ export default function WarReport() {
         </h2>
 
         {/* Date Range */}
-        <p className="font-['Cinzel',serif] text-xs tracking-widest uppercase text-base-content/70 mb-2">
+        <p className="font-cinzel text-xs tracking-widest uppercase text-base-content/70 mb-2">
           Time Range (UTC)
         </p>
         <div className="flex flex-col lg:flex-row gap-3 mb-4">
@@ -407,7 +407,7 @@ export default function WarReport() {
           {/* ═══════════ SAVE / HEADER SECTION ═══════════ */}
           <div className="card bg-base-300 border border-base-content/10 p-4 flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex flex-col md:flex-row items-center gap-4 w-full">
-              <h3 className="font-['Cinzel',serif] text-primary text-base font-semibold whitespace-nowrap">
+              <h3 className="font-cinzel text-primary text-base font-semibold whitespace-nowrap">
                 {currentReportName ? `Viewing: ${currentReportName}` : 'Viewing Live Data'}
               </h3>
               
@@ -461,7 +461,7 @@ export default function WarReport() {
               {/* Raw Attacks */}
               <div className="card bg-base-300 border border-base-content/10 p-4 shadow-md">
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="font-['Cinzel',serif] text-primary text-base font-semibold">Raw Attacks</h3>
+                  <h3 className="font-cinzel text-primary text-base font-semibold">Raw Attacks</h3>
                 </div>
                 <DataTable 
                   columns={[
@@ -484,7 +484,7 @@ export default function WarReport() {
               {/* Raw Revives */}
               <div className="card bg-base-300 border border-base-content/10 p-4 shadow-md">
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="font-['Cinzel',serif] text-primary text-base font-semibold">Raw Revives</h3>
+                  <h3 className="font-cinzel text-primary text-base font-semibold">Raw Revives</h3>
                 </div>
                 <DataTable 
                   columns={[

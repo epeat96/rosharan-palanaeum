@@ -228,7 +228,7 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
         <h1 className="header-title text-2xl md:text-3xl font-black tracking-wider uppercase mb-1">
           Rosharan Palanaeum
         </h1>
-        <p className="font-['Cinzel',serif] text-xs tracking-widest uppercase text-base-content/60 mb-6">
+        <p className="font-cinzel text-xs tracking-widest uppercase text-base-content/60 mb-6">
           Sealed Archive — Restricted Access
         </p>
 
@@ -236,10 +236,10 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
         {gateState === 'success' && playerInfo && (
           <div className="card bg-success/15 border border-success/40 p-6 sm:p-8 shadow-xl text-center">
             <div className="text-3xl mb-2 text-success">✦</div>
-            <p className="font-['Cinzel',serif] text-xs tracking-widest uppercase text-success font-bold mb-2">Access Granted</p>
-            <p className="font-['Cinzel',serif] text-lg font-bold text-primary mb-1">Welcome, {playerInfo.name}</p>
+            <p className="font-cinzel text-xs tracking-widest uppercase text-success font-bold mb-2">Access Granted</p>
+            <p className="font-cinzel text-lg font-bold text-primary mb-1">Welcome, {playerInfo.name}</p>
             <p className="text-sm text-base-content/70 italic">{playerInfo.position} · {playerInfo.faction}</p>
-            <p className="font-['Cinzel',serif] text-xs text-primary/70 mt-4 tracking-widest">Opening the archives…</p>
+            <p className="font-cinzel text-xs text-primary/70 mt-4 tracking-widest">Opening the archives…</p>
           </div>
         )}
 
@@ -247,7 +247,7 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
         {isError && (
           <div role="alert" className="card bg-error/15 border border-error/40 p-6 shadow-xl text-center mb-6">
             <div className="text-3xl mb-2">{gateState === 'rejected_faction' ? '⚔️' : '🔒'}</div>
-            <p className="font-['Cinzel',serif] text-xs tracking-widest uppercase text-error font-bold mb-2">
+            <p className="font-cinzel text-xs tracking-widest uppercase text-error font-bold mb-2">
               {gateState === 'rejected_faction' ? 'Access Denied' : gateState === 'rejected_key' ? 'Invalid Key' : 'Connection Failed'}
             </p>
             {gateState === 'rejected_faction' && (
@@ -275,7 +275,7 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
             <button
               id="auth-retry-btn"
               onClick={handleRetry}
-              className="btn btn-ghost btn-sm mt-4 font-['Cinzel',serif] tracking-wider uppercase"
+              className="btn btn-ghost btn-sm mt-4 font-cinzel tracking-wider uppercase"
             >
               Try Again
             </button>
@@ -285,35 +285,37 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
         {/* ─── INPUT STATE ─── */}
         {(gateState === 'idle' || gateState === 'loading') && (
           <div className="card bg-base-100 border border-base-content/10 shadow-2xl p-6 sm:p-8 text-left">
-            <p className="font-['Cinzel',serif] text-xs tracking-widest uppercase text-base-content/60 text-center mb-4">
+            <p className="font-cinzel text-xs tracking-widest uppercase text-base-content/60 text-center mb-4">
               Present your Torn credentials to enter
             </p>
             <form onSubmit={(e) => { e.preventDefault(); handleVerify(); }}>
-              <label htmlFor="auth-api-key-input" className="label text-xs font-['Cinzel',serif] uppercase tracking-wider text-base-content/70 py-1">
-                Torn API Key
-              </label>
-              <div className="relative mb-3">
-                <input
-                  id="auth-api-key-input"
-                  ref={inputRef}
-                  type={showKey ? 'text' : 'password'}
-                  className="input input-bordered w-full pr-10 text-sm font-mono"
-                  placeholder="Paste your 16-character API key…"
-                  value={apiKeyInput}
-                  onChange={e => setApiKeyInput(e.target.value)}
-                  disabled={gateState === 'loading'}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowKey(v => !v)}
-                  aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 btn btn-ghost btn-sm btn-circle text-base"
-                >
-                  {showKey ? '🙈' : '👁'}
-                </button>
-              </div>
+              <fieldset className="fieldset mb-3">
+                <legend className="fieldset-legend font-cinzel uppercase tracking-wider text-base-content/70 py-1">
+                  Torn API Key
+                </legend>
+                <div className="relative w-full">
+                  <input
+                    id="auth-api-key-input"
+                    ref={inputRef}
+                    type={showKey ? 'text' : 'password'}
+                    className="input input-bordered w-full pr-10 text-sm font-mono"
+                    placeholder="Paste your 16-character API key…"
+                    value={apiKeyInput}
+                    onChange={e => setApiKeyInput(e.target.value)}
+                    disabled={gateState === 'loading'}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowKey(v => !v)}
+                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 btn btn-ghost btn-sm btn-circle text-base"
+                  >
+                    {showKey ? '🙈' : '👁'}
+                  </button>
+                </div>
+              </fieldset>
               <p className="text-xs text-base-content/60 italic mb-4 leading-relaxed">
                 Your key is verified with Torn and securely exchanged for an encrypted session cookie.
                 It is stored locally in your browser.
@@ -322,7 +324,7 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
                 id="auth-verify-btn"
                 type="submit"
                 disabled={!apiKeyInput.trim() || gateState === 'loading'}
-                className="btn btn-primary w-full font-['Cinzel',serif] uppercase tracking-wider"
+                className="btn btn-primary w-full font-cinzel uppercase tracking-wider"
               >
                 {gateState === 'loading' ? (
                   <>
@@ -336,12 +338,12 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
             </form>
             {/* Recognized factions list */}
             <div className="mt-4 pt-4 border-t border-base-content/10 text-center">
-              <p className="text-[0.7rem] text-base-content/50 uppercase font-['Cinzel',serif] tracking-wider mb-2">
+              <p className="text-[0.7rem] text-base-content/50 uppercase font-cinzel tracking-wider mb-2">
                 Recognised Factions
               </p>
               <div className="flex flex-col gap-1">
                 {Object.values(FACTION_NAMES).map(name => (
-                  <span key={name} className="text-xs font-['Cinzel',serif] text-base-content/80">
+                  <span key={name} className="text-xs font-cinzel text-base-content/80">
                     ◆ {name}
                   </span>
                 ))}
@@ -354,7 +356,7 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
         {gateState === 'checking_storage' && (
           <div className="flex flex-col items-center gap-3">
             <span className="loading loading-spinner loading-lg text-primary"></span>
-            <p className="font-['Cinzel',serif] text-xs tracking-widest text-base-content/60 italic">
+            <p className="font-cinzel text-xs tracking-widest text-base-content/60 italic">
               Consulting the archives…
             </p>
           </div>

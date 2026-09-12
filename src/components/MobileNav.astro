@@ -37,13 +37,12 @@ function isTabActive(href: string) {
         href={href}
         aria-current={active ? 'page' : undefined}
         class:list={[
-          'flex flex-col items-center justify-center flex-1 py-1 transition-colors',
           active ? 'dock-active text-primary font-bold' : 'text-base-content/70 hover:text-base-content',
           adminOnly && 'admin-only hidden',
         ]}
       >
         <span class="text-lg leading-none" aria-hidden="true">{icon}</span>
-        <span class="dock-label text-[0.65rem] font-['Cinzel',serif] tracking-wider uppercase mt-0.5">{label}</span>
+        <span class="dock-label text-[0.65rem] font-cinzel tracking-wider uppercase mt-0.5">{label}</span>
       </a>
     );
   })}

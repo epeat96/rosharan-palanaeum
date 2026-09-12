@@ -19,31 +19,34 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
   <GuideControls client:only="react" />
 
   {sorted.length === 0 ? (
-    <div class="card bg-base-100 shadow-lg border-none p-8 sm:p-12 text-center">
-      <p class="text-4xl mb-4">📜</p>
-      <p class="text-base font-semibold mb-2 font-['Cinzel',serif] text-base-content">
-        The Archives Await Your Wisdom
-      </p>
-      <p class="text-sm text-base-content/60 italic">
-        No guides have been written yet. Add some from the admin panel to begin.
-      </p>
+    <div class="card bg-base-100 shadow-sm border border-base-200">
+      <div class="card-body p-8 sm:p-12 text-center">
+        <p class="text-4xl mb-4">📜</p>
+        <p class="text-base font-semibold mb-2 font-cinzel text-base-content">
+          The Archives Await Your Wisdom
+        </p>
+        <p class="text-sm text-base-content/60 italic">
+          No guides have been written yet. Add some from the admin panel to begin.
+        </p>
+      </div>
     </div>
   ) : (
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
       {sorted.map((guide) => (
-        <article class="card bg-base-100 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all p-6 h-full relative group">
-          <a href={`${base}/guides/${guide.slug}`} class="absolute inset-0 z-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={`Read ${guide.title}`}></a>
-          
-          <div class="relative z-10 pointer-events-none h-full flex flex-col">
-            <div class="flex items-start justify-between gap-3 mb-3">
-              <h3 class="text-lg font-bold font-['Cinzel',serif] text-base-content group-hover:text-primary transition-colors leading-snug">
-                <span>{guide.title}</span>
-              </h3>
-              <div class="flex flex-col items-end gap-2 shrink-0">
-                {guide.featured && (
-                  <span class="badge badge-primary font-['Cinzel',serif]">
-                    ✦ Featured
-                  </span>
+        <article class="card bg-base-100 shadow-sm border border-base-200 hover:shadow-xl hover:-translate-y-1 transition-all h-full relative group">
+          <div class="card-body p-6">
+            <a href={`${base}/guides/${guide.slug}`} class="absolute inset-0 z-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={`Read ${guide.title}`}></a>
+            
+            <div class="relative z-10 pointer-events-none h-full flex flex-col">
+              <div class="flex items-start justify-between gap-3 mb-3">
+                <h3 class="card-title text-lg font-bold font-cinzel text-base-content group-hover:text-primary transition-colors leading-snug">
+                  <span>{guide.title}</span>
+                </h3>
+                <div class="flex flex-col items-end gap-2 shrink-0">
+                  {guide.featured && (
+                    <span class="badge badge-primary font-cinzel">
+                      ✦ Featured
+                    </span>
                 )}
                 <a href={`${base}/guides/${guide.slug}/edit`} class="guide-edit-btn pointer-events-auto hidden btn btn-outline btn-primary btn-sm mt-1" aria-label={`Edit ${guide.title}`}>
                   ✎ Edit
@@ -68,6 +71,7 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
                 </div>
               )}
             </div>
+          </div>
           </div>
         </article>
       ))}

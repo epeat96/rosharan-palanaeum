@@ -56,13 +56,13 @@ export default function UserProfile() {
     <div className="flex items-center gap-3 text-sm">
       <div className="text-right hidden sm:block">
         <p className="font-bold text-base-content">{playerName}</p>
-        <p className="text-[0.65rem] tracking-widest uppercase opacity-80 font-['Cinzel',serif] text-primary">
+        <p className="text-[0.65rem] tracking-widest uppercase opacity-80 font-cinzel text-primary">
           Archivist
         </p>
       </div>
       <button
         onClick={handleLogout}
-        className="btn btn-ghost btn-sm font-['Cinzel',serif] text-xs tracking-wider uppercase"
+        className="btn btn-ghost btn-sm font-cinzel text-xs tracking-wider uppercase"
         title="Logout and clear API Key"
       >
         Leave
