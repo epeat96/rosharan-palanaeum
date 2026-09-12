@@ -27,7 +27,7 @@ function isTabActive(href: string) {
 
 <nav
   aria-label="Mobile navigation"
-  class="dock dock-sm fixed bottom-0 left-0 right-0 z-50 md:hidden bg-base-100 border-t border-primary/20"
+  class="dock dock-sm fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-base-100 border-t border-primary/20"
 >
   {tabs.map(({ href, label, icon, adminOnly }) => {
     const active = isTabActive(href);
