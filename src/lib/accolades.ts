@@ -40,7 +40,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'collateral_damage', titles: ['Collateral Damage', 'Friendly Fire Fanatic', 'Spray and Pray'], category: 'Victory', prestige: 80, metric: 'Most Invalid Outside Attacks',
-    icons: ['game-icons:crosshair', 'game-icons:friendly-fire', 'game-icons:bullet-impacts'], descriptions: [
+    icons: ['game-icons:crosshair', 'game-icons:archery-target', 'game-icons:bullet-impacts'], descriptions: [
       'You were hitting the wrong targets, but nobody can question your raw enthusiasm.',
       'You racked up the most invalid hits. Next war, double-check that their faction tag actually matches before pulling the trigger.'
     ],
@@ -82,7 +82,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'malpractice_suit', titles: ['Malpractice Suit', 'Corpse Poker', 'The Quack'], category: 'Victory', prestige: 80, metric: 'Most Failed Revives',
-    icons: ['game-icons:syringe', 'game-icons:bone-bite', 'game-icons:plague-doctor-profile'], descriptions: [
+    icons: ['game-icons:syringe', 'game-icons:bone-gnawer', 'game-icons:plague-doctor-profile'], descriptions: [
       'You tried your best, but you ultimately just ended up aggressively poking a body.',
       'We appreciate the medical initiative, but you should probably surrender your medical license before someone gets hurt.'
     ],
@@ -204,7 +204,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   // The Medical Ward (Under Siege)
   {
     id: 'sisyphus', titles: ['Sisyphus', 'The Exhausted EMT', 'Duct Tape Medic'], category: 'Defeat', prestige: 95, metric: 'Most Successful Revives',
-    icons: ['game-icons:boulder-dash', 'game-icons:healing', 'game-icons:duct-tape'], descriptions: [
+    icons: ['game-icons:boulder-dash', 'game-icons:healing', 'game-icons:bandage-roll'], descriptions: [
       'You kept gluing teammates back together just to watch them get knocked right back down. We see that hustle.',
       'You worked overtime with the defibrillator against impossible odds. Go take a long break—you did everything humanly possible.'
     ],
@@ -230,7 +230,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   // Silver Linings & Spite
   {
     id: 'the_giant_slayer', titles: ['The Giant Slayer', 'David vs. Goliath', 'The Anomaly'], category: 'Defeat', prestige: 90, metric: 'Highest Average Fair Fight',
-    icons: ['game-icons:achilles-heel', 'game-icons:david', 'game-icons:anatomy'], descriptions: [
+    icons: ['game-icons:achilles-heel', 'game-icons:slingshot', 'game-icons:anatomy'], descriptions: [
       'You picked fights with their biggest roster giants and won, single-handedly defending our faction\'s pride.',
       'You took down players who statistically should have wiped the floor with you. If only we could have cloned you across the rest of the war.'
     ],
@@ -254,7 +254,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'spite_machine', titles: ['Spite Machine', 'Bitter to the End', 'The Payback'], category: 'Defeat', prestige: 80, metric: 'Most Retaliation Hits',
-    icons: ['game-icons:boomerang', 'game-icons:spiked-mace', 'game-icons:vendetta'], descriptions: [
+    icons: ['game-icons:boomerang', 'game-icons:spiked-mace', 'game-icons:bloody-sword'], descriptions: [
       'We lost, but you made sure whoever hit us paid an immediate tax for doing so.',
       'You made it your personal mission to drag your attackers down into the hospital alongside you out of pure, concentrated stubbornness.'
     ],
