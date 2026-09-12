@@ -133,7 +133,7 @@ export default function AdminPanel() {
   if (loading) return (
     <div className="flex flex-col items-center py-12 gap-3">
       <span className="loading loading-spinner loading-lg text-primary"></span>
-      <p className="font-['Cinzel',serif] text-xs text-base-content/60 tracking-widest uppercase">
+      <p className="font-['Cinzel',serif] text-xs text-base-content/70 tracking-widest uppercase">
         Loading archives...
       </p>
     </div>
@@ -152,7 +152,7 @@ export default function AdminPanel() {
   }, {});
 
   return (
-    <div className="card bg-base-100 border border-base-content/10 shadow-xl p-4 sm:p-6 max-w-4xl mx-auto">
+    <div className="card bg-base-100 shadow-lg border-none p-4 sm:p-6 max-w-4xl mx-auto">
       <h3 className="text-xl font-bold mb-6 text-center font-['Cinzel',serif] text-primary tracking-wider uppercase">
         Faction Member Permissions
       </h3>
@@ -176,7 +176,7 @@ export default function AdminPanel() {
                 {factionMembers.map(member => (
                   <tr key={member.id} className="hover">
                     <td className="font-medium">
-                      {member.name} <span className="text-xs opacity-50 font-mono">[{member.id}]</span>
+                      {member.name} <span className="text-xs text-base-content/70 font-mono">[{member.id}]</span>
                     </td>
                     <td className="text-base-content/70">{member.position}</td>
                     <td className="text-base-content/70">{member.days_in_faction}</td>
@@ -197,14 +197,14 @@ export default function AdminPanel() {
 
           <div className="md:hidden flex flex-col gap-2.5">
             {factionMembers.map(member => (
-              <div key={member.id} className="card bg-base-200 border border-base-content/10 p-3.5 shadow-sm">
+              <div key={member.id} className="card bg-base-200 border-none p-3.5 shadow-sm">
                 <div className="flex justify-between items-start mb-1">
                   <span className="font-bold text-sm">
-                    {member.name} <span className="text-xs opacity-50 font-mono font-normal">[{member.id}]</span>
+                    {member.name} <span className="text-xs text-base-content/70 font-mono font-normal">[{member.id}]</span>
                   </span>
                   <span className="badge badge-sm badge-neutral">{member.position}</span>
                 </div>
-                <div className="text-xs text-base-content/60 mb-2">
+                <div className="text-xs text-base-content/70 mb-2">
                   {member.days_in_faction} days in faction
                 </div>
                 <div className="form-control border-t border-base-content/10 pt-2 mt-1">

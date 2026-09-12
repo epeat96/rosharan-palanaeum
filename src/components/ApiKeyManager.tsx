@@ -188,14 +188,14 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
   if (!isMounted) {
     // SSR placeholder — never shown to server
     return (
-      <div className="card bg-base-100 border border-base-content/10 p-6 animate-pulse">
+      <div className="card bg-base-100 shadow-lg border-none p-6 animate-pulse">
         <div className="h-4 bg-base-300 rounded w-3/5" />
       </div>
     );
   }
 
   return (
-    <div className="card bg-base-100 border border-base-content/10 shadow-xl p-4 sm:p-6">
+    <div className="card bg-base-100 shadow-lg border-none p-4 sm:p-6">
 
       {/* Header */}
       <div className="flex items-center gap-3 mb-4">
@@ -211,15 +211,15 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
       </div>
 
       {/* Security notice */}
-      <p className="text-xs mb-4 text-base-content/60 italic border-l-2 border-primary/40 pl-3 leading-relaxed">
+      <p className="text-xs mb-4 text-base-content/70 italic border-l-2 border-primary/40 pl-3 leading-relaxed">
         Your API key is verified with Torn and securely exchanged for an encrypted session cookie. It is stored locally in your browser.
       </p>
 
       {/* Current key status */}
       {storedKey ? (
-        <div className="card bg-base-200 border border-base-content/10 p-3.5 mb-4 flex flex-row items-center justify-between">
+        <div className="card bg-base-200 border-none p-3.5 mb-4 flex flex-row items-center justify-between">
           <div>
-            <p className="text-xs mb-0.5 text-base-content/60">Stored key</p>
+            <p className="text-xs mb-0.5 text-base-content/70">Stored key</p>
             <code
               className="text-sm text-secondary font-mono"
               aria-label={isVisible ? 'Torn API key' : 'Masked API key'}
@@ -238,7 +238,7 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
           </button>
         </div>
       ) : (
-        <div className="rounded-lg p-3.5 mb-4 text-center text-xs border border-dashed border-base-content/20 text-base-content/60">
+        <div className="rounded-lg p-3.5 mb-4 text-center text-xs border border-dashed border-base-content/20 text-base-content/70">
           No API key stored. Enter your Torn API key below to unlock dashboard features.
         </div>
       )}
