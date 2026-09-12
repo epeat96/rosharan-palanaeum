@@ -24,7 +24,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   // The Frontline
   {
     id: 'sweatlord', titles: ['Sweatlord', 'Tryhard Supreme', 'The Carpal Tunnel Candidate'], category: 'Victory', prestige: 100, metric: 'Highest Valid Score',
-    icons: ['game-icons:broadsword', 'game-icons:muscle-up', 'game-icons:bandaged'], descriptions: [
+    icons: ['game-icons:broadsword', 'game-icons:muscle-up', 'game-icons:mouse'], descriptions: [
       'Requires a shower and an immediate break from Torn.',
       'You topped the charts for valid hits. We\'re all very proud; now please step outside and touch some grass.'
     ],
@@ -32,7 +32,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'free_respect_dispenser', titles: ['Free Respect Dispenser', 'The Floor Inspector', 'Punching Bag Pro'], category: 'Victory', prestige: 90, metric: 'Most Combat Losses',
-    icons: ['game-icons:floor-hatch', 'game-icons:broken-bone', 'game-icons:punch'], descriptions: [
+    icons: ['game-icons:vending-machine', 'game-icons:broken-bone', 'game-icons:punch'], descriptions: [
       'You spent more time inspecting the hospital ceiling than fighting the enemy.',
       'You absorbed so many hits the opposing team probably considered putting you on their payroll. Thanks for tanking for the team.'
     ],
@@ -56,7 +56,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'teachers_pet', titles: ["Teacher's Pet", 'Curve Wrecker', 'The Overachiever'], category: 'Victory', prestige: 95, metric: 'Highest Target Share Deviation',
-    icons: ['game-icons:graduate-cap', 'game-icons:up-card', 'game-icons:stars-stack'], descriptions: [
+    icons: ['game-icons:graduate-cap', 'game-icons:chart', 'game-icons:stars-stack'], descriptions: [
       'Stop making the rest of us look lazy.',
       'You blasted past your assigned target tier by a mile. We get it, you\'re better than us.'
     ],
@@ -74,7 +74,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'i_didnt_hear_no_bell', titles: ["I Didn't Hear No Bell", 'The Harvester', 'Necromancer of Pain'], category: 'Victory', prestige: 85, metric: 'Most Offensive Revives',
-    icons: ['game-icons:tombstone', 'game-icons:scythe', 'game-icons:raise-zombie'], descriptions: [
+    icons: ['game-icons:boxing-glove', 'game-icons:scythe', 'game-icons:raise-zombie'], descriptions: [
       'You dragged enemies back from the brink of death purely so the faction could beat them unconscious all over again.',
       'Nothing says warm hospitality quite like reviving an enemy player solely to farm them for easy respect points.'
     ],
@@ -82,7 +82,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'malpractice_suit', titles: ['Malpractice Suit', 'Corpse Poker', 'The Quack'], category: 'Victory', prestige: 80, metric: 'Most Failed Revives',
-    icons: ['game-icons:syringe', 'game-icons:bone-gnawer', 'game-icons:plague-doctor-profile'], descriptions: [
+    icons: ['game-icons:syringe', 'game-icons:stick-splitting', 'game-icons:plague-doctor-profile'], descriptions: [
       'You tried your best, but you ultimately just ended up aggressively poking a body.',
       'We appreciate the medical initiative, but you should probably surrender your medical license before someone gets hurt.'
     ],
@@ -124,7 +124,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'coward_in_numbers', titles: ['Coward in Numbers', 'Jump Squad Leader', 'Bring Your Friends to Work Day'], category: 'Victory', prestige: 75, metric: 'Most Group Attacks',
-    icons: ['game-icons:three-friends', 'game-icons:jumping-dog', 'game-icons:run'], descriptions: [
+    icons: ['game-icons:three-friends', 'game-icons:jumping-dog', 'game-icons:briefcase'], descriptions: [
       'You only fight when four teammates are holding the enemy down.',
       'You fundamentally reject the concept of a fair 1v1 duel, and we fully endorse that tactical cowardice.'
     ],
@@ -148,7 +148,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'war_profiteer', titles: ['War Profiteer', 'Sticky Fingers', 'The Tax Collector'], category: 'Victory', prestige: 85, metric: 'Most Successful Mugs',
-    icons: ['game-icons:money-stack', 'game-icons:pick-of-destiny', 'game-icons:gold-bar'], descriptions: [
+    icons: ['game-icons:money-stack', 'game-icons:evil-hand', 'game-icons:gold-bar'], descriptions: [
       'You completely sidelined faction respect goals just to shake down targets for spare change.',
       'You treated an organized faction war as a prime opportunity to line your own pockets.'
     ],
@@ -170,7 +170,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   // The Frontline Resistance
   {
     id: 'violinist_on_titanic', titles: ['Violinist on the Titanic', 'Last Stand', 'Atlas'], category: 'Defeat', prestige: 100, metric: 'Highest Valid Score',
-    icons: ['game-icons:broken-shield', 'game-icons:rally-the-troops', 'game-icons:atlas'], descriptions: [
+    icons: ['game-icons:violin', 'game-icons:rally-the-troops', 'game-icons:atlas'], descriptions: [
       'You carried the faction as far as humanly possible before your spine gave out. Rest well, hero.',
       'You went down swinging until the very final second. We lost the match, but you won our hearts (and probably need a giant ice pack for your back).'
     ],
@@ -178,7 +178,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'tactical_decoy', titles: ['Tactical Decoy', 'The Meat Shield', 'MVP (Most Vulnerable Player)'], category: 'Defeat', prestige: 90, metric: 'Most Combat Losses',
-    icons: ['game-icons:floor-hatch', 'game-icons:meat-hook', 'game-icons:target-dummy'], descriptions: [
+    icons: ['game-icons:floor-hatch', 'game-icons:meat', 'game-icons:target-dummy'], descriptions: [
       'You bravely intercepted enemy attacks with your face so the rest of us could catch our breath.',
       'You spent 95% of the war staring at hospital tiles, but your selfless sacrifice burned through enemy energy reserves.'
     ],
@@ -186,7 +186,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'the_brick_wall', titles: ['The Brick Wall', 'Tis But a Scratch', 'Staring Contest Champion'], category: 'Defeat', prestige: 85, metric: 'Most Stalemates',
-    icons: ['game-icons:brick-wall', 'game-icons:bandaged', 'game-icons:meditation'], descriptions: [
+    icons: ['game-icons:brick-wall', 'game-icons:black-knight-helm', 'game-icons:meditation'], descriptions: [
       'You stubbornly refused to give them the satisfaction of a win, wasting their turns out of pure spite.',
       'Neither fighter hit the floor, but you dragged them through 25 turns of agony. A moral victory in its purest form.'
     ],
@@ -220,7 +220,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'grave_robber', titles: ['Grave Robber', 'Deflated Defibrillator', 'The Bystander'], category: 'Defeat', prestige: 80, metric: 'Most Failed Revives',
-    icons: ['game-icons:body-swapping', 'game-icons:broken-bottle', 'game-icons:spectacles'], descriptions: [
+    icons: ['game-icons:graveyard', 'game-icons:unplugged', 'game-icons:spectacles'], descriptions: [
       'You tried to resurrect fallen teammates during a collapse, but the universe simply refused.',
       'The revive kit just wasn\'t cooperating today. We appreciate the frantic CPR attempts all the same.'
     ],
@@ -254,7 +254,7 @@ export const ACCOLADES: AccoladeDefinition[] = [
   },
   {
     id: 'spite_machine', titles: ['Spite Machine', 'Bitter to the End', 'The Payback'], category: 'Defeat', prestige: 80, metric: 'Most Retaliation Hits',
-    icons: ['game-icons:boomerang', 'game-icons:spiked-mace', 'game-icons:bloody-sword'], descriptions: [
+    icons: ['game-icons:vintage-robot', 'game-icons:spiked-mace', 'game-icons:bloody-sword'], descriptions: [
       'We lost, but you made sure whoever hit us paid an immediate tax for doing so.',
       'You made it your personal mission to drag your attackers down into the hospital alongside you out of pure, concentrated stubbornness.'
     ],
