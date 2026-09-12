@@ -130,8 +130,20 @@ export default function AdminPanel() {
     }
   };
 
-  if (loading) return <div className="text-center py-8" style={{ color: 'var(--parchment-mid)' }}>Loading archives...</div>;
-  if (error) return <div className="text-center py-8 text-red-500 font-bold">{error}</div>;
+  if (loading) return (
+    <div className="flex flex-col items-center py-12 gap-3">
+      <span className="loading loading-spinner loading-lg text-primary"></span>
+      <p className="font-['Cinzel',serif] text-xs text-base-content/70 tracking-widest uppercase">
+        Loading archives...
+      </p>
+    </div>
+  );
+
+  if (error) return (
+    <div className="alert alert-error max-w-lg mx-auto my-8">
+      <span>{error}</span>
+    </div>
+  );
 
   const groupedMembers = members.reduce<Record<string, Member[]>>((acc, m) => {
     acc[m.faction_name] = acc[m.faction_name] || [];
@@ -140,49 +152,75 @@ export default function AdminPanel() {
   }, {});
 
   return (
-    <div className="parchment-panel rounded-lg p-6 max-w-4xl mx-auto">
-      <h3 className="text-xl font-bold mb-6 text-center" style={{ fontFamily: "'Cinzel', serif", color: 'var(--ink-dark)' }}>
+    <div className="card bg-base-100 shadow-lg border-none p-4 sm:p-6 max-w-4xl mx-auto">
+      <h3 className="text-xl font-bold mb-6 text-center font-['Cinzel',serif] text-primary tracking-wider uppercase">
         Faction Member Permissions
       </h3>
       
       {Object.entries(groupedMembers).map(([factionName, factionMembers]) => (
-        <div key={factionName} className="mb-8">
-          <h4 className="text-lg font-bold mb-4" style={{ fontFamily: "'Cinzel', serif", color: 'var(--gold-bright)' }}>
+        <div key={factionName} className="mb-8 last:mb-0">
+          <h4 className="text-base sm:text-lg font-bold mb-3 font-['Cinzel',serif] text-secondary tracking-wide border-b border-base-content/10 pb-1">
             {factionName}
           </h4>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left" style={{ borderCollapse: 'collapse' }}>
+          <div className="hidden md:block overflow-x-auto">
+            <table className="table table-sm table-zebra w-full">
               <thead>
-                <tr style={{ borderBottom: '2px solid var(--bronze-frame)', color: 'var(--ink-mid)' }}>
-                  <th className="p-3 font-semibold" style={{ fontFamily: "'Cinzel', serif" }}>Name</th>
-                  <th className="p-3 font-semibold" style={{ fontFamily: "'Cinzel', serif" }}>Position</th>
-                  <th className="p-3 font-semibold" style={{ fontFamily: "'Cinzel', serif" }}>Days</th>
-                  <th className="p-3 font-semibold text-center" style={{ fontFamily: "'Cinzel', serif" }}>Edit Guides &amp; Info</th>
+                <tr className="font-['Cinzel',serif] text-primary">
+                  <th>Name</th>
+                  <th>Position</th>
+                  <th>Days</th>
+                  <th className="text-center">Edit Guides &amp; Info</th>
                 </tr>
               </thead>
               <tbody>
                 {factionMembers.map(member => (
-                  <tr key={member.id} style={{ borderBottom: '1px solid rgba(92,61,30,0.2)' }}>
-                    <td className="p-3" style={{ color: 'var(--ink-dark)' }}>
-                      {member.name} <span className="text-xs opacity-60">[{member.id}]</span>
+                  <tr key={member.id} className="hover">
+                    <td className="font-medium">
+                      {member.name} <span className="text-xs text-base-content/70 font-mono">[{member.id}]</span>
                     </td>
-                    <td className="p-3" style={{ color: 'var(--ink-mid)' }}>{member.position}</td>
-                    <td className="p-3" style={{ color: 'var(--ink-mid)' }}>{member.days_in_faction}</td>
-                    <td className="p-3 text-center">
-                      <label className="inline-flex items-center cursor-pointer">
-                        <input 
-                          type="checkbox" 
-                          className="form-checkbox h-5 w-5 rounded focus:ring-0 cursor-pointer"
-                          style={{ color: 'var(--gold-mid)', backgroundColor: 'transparent', borderColor: 'var(--bronze-frame)' }}
-                          checked={member.can_edit_guides}
-                          onChange={(e) => togglePermission(member, e.target.checked)}
-                        />
-                      </label>
+                    <td className="text-base-content/70">{member.position}</td>
+                    <td className="text-base-content/70">{member.days_in_faction}</td>
+                    <td className="text-center">
+                      <input 
+                        type="checkbox" 
+                        className="checkbox checkbox-primary checkbox-sm cursor-pointer"
+                        checked={member.can_edit_guides}
+                        onChange={(e) => togglePermission(member, e.target.checked)}
+                        aria-label={`Allow ${member.name} to edit guides`}
+                      />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div className="md:hidden flex flex-col gap-2.5">
+            {factionMembers.map(member => (
+              <div key={member.id} className="card bg-base-200 border-none p-3.5 shadow-sm">
+                <div className="flex justify-between items-start mb-1">
+                  <span className="font-bold text-sm">
+                    {member.name} <span className="text-xs text-base-content/70 font-mono font-normal">[{member.id}]</span>
+                  </span>
+                  <span className="badge badge-sm badge-neutral">{member.position}</span>
+                </div>
+                <div className="text-xs text-base-content/70 mb-2">
+                  {member.days_in_faction} days in faction
+                </div>
+                <div className="form-control border-t border-base-content/10 pt-2 mt-1">
+                  <label className="label cursor-pointer py-2.5 min-h-[44px] justify-between">
+                    <span className="label-text font-['Cinzel',serif] text-xs text-primary">Edit Guides &amp; Info</span>
+                    <input 
+                      type="checkbox" 
+                      className="checkbox checkbox-primary checkbox-sm"
+                      checked={member.can_edit_guides}
+                      onChange={(e) => togglePermission(member, e.target.checked)}
+                      aria-label={`Allow ${member.name} to edit guides`}
+                    />
+                  </label>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       ))}

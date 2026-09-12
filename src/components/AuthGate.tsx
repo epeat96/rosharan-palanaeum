@@ -80,21 +80,21 @@ function RosharanStar({ className = '', size = 80 }: { className?: string; size?
       <polygon
         points="40,4 48,18 64,18 64,34 76,40 64,46 64,62 48,62 40,76 32,62 16,62 16,46 4,40 16,34 16,18 32,18"
         fill="none"
-        stroke="var(--gold-bright)"
+        stroke="var(--color-primary, #c9a84c)"
         strokeWidth="1.5"
         opacity="0.9"
       />
       {/* Inner circle */}
-      <circle cx="40" cy="40" r="14" fill="none" stroke="var(--gold-mid)" strokeWidth="1" opacity="0.6" />
+      <circle cx="40" cy="40" r="14" fill="none" stroke="var(--color-accent, #b8860b)" strokeWidth="1" opacity="0.6" />
       {/* Gem center */}
-      <circle cx="40" cy="40" r="8" fill="var(--gem-deep)" opacity="0.9" />
-      <circle cx="40" cy="40" r="5" fill="var(--gem-bright)" opacity="0.8" />
-      <circle cx="40" cy="40" r="2.5" fill="var(--gem-glow)" opacity="0.9" />
+      <circle cx="40" cy="40" r="8" fill="var(--color-secondary, #2a8b8b)" opacity="0.9" />
+      <circle cx="40" cy="40" r="5" fill="var(--color-info, #4fb3c8)" opacity="0.8" />
+      <circle cx="40" cy="40" r="2.5" fill="var(--color-primary, #e8c97a)" opacity="0.9" />
       {/* Corner gems */}
       {[
         [40, 9], [71, 40], [40, 71], [9, 40],
       ].map(([cx, cy], i) => (
-        <circle key={i} cx={cx} cy={cy} r="2.5" fill="var(--gem-bright)" opacity="0.7" />
+        <circle key={i} cx={cx} cy={cy} r="2.5" fill="var(--color-secondary, #2a8b8b)" opacity="0.7" />
       ))}
     </svg>
   );
@@ -184,10 +184,6 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') handleVerify();
-  };
-
   const handleRetry = () => {
     setApiKeyInput('');
     setErrorDetail('');
@@ -206,201 +202,80 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
       role="dialog"
       aria-modal="true"
       aria-label="Rosharan Palanaeum — Access Verification"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'radial-gradient(ellipse at top, #1e1508 0%, #0d0b08 50%, #060402 100%)',
-        padding: '1rem',
-        transition: 'opacity 0.6s ease',
-        opacity: gateState === 'success' ? 0.95 : 1,
-      }}
+      className="fixed inset-0 z-[9999] overflow-y-auto min-h-full bg-base-200 p-4 flex items-center justify-center transition-opacity duration-500"
     >
       {/* Ambient corner gems */}
-      <div style={{ position: 'absolute', top: '12%', left: '8%', opacity: 0.15 }}>
+      <div className="absolute top-[10%] left-[8%] opacity-10 pointer-events-none hidden sm:block">
         <RosharanStar size={120} />
       </div>
-      <div style={{ position: 'absolute', bottom: '10%', right: '6%', opacity: 0.12 }}>
+      <div className="absolute bottom-[10%] right-[6%] opacity-10 pointer-events-none hidden sm:block">
         <RosharanStar size={100} />
       </div>
 
       {/* Top decorative bar */}
-      <div style={{
-        position: 'absolute',
-        top: 0, left: 0, right: 0,
-        height: '3px',
-        background: 'linear-gradient(90deg, transparent, var(--gold-deep), var(--gem-bright), var(--gold-bright), var(--gem-bright), var(--gold-deep), transparent)',
-      }} />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
 
       {/* ── Main panel ── */}
-      <div style={{
-        width: '100%',
-        maxWidth: '480px',
-        textAlign: 'center',
-        animation: 'fade-in-up 0.5s ease both',
-      }}>
-
+      <div className="w-full max-w-md text-center">
         {/* Star seal */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
-          <div style={{
-            padding: '1rem',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(42,139,139,0.15) 0%, transparent 70%)',
-            animation: gateState === 'loading' ? 'gem-pulse 1s ease-in-out infinite' : 'glow-pulse 3s ease-in-out infinite',
-          }}>
+        <div className="flex justify-center mb-6">
+          <div className={`p-4 rounded-full bg-primary/10 ${gateState === 'loading' ? 'animate-pulse' : ''}`}>
             <RosharanStar size={90} />
           </div>
         </div>
 
         {/* Title */}
-        <h1 style={{
-          fontFamily: "'Cinzel Decorative', 'Cinzel', serif",
-          fontSize: '1.6rem',
-          fontWeight: 900,
-          letterSpacing: '0.08em',
-          background: 'linear-gradient(180deg, var(--gold-shine) 0%, var(--gold-bright) 40%, var(--gold-mid) 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
-          marginBottom: '0.35rem',
-          lineHeight: 1.2,
-        }}>
+        <h1 className="header-title text-2xl md:text-3xl font-black tracking-wider uppercase mb-1">
           Rosharan Palanaeum
         </h1>
-        <p style={{
-          fontFamily: "'Cinzel', serif",
-          fontSize: '0.65rem',
-          letterSpacing: '0.25em',
-          textTransform: 'uppercase',
-          color: 'var(--parchment-mid)',
-          opacity: 0.6,
-          marginBottom: '2rem',
-        }}>
+        <p className="font-cinzel text-xs tracking-widest uppercase text-base-content/60 mb-6">
           Sealed Archive — Restricted Access
         </p>
 
         {/* ─── SUCCESS STATE ─── */}
         {gateState === 'success' && playerInfo && (
-          <div style={{
-            background: 'linear-gradient(135deg, rgba(13,74,52,0.4) 0%, rgba(13,74,82,0.3) 100%)',
-            border: '1px solid var(--gem-mid)',
-            borderRadius: '12px',
-            padding: '2rem',
-            animation: 'fade-in-up 0.4s ease',
-          }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>✦</div>
-            <p style={{
-              fontFamily: "'Cinzel', serif",
-              fontSize: '0.7rem',
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--gem-glow)',
-              marginBottom: '0.5rem',
-            }}>
-              Access Granted
-            </p>
-            <p style={{
-              fontFamily: "'Cinzel', serif",
-              fontSize: '1.1rem',
-              fontWeight: 700,
-              color: 'var(--gold-shine)',
-              marginBottom: '0.25rem',
-            }}>
-              Welcome, {playerInfo.name}
-            </p>
-            <p style={{ fontSize: '0.85rem', color: 'var(--parchment-mid)', fontStyle: 'italic' }}>
-              {playerInfo.position} · {playerInfo.faction}
-            </p>
-            <p style={{
-              fontFamily: "'Cinzel', serif",
-              fontSize: '0.65rem',
-              color: 'var(--gem-light)',
-              marginTop: '1rem',
-              letterSpacing: '0.15em',
-              opacity: 0.7,
-            }}>
-              Opening the archives…
-            </p>
+          <div className="card bg-success/15 border border-success/40 p-6 sm:p-8 shadow-xl text-center">
+            <div className="text-3xl mb-2 text-success">✦</div>
+            <p className="font-cinzel text-xs tracking-widest uppercase text-success font-bold mb-2">Access Granted</p>
+            <p className="font-cinzel text-lg font-bold text-primary mb-1">Welcome, {playerInfo.name}</p>
+            <p className="text-sm text-base-content/70 italic">{playerInfo.position} · {playerInfo.faction}</p>
+            <p className="font-cinzel text-xs text-primary/70 mt-4 tracking-widest">Opening the archives…</p>
           </div>
         )}
 
         {/* ─── ERROR STATES ─── */}
         {isError && (
-          <div style={{
-            background: 'linear-gradient(135deg, rgba(139,26,26,0.25) 0%, rgba(80,10,10,0.2) 100%)',
-            border: '1px solid var(--crimson)',
-            borderRadius: '12px',
-            padding: '1.5rem',
-            marginBottom: '1.5rem',
-            animation: 'fade-in-up 0.3s ease',
-          }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>
-              {gateState === 'rejected_faction' ? '⚔️' : '🔒'}
-            </div>
-
+          <div role="alert" className="card bg-error/15 border border-error/40 p-6 shadow-xl text-center mb-6">
+            <div className="text-3xl mb-2">{gateState === 'rejected_faction' ? '⚔️' : '🔒'}</div>
+            <p className="font-cinzel text-xs tracking-widest uppercase text-error font-bold mb-2">
+              {gateState === 'rejected_faction' ? 'Access Denied' : gateState === 'rejected_key' ? 'Invalid Key' : 'Connection Failed'}
+            </p>
             {gateState === 'rejected_faction' && (
               <>
-                <p style={{ fontFamily: "'Cinzel', serif", fontSize: '0.75rem', letterSpacing: '0.15em', color: '#ff6b6b', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-                  Access Denied
-                </p>
-                <p style={{ fontSize: '0.9rem', color: 'var(--parchment-mid)', marginBottom: '0.5rem' }}>
+                <p className="text-sm text-base-content/90 mb-2">
                   You are not a member of a Rosharan faction.
                 </p>
-                <p style={{ fontSize: '0.8rem', color: 'var(--parchment-mid)', opacity: 0.6, fontStyle: 'italic' }}>
-                  Current faction: <strong style={{ color: 'var(--parchment-bright)' }}>{errorDetail}</strong>
+                <p className="text-xs text-base-content/60 italic">
+                  Current faction: <strong className="text-base-content">{errorDetail}</strong>
                 </p>
-                <p style={{ fontSize: '0.75rem', color: 'var(--parchment-mid)', opacity: 0.5, marginTop: '0.75rem' }}>
+                <p className="text-xs text-base-content/50 mt-3">
                   Only members of Rosharan Alliance, Rosharan Vanguard, or Rosharan Citadel may enter.
                 </p>
               </>
             )}
 
             {gateState === 'rejected_key' && (
-              <>
-                <p style={{ fontFamily: "'Cinzel', serif", fontSize: '0.75rem', letterSpacing: '0.15em', color: '#ff6b6b', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-                  Invalid Key
-                </p>
-                <p style={{ fontSize: '0.85rem', color: 'var(--parchment-mid)' }}>{errorDetail}</p>
-              </>
+              <p className="text-sm text-base-content/90">{errorDetail}</p>
             )}
 
             {gateState === 'rejected_network' && (
-              <>
-                <p style={{ fontFamily: "'Cinzel', serif", fontSize: '0.75rem', letterSpacing: '0.15em', color: '#ff6b6b', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-                  Connection Failed
-                </p>
-                <p style={{ fontSize: '0.85rem', color: 'var(--parchment-mid)' }}>{errorDetail}</p>
-              </>
+              <p className="text-sm text-base-content/90">{errorDetail}</p>
             )}
 
             <button
               id="auth-retry-btn"
               onClick={handleRetry}
-              style={{
-                marginTop: '1.25rem',
-                background: 'transparent',
-                border: '1px solid var(--bronze-frame)',
-                borderRadius: '6px',
-                padding: '0.4rem 1.25rem',
-                color: 'var(--parchment-mid)',
-                fontFamily: "'Cinzel', serif",
-                fontSize: '0.65rem',
-                letterSpacing: '0.15em',
-                textTransform: 'uppercase',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={e => {
-                (e.target as HTMLButtonElement).style.borderColor = 'var(--gold-mid)';
-                (e.target as HTMLButtonElement).style.color = 'var(--gold-bright)';
-              }}
-              onMouseLeave={e => {
-                (e.target as HTMLButtonElement).style.borderColor = 'var(--bronze-frame)';
-                (e.target as HTMLButtonElement).style.color = 'var(--parchment-mid)';
-              }}
+              className="btn btn-ghost btn-sm mt-4 font-cinzel tracking-wider uppercase"
             >
               Try Again
             </button>
@@ -409,154 +284,66 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
 
         {/* ─── INPUT STATE ─── */}
         {(gateState === 'idle' || gateState === 'loading') && (
-          <div
-            className="parchment-panel"
-            style={{
-              borderRadius: '12px',
-              padding: '2rem',
-              textAlign: 'left',
-            }}
-          >
-            {/* Instruction */}
-            <p style={{
-              fontFamily: "'Cinzel', serif",
-              fontSize: '0.65rem',
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--ink-light)',
-              textAlign: 'center',
-              marginBottom: '1.25rem',
-            }}>
+          <div className="card bg-base-100 border border-base-content/10 shadow-2xl p-6 sm:p-8 text-left">
+            <p className="font-cinzel text-xs tracking-widest uppercase text-base-content/60 text-center mb-4">
               Present your Torn credentials to enter
             </p>
-
-            {/* Input label */}
-            <label
-              htmlFor="auth-api-key-input"
-              style={{
-                display: 'block',
-                fontFamily: "'Cinzel', serif",
-                fontSize: '0.65rem',
-                letterSpacing: '0.12em',
-                textTransform: 'uppercase',
-                color: 'var(--ink-light)',
-                marginBottom: '0.4rem',
-              }}
-            >
-              Torn API Key
-            </label>
-
-            {/* Input + eye toggle */}
-            <div style={{ position: 'relative', marginBottom: '0.75rem' }}>
-              <input
-                id="auth-api-key-input"
-                ref={inputRef}
-                type={showKey ? 'text' : 'password'}
-                className="parchment-input"
-                placeholder="Paste your 16-character API key…"
-                value={apiKeyInput}
-                onChange={e => setApiKeyInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                disabled={gateState === 'loading'}
-                autoComplete="off"
-                spellCheck={false}
-                style={{
-                  width: '100%',
-                  padding: '0.6rem 2.5rem 0.6rem 0.75rem',
-                  borderRadius: '6px',
-                  fontSize: '0.9rem',
-                  opacity: gateState === 'loading' ? 0.6 : 1,
-                }}
-              />
+            <form onSubmit={(e) => { e.preventDefault(); handleVerify(); }}>
+              <fieldset className="fieldset mb-3">
+                <legend className="fieldset-legend font-cinzel uppercase tracking-wider text-base-content/70 py-1">
+                  Torn API Key
+                </legend>
+                <div className="relative w-full">
+                  <input
+                    id="auth-api-key-input"
+                    ref={inputRef}
+                    type={showKey ? 'text' : 'password'}
+                    className="input input-bordered w-full pr-10 text-sm font-mono"
+                    placeholder="Paste your 16-character API key…"
+                    value={apiKeyInput}
+                    onChange={e => setApiKeyInput(e.target.value)}
+                    disabled={gateState === 'loading'}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowKey(v => !v)}
+                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 btn btn-ghost btn-sm btn-circle text-base"
+                  >
+                    {showKey ? '🙈' : '👁'}
+                  </button>
+                </div>
+              </fieldset>
+              <p className="text-xs text-base-content/60 italic mb-4 leading-relaxed">
+                Your key is verified with Torn and securely exchanged for an encrypted session cookie.
+                It is stored locally in your browser.
+              </p>
               <button
-                type="button"
-                onClick={() => setShowKey(v => !v)}
-                tabIndex={-1}
-                aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                style={{
-                  position: 'absolute',
-                  right: '0.5rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '0.85rem',
-                  opacity: 0.5,
-                  padding: '0.25rem',
-                }}
+                id="auth-verify-btn"
+                type="submit"
+                disabled={!apiKeyInput.trim() || gateState === 'loading'}
+                className="btn btn-primary w-full font-cinzel uppercase tracking-wider"
               >
-                {showKey ? '🙈' : '👁'}
+                {gateState === 'loading' ? (
+                  <>
+                    <span className="loading loading-spinner loading-sm"></span>
+                    Consulting the archives…
+                  </>
+                ) : (
+                  '✦ Verify & Enter'
+                )}
               </button>
-            </div>
-
-            {/* Helper text */}
-            <p style={{
-              fontSize: '0.75rem',
-              color: 'var(--ink-light)',
-              fontStyle: 'italic',
-              marginBottom: '1.25rem',
-              lineHeight: 1.5,
-            }}>
-              Your key is verified with Torn and securely exchanged for an encrypted session cookie.
-              It is stored locally in your browser.
-            </p>
-
-            {/* Submit button */}
-            <button
-              id="auth-verify-btn"
-              onClick={handleVerify}
-              disabled={!apiKeyInput.trim() || gateState === 'loading'}
-              className="btn-gold"
-              style={{
-                width: '100%',
-                padding: '0.65rem',
-                borderRadius: '6px',
-                fontSize: '0.75rem',
-                cursor: apiKeyInput.trim() ? 'pointer' : 'not-allowed',
-                opacity: !apiKeyInput.trim() ? 0.45 : 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-              }}
-            >
-              {gateState === 'loading' ? (
-                <>
-                  <span style={{
-                    display: 'inline-block',
-                    width: '14px',
-                    height: '14px',
-                    border: '2px solid var(--ink-dark)',
-                    borderTopColor: 'transparent',
-                    borderRadius: '50%',
-                    animation: 'spin 0.7s linear infinite',
-                  }} />
-                  Consulting the archives…
-                </>
-              ) : (
-                '✦ Verify &amp; Enter'
-              )}
-            </button>
-
-            {/* Faction list */}
-            <div style={{
-              marginTop: '1.25rem',
-              paddingTop: '1rem',
-              borderTop: '1px solid rgba(92,61,30,0.3)',
-              textAlign: 'center',
-            }}>
-              <p style={{ fontSize: '0.68rem', color: 'var(--ink-light)', marginBottom: '0.4rem' }}>
+            </form>
+            {/* Recognized factions list */}
+            <div className="mt-4 pt-4 border-t border-base-content/10 text-center">
+              <p className="text-[0.7rem] text-base-content/50 uppercase font-cinzel tracking-wider mb-2">
                 Recognised Factions
               </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+              <div className="flex flex-col gap-1">
                 {Object.values(FACTION_NAMES).map(name => (
-                  <span key={name} style={{
-                    fontSize: '0.72rem',
-                    color: 'var(--ink-mid)',
-                    fontFamily: "'Cinzel', serif",
-                    letterSpacing: '0.05em',
-                  }}>
+                  <span key={name} className="text-xs font-cinzel text-base-content/80">
                     ◆ {name}
                   </span>
                 ))}
@@ -565,50 +352,19 @@ export default function AuthGate({ initiallyAuthenticated = false }: { initially
           </div>
         )}
 
-        {/* Checking storage spinner */}
+        {/* ─── CHECKING STORAGE STATE ─── */}
         {gateState === 'checking_storage' && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-            <div style={{
-              width: '32px',
-              height: '32px',
-              border: '2px solid var(--bronze-frame)',
-              borderTopColor: 'var(--gold-bright)',
-              borderRadius: '50%',
-              animation: 'spin 0.8s linear infinite',
-            }} />
-            <p style={{ fontSize: '0.75rem', color: 'var(--parchment-mid)', fontStyle: 'italic' }}>
+          <div className="flex flex-col items-center gap-3">
+            <span className="loading loading-spinner loading-lg text-primary"></span>
+            <p className="font-cinzel text-xs tracking-widest text-base-content/60 italic">
               Consulting the archives…
             </p>
           </div>
         )}
-
       </div>
 
       {/* Bottom bar */}
-      <div style={{
-        position: 'absolute',
-        bottom: 0, left: 0, right: 0,
-        height: '3px',
-        background: 'linear-gradient(90deg, transparent, var(--gold-deep), var(--gem-bright), var(--gold-deep), transparent)',
-      }} />
-
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-        @keyframes fade-in-up {
-          from { opacity: 0; transform: translateY(20px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes glow-pulse {
-          0%, 100% { filter: drop-shadow(0 0 8px rgba(201,168,76,0.3)); }
-          50%       { filter: drop-shadow(0 0 24px rgba(201,168,76,0.7)); }
-        }
-        @keyframes gem-pulse {
-          0%, 100% { filter: drop-shadow(0 0 6px rgba(79,179,200,0.4)); }
-          50%       { filter: drop-shadow(0 0 20px rgba(79,179,200,0.9)); }
-        }
-      `}</style>
+      <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
     </div>
   );
 }

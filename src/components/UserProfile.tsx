@@ -53,33 +53,16 @@ export default function UserProfile() {
   if (!playerName) return null;
 
   return (
-    <div className="absolute top-4 right-4 md:top-6 md:right-8 flex items-center gap-4 text-sm z-50 animate-fade-in-up">
+    <div className="flex items-center gap-3 text-sm">
       <div className="text-right hidden sm:block">
-        <p className="font-bold" style={{ color: 'var(--parchment-bright)' }}>{playerName}</p>
-        <p style={{ fontFamily: "'Cinzel', serif", color: 'var(--gold-bright)', fontSize: '0.65rem', letterSpacing: '0.15em', textTransform: 'uppercase', opacity: 0.8 }}>
+        <p className="font-bold text-base-content">{playerName}</p>
+        <p className="text-[0.65rem] tracking-widest uppercase opacity-80 font-cinzel text-primary">
           Archivist
         </p>
       </div>
-      <button 
+      <button
         onClick={handleLogout}
-        className="px-3 py-1.5 rounded transition-colors"
-        style={{
-          background: 'rgba(92,61,30,0.15)',
-          border: '1px solid var(--bronze-frame)',
-          color: 'var(--parchment-mid)',
-          fontFamily: "'Cinzel', serif",
-          fontSize: '0.7rem',
-          letterSpacing: '0.1em',
-          textTransform: 'uppercase',
-        }}
-        onMouseEnter={e => {
-          (e.target as HTMLButtonElement).style.borderColor = 'var(--gold-mid)';
-          (e.target as HTMLButtonElement).style.color = 'var(--gold-bright)';
-        }}
-        onMouseLeave={e => {
-          (e.target as HTMLButtonElement).style.borderColor = 'var(--bronze-frame)';
-          (e.target as HTMLButtonElement).style.color = 'var(--parchment-mid)';
-        }}
+        className="btn btn-ghost btn-sm font-cinzel text-xs tracking-wider uppercase"
         title="Logout and clear API Key"
       >
         Leave

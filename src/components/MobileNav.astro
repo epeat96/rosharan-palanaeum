@@ -1,0 +1,49 @@
+---
+interface Props {
+  activeNav?: string;
+}
+
+const { activeNav = '' } = Astro.props;
+const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+
+const tabs = [
+  { href: `${base}/`, label: 'Guides', icon: '📖' },
+  { href: `${base}/tools/dashboard`, label: 'Dash', icon: '🔮' },
+  { href: `${base}/roster`, label: 'Roster', icon: '👥' },
+  { href: `${base}/war`, label: 'War', icon: '⚔️' },
+  { href: `${base}/admin`, label: 'Admin', icon: '⚙️', adminOnly: true },
+];
+
+function isTabActive(href: string) {
+  const normalizedActive = (base && activeNav.startsWith(base)) ? activeNav : `${base}${activeNav.startsWith('/') ? activeNav : `/${activeNav}`}`;
+  if (normalizedActive === href) return true;
+  // Handle base path or guide subroutes
+  if (href === `${base}/` && (normalizedActive === `${base}/` || normalizedActive === `${base}/guides` || normalizedActive.startsWith(`${base}/guides/`))) {
+    return true;
+  }
+  if (href !== `${base}/` && (normalizedActive === href || normalizedActive.startsWith(`${href}/`))) return true;
+  return false;
+}
+---
+
+<nav
+  aria-label="Mobile navigation"
+  class="dock dock-sm fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-base-100 border-t border-primary/20"
+>
+  {tabs.map(({ href, label, icon, adminOnly }) => {
+    const active = isTabActive(href);
+    return (
+      <a
+        href={href}
+        aria-current={active ? 'page' : undefined}
+        class:list={[
+          active ? 'dock-active text-primary font-bold' : 'text-base-content/70 hover:text-base-content',
+          adminOnly && 'admin-only hidden',
+        ]}
+      >
+        <span class="text-lg leading-none" aria-hidden="true">{icon}</span>
+        <span class="dock-label text-[0.65rem] font-cinzel tracking-wider uppercase mt-0.5">{label}</span>
+      </a>
+    );
+  })}
+</nav>

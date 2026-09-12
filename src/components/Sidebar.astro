@@ -1,0 +1,61 @@
+---
+interface Props {
+  activeNav?: string;
+  isAdmin?: boolean;
+}
+
+const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+const { activeNav = '', isAdmin = false } = Astro.props;
+
+const navLinks = [
+  { href: `${base}/`, label: 'Info & Guides', icon: '📖' },
+  { href: `${base}/tools/dashboard`, label: 'Dashboard', icon: '🔮' },
+  { href: `${base}/roster`, label: 'Roster', icon: '👥' },
+  { href: `${base}/war`, label: 'War', icon: '⚔️' },
+  { href: `${base}/admin`, label: 'Admin', icon: '⚙️', adminOnly: true },
+];
+
+function isNavActive(href: string) {
+  const normalizedActive = (base && activeNav.startsWith(base)) ? activeNav : `${base}${activeNav.startsWith('/') ? activeNav : `/${activeNav}`}`;
+  if (normalizedActive === href) return true;
+  if (href === `${base}/` && (normalizedActive === `${base}/` || normalizedActive === `${base}/guides` || normalizedActive.startsWith(`${base}/guides/`))) {
+    return true;
+  }
+  if (href !== `${base}/` && (normalizedActive === href || normalizedActive.startsWith(`${href}/`))) return true;
+  return false;
+}
+---
+<aside class="hidden lg:flex flex-col w-64 bg-base-100 shadow-xl z-20 h-screen sticky top-0 border-r border-base-content/5">
+  <div class="p-6">
+    <a href={`${base}/`} class="font-cinzel text-2xl font-black tracking-widest uppercase text-primary">
+      Rosharan
+      <br/>
+      <span class="text-base-content">Palanaeum</span>
+    </a>
+  </div>
+  
+  <ul aria-label="Main navigation" class="menu flex-1 px-4 space-y-1 overflow-y-auto w-full">
+    {navLinks.map(({ href, label, icon, adminOnly }) => {
+      const active = isNavActive(href);
+      return (
+        <li class={adminOnly ? (isAdmin ? '' : 'admin-only hidden') : ''}>
+          <a
+            href={href}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'font-cinzel text-sm tracking-wider uppercase gap-3 py-3',
+              active ? 'active bg-primary/10 text-primary font-bold' : 'text-base-content/80',
+            ]}
+          >
+            <span class="text-lg" aria-hidden="true">{icon}</span>
+            {label}
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+
+  <div class="p-4 border-t border-base-content/5 text-xs text-center text-base-content/60 font-cinzel">
+    © Rosharan Alliance
+  </div>
+</aside>

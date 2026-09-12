@@ -81,25 +81,25 @@ export function WarReportSummary({ report, reportName }: WarReportSummaryProps) 
         <DeviationChart members={report.attacks.members} meta={report.meta} />
       )}
 
-      <div className="gem-divider" />
+      <div className="divider" />
       
       <section>
         <AttacksTable members={report.attacks.members} onExportCsv={exportAttacksCsv} />
       </section>
 
-      <div className="gem-divider" />
+      <div className="divider" />
 
       <section>
         <PayoutPanel members={report.attacks.members} meta={report.meta} reportName={reportName} initialPayout={report.payout} />
       </section>
 
-      <div className="gem-divider" />
+      <div className="divider" />
 
       <section>
         <RevivesTable members={report.revives.members} onExportCsv={exportRevivesCsv} />
       </section>
 
-      <div className="gem-divider" />
+      <div className="divider" />
 
       <section>
         <LossesChart members={report.attacks.members} />

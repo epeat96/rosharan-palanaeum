@@ -1,0 +1,379 @@
+# Mobile-First UX Overhaul with daisyUI — Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Refactor the Rosharan Palanaeum from ~460 lines of custom CSS + inline styles to daisyUI components + Tailwind utilities exclusively — solving all 7 mobile UX issues from `ux-issues.md` and dramatically simplifying the styling codebase.
+
+**Architecture:** A custom daisyUI theme (`rosharan`) maps the existing fantasy color palette to daisyUI's semantic color system. All custom CSS classes (`btn-gold`, `parchment-panel`, `stat-card`, `member-card`, `parchment-input`, etc.) are replaced with daisyUI equivalents (`btn btn-primary`, `card`, `stats`, `input`, `table`, `navbar`, `btm-nav`). React components swap inline `style={{}}` for Tailwind classes. The visual identity (dark stone backgrounds, gold accents, Cinzel/EB Garamond fonts) is preserved through the theme.
+
+**Tech Stack:** Astro 5, React 19, Tailwind CSS v4, daisyUI (already installed), TypeScript
+
+---
+
+## Edge Cases & Gotchas for Implementation Agents
+
+- **Tailwind v4 Syntax**: This project uses Tailwind CSS v4 (`@tailwindcss/vite`). Configuration is done directly in CSS (`@import "tailwindcss"; @plugin "daisyui";`) rather than `tailwind.config.js`. Do not attempt to create a `tailwind.config.js`.
+- **React vs Astro Classes**: Remember to use `className` in `.tsx` files and `class` or `class:list` in `.astro` files.
+- **Mobile Viewport Issues**: Ensure modals or full-screen overlays (like `AuthGate`) use high `z-index` (e.g., `z-[9999]`) to sit above the `btm-nav`.
+- **Dynamic Colors in RosterView**: The `statusDot` and `activityDot` colors come dynamically from the Torn API. You cannot use Tailwind utility classes for these dynamic hex colors easily without inline styles or specific safelisting. Keep `style={{ borderColor: stateColor, color: stateColor }}` for these specific dynamic values.
+- **Text Gradient**: daisyUI doesn't have a built-in text gradient utility. Keep the custom `.header-title` CSS class in `global.css` for the main titles, as defined in Task 1.
+- **Client-Side Hydration**: Components like `WarReport` and `RosterView` use `client:only="react"`. Ensure any daisyUI interactive elements (like dropdowns or collapses that rely on HTML/CSS) either use the CSS-only versions (like `<details className="collapse">`) or have their state managed by React.
+
+---
+
+## daisyUI ↔ Rosharan Design Mapping
+
+| Current Custom Class | daisyUI Replacement | Notes |
+|---|---|---|
+| `.btn-gold` | `btn btn-primary` | Primary = gold gradient |
+| `.btn-crimson` | `btn btn-error` | Error = crimson |
+| `.parchment-panel` | `card bg-base-100 shadow-xl` | base-100 = parchment |
+| `.stat-card` | `card bg-base-300` or `stats` | base-300 = stone dark |
+| `.member-card` | `card bg-base-300` | With border-base-content/10 |
+| `.parchment-input` | `input input-bordered` | Themed via daisyUI |
+| `.nav-link` | `tab` or `btm-nav` links | Different per context |
+| `.gem-divider` | `divider` | daisyUI divider component |
+| `<table>` (everywhere) | `table` class + responsive wrapper | daisyUI table + card fallback on mobile |
+| `.stat-card` stats grid | `stats stats-vertical lg:stats-horizontal` | daisyUI stats component |
+| Desktop header nav | `navbar` | daisyUI navbar |
+| Mobile bottom nav | `btm-nav` | daisyUI bottom navigation |
+| `.section-heading` | Tailwind `text-lg font-bold border-b` | No custom class needed |
+
+---
+
+## File Structure
+
+### Files to Create
+- `src/components/MobileNav.astro` — daisyUI `btm-nav` for mobile viewports
+
+### Files to Modify (every file in `src/`)
+- `src/styles/global.css` — Replace 460 lines with ~90 lines: Tailwind import, daisyUI plugin, custom theme, font imports, minimal base styles
+- `src/layouts/BaseLayout.astro` — daisyUI `navbar` + `btm-nav` integration, responsive header
+- `src/components/UserProfile.tsx` — Remove absolute positioning, use Tailwind
+- `src/components/AuthGate.tsx` — Replace inline styles with Tailwind + daisyUI
+- `src/components/RosterView.tsx` — `stats`, `card`, `input`, `btn`, responsive grid
+- `src/components/WarReport.tsx` — `card`, `input`, `btn`, responsive form layout, `table`
+- `src/components/war/AttacksTable.tsx` — daisyUI `table` + mobile card fallback
+- `src/components/war/RevivesTable.tsx` — daisyUI `table` + mobile card fallback
+- `src/components/war/PayoutPanel.tsx` — daisyUI `table` + responsive layout
+- `src/components/war/KpiTile.tsx` — daisyUI `stats`
+- `src/components/war/DeviationChart.tsx` — Reduced margins for mobile
+- `src/components/war/LossesChart.tsx` — Reduced margins for mobile
+- `src/components/AdminPanel.tsx` — daisyUI `table` + mobile card fallback
+- `src/components/GuideEditor.tsx` — daisyUI `input`, `textarea`, `btn`, `checkbox`
+- `src/components/GuideControls.tsx` — daisyUI `btn`
+- `src/components/ApiKeyManager.tsx` — daisyUI `input`, `btn`, `badge`, `alert`
+- `src/pages/index.astro` — daisyUI `card` for guide cards
+- `src/pages/tools/dashboard.astro` — daisyUI `card`, `menu` for sidebar, `stats`
+- `src/pages/roster.astro` — Minor: page header classes
+- `src/pages/war.astro` — Minor: page header classes
+- `src/pages/admin.astro` — Minor: page header classes
+- `src/pages/guides/[slug].astro` — daisyUI `card`, `breadcrumbs`, `badge`
+- `src/pages/guides/new.astro` — Minor update
+- `src/pages/guides/[slug]/edit.astro` — Minor update (if exists)
+
+---
+
+## Task 1: Install daisyUI, Create Custom Theme, Replace global.css
+
+This is the foundation. Every other task depends on the theme being in place.
+
+**Files:**
+- Modify: `src/styles/global.css` (replace entirely)
+- Modify: `src/layouts/BaseLayout.astro`
+
+- [x] **Step 1: Add daisyUI plugin to global.css and define the custom `rosharan` theme**
+- [x] **Step 2: Move the Google Fonts `<link>` tags from BaseLayout's `<head>` to the CSS `@import`**
+- [x] **Step 3: Verify the build succeeds**
+- [x] **Step 4: Commit**
+
+```bash
+git add src/styles/global.css src/layouts/BaseLayout.astro package.json package-lock.json
+git commit -m "feat: replace custom CSS with daisyUI theme"
+```
+
+---
+
+## Task 2: BaseLayout — Navbar, Bottom Nav, Responsive Header
+
+Replace the custom `arch-frame` header and inline nav with daisyUI `navbar` and `btm-nav`.
+
+**Files:**
+- Create: `src/components/MobileNav.astro`
+- Modify: `src/layouts/BaseLayout.astro` (rewrite header, footer, add MobileNav)
+
+- [x] **Step 1: Create MobileNav.astro using daisyUI btm-nav**
+- [x] **Step 2: Rewrite BaseLayout.astro**
+- [x] **Step 3: Verify build**
+- [x] **Step 4: Commit**
+
+```bash
+git add src/components/MobileNav.astro src/layouts/BaseLayout.astro
+git commit -m "feat(layout): daisyUI navbar + btm-nav, responsive header"
+```
+
+---
+
+## Task 3: UserProfile — Flow Layout with Tailwind
+
+**Files:**
+- Modify: `src/components/UserProfile.tsx` (replace all inline styles)
+
+- [x] **Step 1: Rewrite UserProfile with Tailwind + daisyUI classes**
+- [x] **Step 2: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/UserProfile.tsx
+git commit -m "refactor(profile): replace inline styles with Tailwind + daisyUI btn"
+```
+
+---
+
+## Task 4: RosterView — daisyUI stats, cards, inputs, responsive grid
+
+This is the largest component. Convert all inline styles to Tailwind/daisyUI.
+
+**Files:**
+- Modify: `src/components/RosterView.tsx`
+
+- [x] **Step 1: Replace the summary stats grid with daisyUI `stats`**
+- [x] **Step 2: Replace controls bar with Tailwind + daisyUI inputs/buttons**
+- [x] **Step 3: Replace MemberCard inline styles with Tailwind + daisyUI card**
+- [x] **Step 4: Fix the member card grid to be responsive**
+- [x] **Step 5: Replace loading spinner and error states with daisyUI**
+- [x] **Step 6: Remove the inline `<style>` tag with `@keyframes spin`**
+- [x] **Step 7: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/RosterView.tsx
+git commit -m "refactor(roster): daisyUI stats, cards, badges, inputs — no inline styles"
+```
+
+---
+
+## Task 5: WarReport — Responsive Form, daisyUI Table, Cards
+
+**Files:**
+- Modify: `src/components/WarReport.tsx`
+
+- [x] **Step 1: Replace `DataTable` with daisyUI table + mobile card layout**
+- [x] **Step 2: Stack the date/time inputs on mobile**
+- [x] **Step 3: Replace action buttons with daisyUI buttons**
+- [x] **Step 4: Replace status message with daisyUI alert**
+- [x] **Step 5: Replace all other inline `style={{}}` with Tailwind classes**
+- [x] **Step 6: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/WarReport.tsx
+git commit -m "refactor(war): daisyUI table, cards, inputs, alerts — mobile responsive"
+```
+
+---
+
+## Task 6: War Sub-Tables — AttacksTable, RevivesTable, PayoutPanel
+
+**Files:**
+- Modify: `src/components/war/AttacksTable.tsx`
+- Modify: `src/components/war/RevivesTable.tsx`
+- Modify: `src/components/war/PayoutPanel.tsx`
+
+- [x] **Step 1: Rewrite AttacksTable with daisyUI table + mobile cards**
+
+Use the same dual desktop-table / mobile-cards pattern from Task 5's DataTable. Use `table table-sm table-zebra` on desktop, stacked cards on mobile. Replace inline `style={{}}` on every `<th>` and `<td>` with Tailwind classes.
+
+Column toggles: wrap in a CSS-only `<details className="collapse">` on mobile:
+```tsx
+<details className="sm:open collapse collapse-arrow bg-base-200 mb-2 sm:bg-transparent">
+  <summary className="collapse-title sm:hidden text-sm">⚙️ Columns</summary>
+  <div className="collapse-content flex gap-2 text-xs flex-wrap">
+    {/* checkbox labels using: checkbox checkbox-xs checkbox-primary */}
+  </div>
+</details>
+```
+
+Export CSV button: `btn btn-primary btn-sm`
+
+- [x] **Step 2: Rewrite RevivesTable with daisyUI table + mobile cards**
+
+Same pattern: `table table-sm table-zebra` on desktop, stacked cards on mobile. Use `btn btn-primary btn-sm` for export.
+
+- [x] **Step 3: Rewrite PayoutPanel with responsive daisyUI layout**
+
+Replace the payout table with `table table-sm table-zebra` on desktop and stacked cards on mobile. Replace:
+- Budget input: `input input-bordered input-sm`
+- Share inputs: `input input-bordered input-sm w-20`
+- Amount inputs: `input input-bordered input-sm w-24`
+- Checkboxes: `checkbox checkbox-sm checkbox-primary`
+- Pay links: `btn btn-sm btn-success` / `btn btn-sm btn-ghost`
+- Action buttons: `btn btn-primary btn-sm` / `btn btn-error btn-sm`
+
+Wrap the bottom action buttons in `flex flex-wrap gap-3`.
+
+- [x] **Step 4: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/war/AttacksTable.tsx src/components/war/RevivesTable.tsx src/components/war/PayoutPanel.tsx
+git commit -m "refactor(war-tables): daisyUI tables with mobile card fallback"
+```
+
+---
+
+## Task 7: KpiTile + Charts — daisyUI Stats, Mobile Margins
+
+**Files:**
+- Modify: `src/components/war/KpiTile.tsx`
+- Modify: `src/components/war/DeviationChart.tsx`
+- Modify: `src/components/war/LossesChart.tsx`
+
+- [x] **Step 1: Replace KpiTile with daisyUI `stats`**
+- [x] **Step 2: Reduce chart margins for mobile**
+- [x] **Step 3: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/war/KpiTile.tsx src/components/war/DeviationChart.tsx src/components/war/LossesChart.tsx
+git commit -m "refactor(kpi+charts): daisyUI stats, reduced chart margins for mobile"
+```
+
+---
+
+## Task 8: AuthGate — Tailwind + daisyUI Only
+
+**Files:**
+- Modify: `src/components/AuthGate.tsx`
+
+- [x] **Step 1: Replace all inline `style={{}}` with Tailwind/daisyUI classes**
+- [x] **Step 2: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/AuthGate.tsx
+git commit -m "refactor(auth): replace inline styles with Tailwind + daisyUI"
+```
+
+```bash
+npm run build
+git add src/components/AuthGate.tsx
+git commit -m "refactor(auth): replace inline styles with Tailwind + daisyUI"
+```
+
+---
+
+## Task 9: AdminPanel — daisyUI Table + Responsive
+
+**Files:**
+- Modify: `src/components/AdminPanel.tsx`
+
+- [x] **Step 1: Replace with daisyUI table + mobile cards**
+- [x] **Step 2: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/AdminPanel.tsx
+git commit -m "refactor(admin): daisyUI table with mobile card fallback"
+```
+
+```bash
+npm run build
+git add src/components/AdminPanel.tsx
+git commit -m "refactor(admin): daisyUI table with mobile card fallback"
+```
+
+---
+
+## Task 10: Remaining Components — GuideEditor, GuideControls, ApiKeyManager
+
+**Files:**
+- Modify: `src/components/GuideEditor.tsx`
+- Modify: `src/components/GuideControls.tsx`
+- Modify: `src/components/ApiKeyManager.tsx`
+
+- [x] **Step 1: GuideEditor — daisyUI form elements**
+- [x] **Step 2: GuideControls — daisyUI button**
+- [x] **Step 3: ApiKeyManager — daisyUI input, button, badge, alert**
+- [x] **Step 4: Verify build, commit**
+
+```bash
+npm run build
+git add src/components/GuideEditor.tsx src/components/GuideControls.tsx src/components/ApiKeyManager.tsx
+git commit -m "refactor(guides+api): daisyUI form elements, cards, alerts"
+```
+
+```bash
+npm run build
+git add src/components/GuideEditor.tsx src/components/GuideControls.tsx src/components/ApiKeyManager.tsx
+git commit -m "refactor(guides+api): daisyUI form elements, cards, alerts"
+```
+
+---
+
+## Task 11: Pages — index, dashboard, guides, roster, war, admin
+
+**Files:**
+- Modify: `src/pages/index.astro`
+- Modify: `src/pages/tools/dashboard.astro`
+- Modify: `src/pages/guides/[slug].astro`
+- Modify: `src/pages/guides/new.astro`
+- Modify: `src/pages/roster.astro`
+- Modify: `src/pages/war.astro`
+- Modify: `src/pages/admin.astro`
+
+- [x] **Step 1: index.astro — daisyUI cards for guides**
+- [x] **Step 2: dashboard.astro — daisyUI menu, cards, stats**
+- [x] **Step 3: guides/[slug].astro — daisyUI card, breadcrumbs, badges**
+- [x] **Step 4: roster.astro, war.astro, admin.astro, guides/new.astro — minor class updates**
+- [x] **Step 5: Verify build, commit**
+
+```bash
+npm run build
+git add src/pages/
+git commit -m "refactor(pages): daisyUI cards, menus, breadcrumbs, badges"
+```
+
+```bash
+npm run build
+git add src/pages/
+git commit -m "refactor(pages): daisyUI cards, menus, breadcrumbs, badges"
+```
+
+---
+
+## Task 12: Cleanup — Remove Unused CSS, Final Verification
+
+- [x] **Step 1: Audit for any remaining old custom classes**
+
+```bash
+grep -rn "parchment-panel\|btn-gold\|btn-crimson\|stat-card\|member-card\|parchment-input\|nav-link\|gem-divider\|gem-diamond\|section-heading\|catalogue-item\|bg-stone-texture\|member-avatar\|arch-frame\|border-gold-ornate\|animate-glow-pulse\|animate-gem-pulse\|animate-fade-in-up" --include="*.tsx" --include="*.astro" src/
+```
+
+If any remain, fix them.
+
+- [x] **Step 2: Full build verification**
+
+```bash
+npm run build
+```
+
+- [x] **Step 3: Visual verification checklist**
+
+Start dev server and check at 375px and 1024px:
+
+| Page | Mobile (375px) | Desktop (1024px) |
+|------|---------------|-----------------|
+| Auth gate | Full-width form, tappable buttons | Centered panel |
+| `/` (Guides) | Cards full-width, bottom nav visible | 2-col grid, top nav visible |
+| `/tools/dashboard` | Sidebar stacked above, stats vertical | Side-by-side, stats horizontal |
+| `/roster` | Stats vertical, cards single-col, sort wraps | Stats horizontal, cards 3-col |
+| `/war` | Inputs 2×2 grid, tables as cards | Inputs 4-col, tables as tables |
+| `/admin` | Table as cards, checkboxes tappable | Standard table |
+
+- [x] **Step 4: Final commit**
+
+```bash
+git add -A
+git commit -m "chore: final cleanup, remove unused custom CSS"
+```

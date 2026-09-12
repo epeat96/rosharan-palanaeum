@@ -1,67 +1,75 @@
+/* ── Font imports (kept from original) ── */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
 @import "tailwindcss";
 
-/* =============================================
-   ROSHARAN PALANAEUM — Design System
-   Fantasy library / dark tome aesthetic
-   ============================================= */
+@plugin "daisyui" {
+  themes: rosharan --default
+}
 
+@plugin "daisyui/theme" {
+  name: "rosharan";
+  default: true;
+  color-scheme: dark;
+
+  /* Primary = Gold (buttons, links, accents) */
+  --color-primary: #c9a84c;
+  --color-primary-content: #1a0e06;
+
+  /* Secondary = Teal/Gem (badges, highlights) */
+  --color-secondary: #2a8b8b;
+  --color-secondary-content: #f5e6c8;
+
+  /* Accent = Bronze (borders, subtle elements) */
+  --color-accent: #b8860b;
+  --color-accent-content: #1a0e06;
+
+  /* Neutral = Stone mid (cards, backgrounds) */
+  --color-neutral: #241c14;
+  --color-neutral-content: #e5cc90;
+
+  /* Base colors = Stone palette */
+  --color-base-100: #1a1410;
+  --color-base-200: #0d0b08;
+  --color-base-300: #2e2218;
+  --color-base-content: #f5e6c8;
+
+  /* Info = Gem teal */
+  --color-info: #4fb3c8;
+  --color-info-content: #0d0b08;
+
+  /* Success */
+  --color-success: #4caf50;
+  --color-success-content: #0d0b08;
+
+  /* Warning */
+  --color-warning: #ff9800;
+  --color-warning-content: #0d0b08;
+
+  /* Error = Crimson */
+  --color-error: #c0392b;
+  --color-error-content: #f5e6c8;
+
+  /* Component radius and other tokens */
+  --rounded-box: 0.75rem;
+  --rounded-btn: 0.375rem;
+  --rounded-badge: 1rem;
+  --animation-btn: 0.2s;
+  --animation-input: 0.2s;
+  --btn-focus-scale: 0.97;
+  --border-btn: 1px;
+  --tab-border: 1px;
+  --tab-radius: 0.375rem;
+}
+
+@theme {
+  --font-cinzel: 'Cinzel', serif;
+}
+
+
+/* ── Minimal base overrides ── */
 @layer base {
-  :root {
-    /* Stone & shadow backgrounds */
-    --stone-deepest: #0d0b08;
-    --stone-dark: #1a1410;
-    --stone-mid: #241c14;
-    --stone-light: #2e2218;
-
-    /* Parchment surfaces */
-    --parchment-dark: #d4b97a;
-    --parchment-mid: #e5cc90;
-    --parchment-light: #f0deb4;
-    --parchment-bright: #f5e6c8;
-
-    /* Gold accents */
-    --gold-deep: #8b6014;
-    --gold-mid: #b8860b;
-    --gold-bright: #c9a84c;
-    --gold-light: #d4a843;
-    --gold-shine: #e8c97a;
-
-    /* Teal/gem accents */
-    --gem-deep: #0d4a52;
-    --gem-mid: #1a6b7a;
-    --gem-bright: #2a8b8b;
-    --gem-light: #4fb3c8;
-    --gem-glow: #7dd4e8;
-
-    /* Bronze/frame */
-    --bronze-dark: #2c1a0a;
-    --bronze-mid: #3d2b1a;
-    --bronze-frame: #5c3d1e;
-    --bronze-light: #7a5230;
-
-    /* Ink text */
-    --ink-dark: #1a0e06;
-    --ink-mid: #2c1a0e;
-    --ink-light: #4a2e1a;
-
-    /* Muted red for alerts/war */
-    --crimson: #8b1a1a;
-    --crimson-bright: #c0392b;
-  }
-
-  * {
-    box-sizing: border-box;
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
   body {
-    background-color: var(--stone-deepest);
-    color: var(--parchment-bright);
     font-family: 'EB Garamond', 'Palatino Linotype', Palatino, serif;
-    min-height: 100vh;
     overflow-x: hidden;
   }
 
@@ -69,393 +77,14 @@
     font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
     letter-spacing: 0.05em;
   }
-
-  /* Scrollbar styling */
-  ::-webkit-scrollbar {
-    width: 8px;
-  }
-  ::-webkit-scrollbar-track {
-    background: var(--stone-dark);
-  }
-  ::-webkit-scrollbar-thumb {
-    background: var(--bronze-frame);
-    border-radius: 4px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--gold-mid);
-  }
 }
 
-/* =============================================
-   STONE TEXTURE BACKGROUND
-   ============================================= */
-.bg-stone-texture {
-  background-color: var(--stone-deepest);
-  background-image:
-    radial-gradient(ellipse at top, #1e1508 0%, transparent 60%),
-    radial-gradient(ellipse at bottom left, #0a1a1a 0%, transparent 50%),
-    url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M0 0h40v40H0V0zm40 40h40v40H40V40zm0-40h2l-2 2V0zm0 4l4-4h2l-6 6V4zm0 4l8-8h2L40 10V8zm0 4L52 0h2L40 14v-2zm0 4L56 0h2L40 18v-2zm0 4L60 0h2L40 22v-2zm0 4L64 0h2L40 26v-2zm0 4L68 0h2L40 30v-2zm0 4L72 0h2L40 34v-2zm0 4L76 0h2L40 38v-2zm0 4L80 0v2L42 40h-2zm4 0L80 4v2L46 40h-2zm4 0L80 8v2L50 40h-2zm4 0l28-28v2L54 40h-2zm4 0l24-24v2L58 40h-2zm4 0l20-20v2L62 40h-2zm4 0l16-16v2L66 40h-2zm4 0l12-12v2L70 40h-2zm4 0l8-8v2l-6 6h-2zm4 0l4-4v2l-2 2h-2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-}
-
-/* =============================================
-   PARCHMENT PANEL
-   ============================================= */
-.parchment-panel {
-  background-color: var(--parchment-bright);
-  background-image:
-    radial-gradient(ellipse at top left, #fff8e8 0%, transparent 40%),
-    radial-gradient(ellipse at bottom right, #d4b97a 0%, transparent 50%);
-  border: 2px solid var(--bronze-frame);
-  box-shadow:
-    inset 0 0 30px rgba(180, 140, 60, 0.2),
-    0 0 0 1px var(--gold-deep),
-    0 4px 20px rgba(0, 0, 0, 0.6),
-    0 8px 40px rgba(0, 0, 0, 0.4);
-  color: var(--ink-mid);
-  position: relative;
-}
-
-.parchment-panel::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border: 1px solid rgba(180, 140, 60, 0.3);
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* =============================================
-   GOLD ORNAMENTAL BORDER
-   ============================================= */
-.border-gold-ornate {
-  border: 2px solid var(--gold-bright);
-  box-shadow:
-    0 0 0 1px var(--gold-deep),
-    inset 0 0 0 1px var(--gold-deep),
-    0 0 15px rgba(201, 168, 76, 0.2);
-}
-
-/* =============================================
-   GEM ACCENT
-   ============================================= */
-.gem-diamond {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  background: var(--gem-bright);
-  transform: rotate(45deg);
-  box-shadow: 0 0 8px var(--gem-light);
-}
-
-/* =============================================
-   CATALOGUE SIDEBAR ITEM
-   ============================================= */
-.catalogue-item {
-  transition: all 0.25s ease;
-  position: relative;
-}
-
-.catalogue-item::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 0;
-  height: 1px;
-  background: linear-gradient(90deg, var(--gold-bright), transparent);
-  transition: width 0.3s ease;
-}
-
-.catalogue-item:hover::after {
-  width: 100%;
-}
-
-.catalogue-item:hover {
-  color: var(--gold-shine);
-  text-shadow: 0 0 12px rgba(201, 168, 76, 0.5);
-}
-
-/* =============================================
-   NAVIGATION BAR
-   ============================================= */
-.nav-link {
-  color: var(--parchment-light);
-  transition: all 0.2s ease;
-  position: relative;
-  font-family: 'Cinzel', serif;
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.nav-link::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -3px;
-  width: 0;
-  height: 1px;
-  background: var(--gold-bright);
-  transform: translateX(-50%);
-  transition: width 0.3s ease;
-}
-
-.nav-link:hover {
-  color: var(--gold-shine);
-}
-
-.nav-link:hover::after,
-.nav-link.active::after {
-  width: 100%;
-}
-
-.nav-link.active {
-  color: var(--gold-bright);
-}
-
-/* =============================================
-   HEADER TITLE
-   ============================================= */
+/* ── Header title gradient (CSS-only, cannot be a daisyUI token) ── */
 .header-title {
   font-family: 'Cinzel Decorative', 'Cinzel', serif;
-  background: linear-gradient(
-    180deg,
-    var(--gold-shine) 0%,
-    var(--gold-bright) 40%,
-    var(--gold-mid) 70%,
-    var(--parchment-dark) 100%
-  );
+  background: linear-gradient(180deg, #e8c97a 0%, #c9a84c 40%, #b8860b 70%, #d4b97a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  text-shadow: none;
   filter: drop-shadow(0 2px 8px rgba(201, 168, 76, 0.4));
-}
-
-/* =============================================
-   ARCH FRAME (header arch)
-   ============================================= */
-.arch-frame {
-  background: linear-gradient(180deg, var(--stone-mid) 0%, var(--stone-dark) 100%);
-  border-bottom: 3px solid var(--bronze-frame);
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.8),
-    inset 0 -2px 0 var(--gold-deep),
-    0 0 80px rgba(180, 140, 60, 0.08) inset;
-  position: relative;
-  overflow: hidden;
-}
-
-.arch-frame::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 80%;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, var(--gold-bright), var(--gem-bright), var(--gold-bright), transparent);
-}
-
-/* =============================================
-   MEMBER CARD
-   ============================================= */
-.member-card {
-  background: linear-gradient(135deg, var(--stone-light) 0%, var(--stone-dark) 100%);
-  border: 1px solid var(--bronze-frame);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  transition: all 0.3s ease;
-}
-
-.member-card:hover {
-  border-color: var(--gold-bright);
-  box-shadow:
-    0 6px 20px rgba(0, 0, 0, 0.6),
-    0 0 20px rgba(201, 168, 76, 0.15);
-  transform: translateY(-2px);
-}
-
-.member-avatar {
-  border: 2px solid var(--gold-bright);
-  box-shadow:
-    0 0 0 1px var(--bronze-frame),
-    0 0 12px rgba(201, 168, 76, 0.3);
-}
-
-/* =============================================
-   API KEY / INPUT STYLING
-   ============================================= */
-.parchment-input {
-  background: linear-gradient(135deg, #f5e6c8 0%, #e8d5a3 100%);
-  border: 1px solid var(--bronze-frame);
-  color: var(--ink-mid);
-  font-family: 'EB Garamond', serif;
-  transition: all 0.2s ease;
-}
-
-.parchment-input:focus {
-  outline: none;
-  border-color: var(--gold-bright);
-  box-shadow: 0 0 0 2px rgba(201, 168, 76, 0.3), inset 0 1px 4px rgba(0,0,0,0.1);
-}
-
-.parchment-input::placeholder {
-  color: var(--ink-light);
-  opacity: 0.7;
-}
-
-/* =============================================
-   BUTTONS
-   ============================================= */
-.btn-gold {
-  background: linear-gradient(135deg, var(--gold-mid) 0%, var(--gold-bright) 50%, var(--gold-light) 100%);
-  color: var(--ink-dark);
-  border: 1px solid var(--gold-deep);
-  font-family: 'Cinzel', serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.7rem;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.2);
-}
-
-.btn-gold:hover {
-  background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold-shine) 50%, var(--gold-bright) 100%);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.4), 0 0 20px rgba(201,168,76,0.3), inset 0 1px 0 rgba(255,255,255,0.3);
-  transform: translateY(-1px);
-}
-
-.btn-gold:active {
-  transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
-}
-
-.btn-crimson {
-  background: linear-gradient(135deg, var(--crimson) 0%, #a52020 100%);
-  color: var(--parchment-bright);
-  border: 1px solid #6b1010;
-  font-family: 'Cinzel', serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.7rem;
-  transition: all 0.2s ease;
-}
-
-.btn-crimson:hover {
-  background: linear-gradient(135deg, var(--crimson-bright) 0%, var(--crimson) 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4), 0 0 15px rgba(192,57,43,0.2);
-}
-
-/* =============================================
-   STAT / BADGE CARD
-   ============================================= */
-.stat-card {
-  background: linear-gradient(135deg, rgba(30, 21, 8, 0.9) 0%, rgba(20, 15, 8, 0.95) 100%);
-  border: 1px solid var(--bronze-frame);
-  box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
-  transition: all 0.25s ease;
-}
-
-.stat-card:hover {
-  border-color: var(--gold-mid);
-  box-shadow: 0 0 15px rgba(201, 168, 76, 0.1), inset 0 0 20px rgba(0,0,0,0.3);
-}
-
-/* =============================================
-   GEM DIVIDER
-   ============================================= */
-.gem-divider {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.gem-divider::before,
-.gem-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold-mid), transparent);
-}
-
-/* =============================================
-   UTILITY CLASSES
-   ============================================= */
-.text-gold { color: var(--gold-bright); }
-.text-gold-shine { color: var(--gold-shine); }
-.text-parchment { color: var(--parchment-bright); }
-.text-parchment-mid { color: var(--parchment-mid); }
-.text-gem { color: var(--gem-light); }
-.text-ink { color: var(--ink-mid); }
-.text-crimson { color: var(--crimson-bright); }
-
-.bg-stone-deepest { background-color: var(--stone-deepest); }
-.bg-stone-dark { background-color: var(--stone-dark); }
-.bg-stone-mid { background-color: var(--stone-mid); }
-
-/* =============================================
-   ANIMATIONS
-   ============================================= */
-@keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(201, 168, 76, 0.3); }
-  50% { box-shadow: 0 0 20px rgba(201, 168, 76, 0.6), 0 0 40px rgba(201, 168, 76, 0.2); }
-}
-
-@keyframes gem-pulse {
-  0%, 100% { box-shadow: 0 0 6px var(--gem-light); }
-  50% { box-shadow: 0 0 16px var(--gem-glow), 0 0 30px rgba(79, 179, 200, 0.3); }
-}
-
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-glow-pulse { animation: glow-pulse 3s ease-in-out infinite; }
-.animate-gem-pulse { animation: gem-pulse 2.5s ease-in-out infinite; }
-.animate-fade-in-up { animation: fade-in-up 0.5s ease both; }
-
-/* Staggered fade-in delays */
-.delay-100 { animation-delay: 0.1s; }
-.delay-200 { animation-delay: 0.2s; }
-.delay-300 { animation-delay: 0.3s; }
-.delay-400 { animation-delay: 0.4s; }
-.delay-500 { animation-delay: 0.5s; }
-
-/* =============================================
-   SECTION HEADING STYLE
-   ============================================= */
-.section-heading {
-  font-family: 'Cinzel', serif;
-  color: var(--ink-mid);
-  border-bottom: 1px solid var(--bronze-frame);
-  padding-bottom: 0.5rem;
-  margin-bottom: 1rem;
-  position: relative;
-}
-
-.section-heading::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: 40px;
-  height: 2px;
-  background: var(--gold-bright);
-}
-
-/* =============================================
-   RESPONSIVE BREAKPOINTS HELPER
-   ============================================= */
-@media (max-width: 768px) {
-  .arch-frame {
-    padding: 1rem;
-  }
 }
