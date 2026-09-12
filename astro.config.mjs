@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
+import icon from 'astro-icon';
 
 import node from '@astrojs/node';
 
@@ -10,7 +11,7 @@ export default defineConfig({
   site: 'https://projects.epeat.com.py',
   base: process.env.BASE_PATH || '/',
   output: 'server',
-  integrations: [react()],
+  integrations: [react(), icon()],
 
   vite: {
     plugins: [tailwindcss()],

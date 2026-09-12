@@ -1,0 +1,231 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { Icon } from 'astro-icon/components';
+import { db } from '../../lib/db';
+import { reports, attacks, revives } from '../../lib/schema';
+import { eq, and, gte, lte, asc } from 'drizzle-orm';
+import { buildWarMetrics, type RawAttack, type RawRevive, type WarMetricsResult } from '../../lib/warMetrics';
+import { assignAccolades } from '../../lib/accolades';
+
+const reportName = Astro.url.searchParams.get('reportName');
+const fromParam = Astro.url.searchParams.get('from');
+const toParam = Astro.url.searchParams.get('to');
+const warResultParam = Astro.url.searchParams.get('warResult');
+const isVictoryParam = Astro.url.searchParams.get('isVictory');
+
+let metricsResult: WarMetricsResult | null = null;
+let error: string | null = null;
+let warResult = 'unknown';
+
+try {
+  // If we have a saved report name, load it directly
+  if (reportName) {
+    const reportList = await db.select().from(reports).where(eq(reports.name, reportName)).limit(1);
+    if (reportList.length > 0 && reportList[0].data) {
+      metricsResult = reportList[0].data as unknown as WarMetricsResult;
+      warResult = reportList[0].war_result || 'unknown';
+    } else {
+      error = "Report not found.";
+    }
+  } else if (fromParam && toParam) {
+    const from = parseInt(fromParam, 10);
+    const to = parseInt(toParam, 10);
+    
+    // Simulate what the API does to fetch members (we'll just use what's in DB to avoid torn api calls here)
+    const memberRoles = new Map<number, string>();
+    const memberNames = new Map<number, string>();
+    let ourFactionId = 0; // We'll infer it like the API does
+
+    const attacksResult = await db.select({
+      id: attacks.id,
+      started: attacks.started,
+      attacker_id: attacks.attacker_id,
+      attacker_name: attacks.attacker_name,
+      attacker_faction_id: attacks.attacker_faction_id,
+      defender_id: attacks.defender_id,
+      defender_name: attacks.defender_name,
+      defender_faction_id: attacks.defender_faction_id,
+      defender_faction_name: attacks.defender_faction_name,
+      mod_war: attacks.mod_war,
+      chain: attacks.chain,
+      result: attacks.result,
+      respect_gain: attacks.respect_gain,
+      mod_fair_fight: attacks.mod_fair_fight,
+      mod_retaliation: attacks.mod_retaliation,
+      mod_group: attacks.mod_group,
+      mod_overseas: attacks.mod_overseas,
+      mod_chain: attacks.mod_chain
+    }).from(attacks)
+      .where(and(gte(attacks.started, from), lte(attacks.started, to)))
+      .orderBy(asc(attacks.started));
+
+    if (attacksResult.length > 0) {
+      const warAttack = attacksResult.find(a => a.mod_war === 2);
+      if (warAttack && warAttack.attacker_faction_id) {
+        ourFactionId = warAttack.attacker_faction_id;
+      } else if (attacksResult[0].attacker_faction_id) {
+        ourFactionId = attacksResult[0].attacker_faction_id;
+      }
+    }
+
+    const revivesResult = await db.select({
+      id: revives.id,
+      timestamp: revives.timestamp,
+      reviver_id: revives.reviver_id,
+      reviver_name: revives.reviver_name,
+      reviver_faction_id: revives.reviver_faction_id,
+      reviver_skill: revives.reviver_skill,
+      target_id: revives.target_id,
+      target_name: revives.target_name,
+      target_faction_id: revives.target_faction_id,
+      target_faction_name: revives.target_faction_name,
+      success_chance: revives.success_chance,
+      result: revives.result
+    }).from(revives)
+      .where(and(gte(revives.timestamp, from), lte(revives.timestamp, to)))
+      .orderBy(asc(revives.timestamp));
+
+    metricsResult = buildWarMetrics(
+      attacksResult as RawAttack[],
+      revivesResult as RawRevive[],
+      ourFactionId,
+      memberRoles,
+      memberNames
+    );
+    if (warResultParam) {
+      warResult = warResultParam;
+    }
+  } else {
+    error = "Missing parameters. Please provide reportName or from/to timestamps.";
+  }
+} catch (e) {
+  console.error("Error loading accolades:", e);
+  error = e instanceof Error ? e.message : "Unknown error occurred.";
+}
+
+let isVictory = true;
+if (isVictoryParam !== null) {
+  isVictory = isVictoryParam === 'true';
+} else if (warResult === 'defeat') {
+  isVictory = false;
+}
+
+let assignedData: ReturnType<typeof assignAccolades> = [];
+if (metricsResult) {
+  assignedData = assignAccolades(metricsResult, isVictory);
+  // Sort the members from highest prestige to lowest
+  assignedData.sort((a, b) => {
+    const aMaxPrestige = Math.max(...a.assigned.map(acc => acc.prestige), 0);
+    const bMaxPrestige = Math.max(...b.assigned.map(acc => acc.prestige), 0);
+    return bMaxPrestige - aMaxPrestige;
+  });
+}
+
+const currentUrl = new URL(Astro.request.url);
+const victoryUrl = new URL(currentUrl.toString());
+victoryUrl.searchParams.set('isVictory', 'true');
+const defeatUrl = new URL(currentUrl.toString());
+defeatUrl.searchParams.set('isVictory', 'false');
+---
+
+<BaseLayout title="War Accolades" description="Rosharan Alliance — War Accolades" activeNav="/war">
+  <div class="max-w-6xl mx-auto px-4 py-8">
+    
+    <div class="flex flex-col md:flex-row items-center gap-4 mb-8 justify-between">
+      <a href="/war" class="btn btn-ghost btn-sm shrink-0">
+        <Icon name="game-icons:previous-button" class="size-4" />
+        Back to War Report
+      </a>
+      <h2 class="header-title text-2xl md:text-3xl font-black uppercase tracking-wider text-center">
+        🏆 War Accolades
+      </h2>
+      
+      {warResult === 'unknown' ? (
+        <div class="join shrink-0">
+          <a href={victoryUrl.pathname + victoryUrl.search} class={`btn btn-sm join-item ${isVictory ? 'btn-success' : 'btn-ghost'}`}>Victory</a>
+          <a href={defeatUrl.pathname + defeatUrl.search} class={`btn btn-sm join-item ${!isVictory ? 'btn-error' : 'btn-ghost'}`}>Defeat</a>
+        </div>
+      ) : (
+        <div class="shrink-0">
+          <span class={`badge badge-lg ${warResult === 'victory' ? 'badge-success' : 'badge-error'}`}>
+            {warResult === 'victory' ? 'Victory' : 'Defeat'}
+          </span>
+        </div>
+      )}
+    </div>
+
+    {error && (
+      <div class="alert alert-error">
+        <Icon name="game-icons:hazard-sign" class="size-6" />
+        <span>{error}</span>
+      </div>
+    )}
+
+    {!error && assignedData.length === 0 && (
+      <div class="text-center py-16 text-base-content/60">
+        <Icon name="game-icons:empty-chessboard" class="size-16 mx-auto mb-4 opacity-50" />
+        <p>No accolades awarded for this report.</p>
+        <p class="text-sm mt-2">Make sure there is enough valid data to compute accolades.</p>
+      </div>
+    )}
+
+    {!error && assignedData.length > 0 && (
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {assignedData.map((member) => (
+          <div class="card bg-base-200 shadow-xl border border-base-content/10 overflow-hidden">
+            <div class="card-body p-5">
+              
+              <h3 class="card-title text-lg font-cinzel text-primary mb-4 flex items-center gap-3 border-b border-base-content/10 pb-2">
+                <div class="avatar placeholder">
+                  <div class="bg-neutral text-neutral-content rounded-full w-10">
+                    <span class="text-sm">{member.memberName.substring(0, 2).toUpperCase()}</span>
+                  </div>
+                </div>
+                {member.memberName}
+              </h3>
+
+              <div class="flex flex-col gap-3">
+                {member.assigned.map((accolade) => (
+                  <div class="flex items-start gap-3 bg-base-100 p-3 rounded-lg border border-primary/20 shadow-sm relative group">
+                    <div class="text-primary shrink-0 mt-1">
+                      <Icon name={accolade.icon || 'game-icons:stars-stack'} class="size-8" />
+                    </div>
+                    <div>
+                      <h4 class="font-bold text-sm tracking-wide">{accolade.title}</h4>
+                      <p class="text-xs text-base-content/70 mt-1 leading-relaxed">{accolade.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {member.applicable.length > 0 && (
+                <div class="collapse collapse-arrow bg-base-100 border border-base-content/10 mt-4 rounded-lg">
+                  <input type="checkbox" /> 
+                  <div class="collapse-title text-sm font-medium flex items-center gap-2">
+                    <Icon name="game-icons:tied-scroll" class="size-4 opacity-70" />
+                    Other Applicable Accolades ({member.applicable.length})
+                  </div>
+                  <div class="collapse-content"> 
+                    <ul class="space-y-3 pt-2">
+                      {member.applicable.map((accolade) => (
+                        <li class="flex items-start gap-2 text-xs">
+                          <Icon name={accolade.icon || 'game-icons:stars-stack'} class="size-4 text-base-content/50 shrink-0 mt-0.5" />
+                          <div>
+                            <strong class="text-base-content/90 block">{accolade.title}</strong>
+                            <span class="text-base-content/60">{accolade.description}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+
+  </div>
+</BaseLayout>

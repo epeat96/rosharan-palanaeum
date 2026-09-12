@@ -1,9 +1,13 @@
 import type { APIRoute } from 'astro';
-
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { db } from '../../../lib/db';
 
 export const POST: APIRoute = async () => {
   try {
-        return new Response(JSON.stringify({ ok: true }), {
+    // Run Drizzle migrations programmatically
+    await migrate(db, { migrationsFolder: './drizzle' });
+    
+    return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });

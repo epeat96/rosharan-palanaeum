@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { fetchTornApi } from '../../../lib/torn-api';
+import { getFactionId } from '../../../lib/auth';
 
 export const GET: APIRoute = async ({ request }) => {
   try {
@@ -30,8 +31,15 @@ export const GET: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'Invalid response from Torn API' }), { status: 400 });
     }
 
-    const { start, end } = data.rankedwarreport;
-    return new Response(JSON.stringify({ start, end }), {
+    const { start, end, winner } = data.rankedwarreport;
+    const ourFactionId = await getFactionId(request);
+    
+    let warResult = 'unknown';
+    if (ourFactionId && winner) {
+      warResult = ourFactionId === winner ? 'victory' : 'defeat';
+    }
+
+    return new Response(JSON.stringify({ start, end, warResult }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });

@@ -1,0 +1,1 @@
+ALTER TABLE "reports" ADD COLUMN "war_result" text DEFAULT 'unknown';

@@ -90,6 +90,7 @@ export default function WarReport() {
   const [endTime, setEndTime] = useState('23:59:59');
 
   const [warId, setWarId] = useState('');
+  const [warResult, setWarResult] = useState('unknown');
 
   // Status
   const [attackStatus, setAttackStatus] = useState<JobStatus>('idle');
@@ -121,7 +122,7 @@ export default function WarReport() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to fetch war details');
       
-      const { start, end } = data;
+      const { start, end, warResult: fetchedResult } = data;
       
       // Update inputs for UX
       const startDateObj = new Date(start * 1000);
@@ -130,6 +131,7 @@ export default function WarReport() {
       setStartTime(startDateObj.toISOString().substr(11, 8));
       setEndDate(formatDate(endDateObj));
       setEndTime(endDateObj.toISOString().substr(11, 8));
+      if (fetchedResult) setWarResult(fetchedResult);
       
       return { fromTs: start, toTs: end };
     }
@@ -283,7 +285,7 @@ export default function WarReport() {
       const name = saveNameInput.trim();
       const res = await apiFetch(`/api/war/reports`, {
         method: 'POST',
-        body: JSON.stringify({ name, data: report }),
+        body: JSON.stringify({ name, data: report, warResult }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -424,6 +426,12 @@ export default function WarReport() {
                 >
                   Raw Data
                 </button>
+                <a
+                  href={`/war/accolades?${currentReportName ? `reportName=${encodeURIComponent(currentReportName)}` : `from=${toUTCTimestamp(startDate, startTime)}&to=${toUTCTimestamp(endDate, endTime)}&warResult=${warResult}`}`}
+                  className="btn btn-sm join-item btn-secondary btn-outline"
+                >
+                  🏆 Accolades
+                </a>
               </div>
             </div>
             {!currentReportName && (
