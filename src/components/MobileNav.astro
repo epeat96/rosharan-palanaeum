@@ -11,16 +11,17 @@ const tabs = [
   { href: `${base}/tools/dashboard`, label: 'Dash', icon: '🔮' },
   { href: `${base}/roster`, label: 'Roster', icon: '👥' },
   { href: `${base}/war`, label: 'War', icon: '⚔️' },
-  { href: `${base}/admin`, label: 'Admin', icon: '🛡️', adminOnly: true },
+  { href: `${base}/admin`, label: 'Admin', icon: '⚙️', adminOnly: true },
 ];
 
 function isTabActive(href: string) {
-  if (activeNav === href) return true;
+  const normalizedActive = (base && activeNav.startsWith(base)) ? activeNav : `${base}${activeNav.startsWith('/') ? activeNav : `/${activeNav}`}`;
+  if (normalizedActive === href) return true;
   // Handle base path or guide subroutes
-  if (href === `${base}/` && (activeNav === '' || activeNav === '/' || activeNav === '/guides' || activeNav.startsWith('/guides/'))) {
+  if (href === `${base}/` && (normalizedActive === `${base}/` || normalizedActive === `${base}/guides` || normalizedActive.startsWith(`${base}/guides/`))) {
     return true;
   }
-  if (href !== `${base}/` && (activeNav === href || activeNav.startsWith(`${href}/`))) return true;
+  if (href !== `${base}/` && (normalizedActive === href || normalizedActive.startsWith(`${href}/`))) return true;
   return false;
 }
 ---

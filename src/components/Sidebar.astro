@@ -10,17 +10,18 @@ const { activeNav = '', isAdmin = false } = Astro.props;
 const navLinks = [
   { href: `${base}/`, label: 'Info & Guides', icon: '📖' },
   { href: `${base}/tools/dashboard`, label: 'Dashboard', icon: '🔮' },
-  { href: `${base}/roster`, label: 'Roster', icon: '🛡️' },
+  { href: `${base}/roster`, label: 'Roster', icon: '👥' },
   { href: `${base}/war`, label: 'War', icon: '⚔️' },
   { href: `${base}/admin`, label: 'Admin', icon: '⚙️', adminOnly: true },
 ];
 
 function isNavActive(href: string) {
-  if (activeNav === href) return true;
-  if (href === `${base}/` && (activeNav === '' || activeNav === '/' || activeNav === '/guides' || activeNav.startsWith('/guides/'))) {
+  const normalizedActive = (base && activeNav.startsWith(base)) ? activeNav : `${base}${activeNav.startsWith('/') ? activeNav : `/${activeNav}`}`;
+  if (normalizedActive === href) return true;
+  if (href === `${base}/` && (normalizedActive === `${base}/` || normalizedActive === `${base}/guides` || normalizedActive.startsWith(`${base}/guides/`))) {
     return true;
   }
-  if (href !== `${base}/` && (activeNav === href || activeNav.startsWith(`${href}/`))) return true;
+  if (href !== `${base}/` && (normalizedActive === href || normalizedActive.startsWith(`${href}/`))) return true;
   return false;
 }
 ---
