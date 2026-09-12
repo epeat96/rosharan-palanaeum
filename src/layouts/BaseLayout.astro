@@ -3,6 +3,7 @@ import '../styles/global.css';
 import AuthGate from '../components/AuthGate';
 import UserProfile from '../components/UserProfile';
 import MobileNav from '../components/MobileNav.astro';
+import { verifyJwt } from '../lib/jwt';
 
 interface Props {
   title: string;
@@ -15,6 +16,11 @@ const {
   description = 'The Rosharan Palanaeum — Knowledge base and utility dashboard for the Rosharan Alliance faction.',
   activeNav = '',
 } = Astro.props;
+
+const jwtCookie = Astro.cookies.get('rosharan_jwt')?.value;
+const authData = jwtCookie ? await verifyJwt(jwtCookie) : null;
+const isAuthenticated = !!authData;
+const isAdmin = authData?.position === 'Leader' || authData?.position === 'Co-leader';
 
 const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
@@ -49,7 +55,7 @@ function isNavActive(href: string) {
   <body class="min-h-screen flex flex-col bg-base-200">
 
     <!-- Auth Gate -->
-    <AuthGate client:only="react" />
+    <AuthGate client:only="react" initiallyAuthenticated={isAuthenticated} />
 
     <!-- Header -->
     <header class="navbar bg-base-100 border-b border-primary/20 shadow-lg px-4 md:px-8">
@@ -71,7 +77,7 @@ function isNavActive(href: string) {
               class:list={[
                 'btn btn-ghost btn-sm font-[Cinzel,serif] text-xs tracking-widest uppercase',
                 active ? 'btn-active text-primary' : '',
-                adminOnly ? 'admin-only hidden' : '',
+                adminOnly ? (isAdmin ? '' : 'admin-only hidden') : '',
               ]}
             >
               {label}

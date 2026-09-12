@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { db } from '../../../lib/db';
 import { attacks } from '../../../lib/schema';
 import { fetchTornApi } from '../../../lib/torn-api';
+import { getFactionId } from '../../../lib/auth';
 import {
   getNextUrl,
   isExhausted,
@@ -9,6 +10,8 @@ import {
   sleep,
   REQUEST_DELAY,
 } from '../../../lib/torn-pagination';
+
+const ALLOWED_FACTION_IDS = [55523, 53765, 56416];
 
 interface TornAttack {
   id: number;
@@ -89,27 +92,47 @@ function flattenAttackToDrizzle(a: TornAttack) {
 }
 
 export const POST: APIRoute = async ({ request }) => {
-  // Auth
+  // Auth — verify key exists and belongs to an allowed faction
   const apiKey = request.headers.get('X-Torn-ApiKey');
   if (!apiKey) {
     return new Response(JSON.stringify({ error: 'Missing or invalid X-Torn-ApiKey header' }), { status: 401 });
   }
 
-  // Body
+  const factionId = await getFactionId(request);
+  if (!factionId || !ALLOWED_FACTION_IDS.includes(factionId)) {
+    return new Response(JSON.stringify({ error: 'Unauthorized: not a member of an allowed faction' }), { status: 403 });
+  }
+
+  // Body — strictly validate from and to as positive integers
   let from: number, to: number;
   try {
     const body = await request.json();
     from = body.from;
     to = body.to;
-    if (!from || !to || from >= to) throw new Error('Invalid range');
+    if (
+      typeof from !== 'number' ||
+      typeof to !== 'number' ||
+      !Number.isInteger(from) ||
+      !Number.isInteger(to) ||
+      from <= 0 ||
+      to <= 0 ||
+      from >= to
+    ) {
+      throw new Error('Invalid range');
+    }
   } catch {
-    return new Response(JSON.stringify({ error: 'Invalid body. Expected { from, to }' }), { status: 400 });
+    return new Response(JSON.stringify({ error: 'Invalid body. Expected { from, to } as integers with from < to' }), { status: 400 });
   }
 
   try {
-
-
-    let url = `https://api.torn.com/v2/faction/attacks?limit=100&sort=ASC&from=${from}&to=${to}&key=${apiKey}`;
+    const searchParams = new URLSearchParams({
+      limit: '100',
+      sort: 'ASC',
+      from: String(from),
+      to: String(to),
+      key: apiKey,
+    });
+    let url = `https://api.torn.com/v2/faction/attacks?${searchParams.toString()}`;
     let page = 0;
     let totalInserted = 0;
 
@@ -142,10 +165,16 @@ export const POST: APIRoute = async ({ request }) => {
       const nextUrl = getNextUrl(data);
       if (!nextUrl) break;
 
-      // Append API key if missing
+      // Append API key safely if missing
       let fullNextUrl = nextUrl;
       if (!fullNextUrl.includes('key=')) {
-        fullNextUrl += (fullNextUrl.includes('?') ? '&' : '?') + `key=${apiKey}`;
+        try {
+          const nextObj = new URL(fullNextUrl);
+          nextObj.searchParams.set('key', apiKey);
+          fullNextUrl = nextObj.toString();
+        } catch {
+          fullNextUrl += (fullNextUrl.includes('?') ? '&' : '?') + `key=${encodeURIComponent(apiKey)}`;
+        }
       }
 
       if (isExhausted(fullNextUrl, to)) break;

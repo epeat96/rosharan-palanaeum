@@ -8,8 +8,10 @@ services:
     depends_on:
       - db
     environment:
-      # In production, these should ideally come from an .env file
-      - DATABASE_URL=postgresql://rosharan:secret_pass@db:5432/rosharan_db
+      # Defaults allow out-of-the-box deployment with `docker compose up -d --build`
+      # Can be overridden via environment variables if desired
+      - DATABASE_URL=${DATABASE_URL:-postgresql://rosharan:${POSTGRES_PASSWORD:-secret_pass}@db:5432/rosharan_db}
+      - JWT_SECRET=${JWT_SECRET:-rosharan-palanaeum-fallback-dev-secret-42}
     command: sh -c "npx drizzle-kit push && node ./dist/server/entry.mjs"
     # Replace 'proxy' with the actual network Traefik uses in your infra
     networks:
@@ -34,7 +36,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: rosharan
-      POSTGRES_PASSWORD: secret_pass
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret_pass}
       POSTGRES_DB: rosharan_db
     volumes:
       - pgdata:/var/lib/postgresql/data

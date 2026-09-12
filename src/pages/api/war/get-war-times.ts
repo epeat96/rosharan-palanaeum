@@ -11,7 +11,16 @@ export const GET: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'Missing warId or API key' }), { status: 400 });
     }
 
-    const res = await fetchTornApi(`https://api.torn.com/v2/faction/${warId}/rankedwarreport?key=${apiKey}`);
+    // Validate warId is a positive integer to prevent path manipulation
+    const warIdNum = parseInt(warId, 10);
+    if (isNaN(warIdNum) || warIdNum <= 0 || String(warIdNum) !== warId) {
+      return new Response(JSON.stringify({ error: 'Invalid warId' }), { status: 400 });
+    }
+
+    const searchParams = new URLSearchParams({
+      key: apiKey,
+    });
+    const res = await fetchTornApi(`https://api.torn.com/v2/faction/${warIdNum}/rankedwarreport?${searchParams.toString()}`);
     if (!res.ok) {
       return new Response(JSON.stringify({ error: 'Failed to fetch war report' }), { status: res.status });
     }

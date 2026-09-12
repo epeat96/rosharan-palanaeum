@@ -4,6 +4,7 @@ import { db } from '../../lib/db';
 import { guides } from '../../lib/schema';
 import { eq } from 'drizzle-orm';
 import { marked } from 'marked';
+import sanitizeHtml from 'sanitize-html';
 
 const { slug } = Astro.params;
 
@@ -17,7 +18,33 @@ if (guideRecords.length === 0) {
 }
 
 const guide = guideRecords[0];
-const htmlContent = marked.parse(guide.content);
+const rawHtml = await marked.parse(guide.content);
+const htmlContent = sanitizeHtml(rawHtml, {
+  allowedTags: sanitizeHtml.defaults.allowedTags.concat(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'img', 'del', 's']),
+  allowedAttributes: {
+    ...sanitizeHtml.defaults.allowedAttributes,
+    'a': ['href', 'name', 'target', 'rel'],
+    'img': ['src', 'alt', 'title', 'width', 'height'],
+    'code': ['class'],     // for syntax highlighting classes
+    'pre': ['class'],
+  },
+  // Force external links to be safe.
+  // A URL is internal only if it starts with a single '/' (not '//') or '#'.
+  // Protocol-relative URLs like '//evil.example' must be treated as external.
+  transformTags: {
+    'a': (tagName: string, attribs: Record<string, string>) => {
+      const href = attribs.href ?? '';
+      const isInternal = (href.startsWith('/') && !href.startsWith('//')) || href.startsWith('#');
+      return {
+        tagName,
+        attribs: {
+          ...attribs,
+          ...(!isInternal && href ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
+        },
+      };
+    },
+  },
+});
 const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 ---
 

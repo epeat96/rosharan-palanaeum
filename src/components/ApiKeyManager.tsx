@@ -1,6 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 const STORAGE_KEY = 'rosharan_torn_api_key';
+
+const AUTH_STORAGE_KEYS = [
+  STORAGE_KEY,
+  'rosharan_auth_verified',
+  'rosharan_player_name',
+  'rosharan_player_id',
+  'rosharan_faction_name',
+  'rosharan_faction_id',
+  'rosharan_faction_position',
+  'rosharan_can_edit_guides',
+];
 
 interface ApiKeyManagerProps {
   /** Called with the key whenever it changes (set or cleared) */
@@ -11,8 +22,37 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
   const [storedKey, setStoredKey] = useState<string | null>(null);
   const [inputValue, setInputValue] = useState('');
   const [isVisible, setIsVisible] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'saved' | 'cleared'>('idle');
+  const [status, setStatus] = useState<'idle' | 'saved' | 'cleared' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+
+  const statusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const setStatusWithTimeout = useCallback(
+    (newStatus: 'idle' | 'saved' | 'cleared' | 'error', delay: number) => {
+      if (statusTimeoutRef.current) {
+        clearTimeout(statusTimeoutRef.current);
+      }
+      setStatus(newStatus);
+      if (newStatus !== 'idle') {
+        statusTimeoutRef.current = setTimeout(() => {
+          setStatus('idle');
+          statusTimeoutRef.current = null;
+        }, delay);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      if (statusTimeoutRef.current) {
+        clearTimeout(statusTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Read from localStorage on client mount only
   useEffect(() => {
@@ -26,38 +66,117 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
     } catch {
       // localStorage unavailable (private browsing, etc.)
     }
-  }, []);
-
-  const handleSave = useCallback(() => {
-    const trimmed = inputValue.trim();
-    if (!trimmed) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, trimmed);
-      setStoredKey(trimmed);
-      setInputValue('');
-      setStatus('saved');
-      onKeyChange?.(trimmed);
-      setTimeout(() => setStatus('idle'), 2500);
-    } catch {
-      console.error('Failed to write API key to localStorage');
-    }
-  }, [inputValue, onKeyChange]);
-
-  const handleClear = useCallback(() => {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      setStoredKey(null);
-      setInputValue('');
-      setStatus('cleared');
-      onKeyChange?.(null);
-      setTimeout(() => setStatus('idle'), 2500);
-    } catch {
-      console.error('Failed to remove API key from localStorage');
-    }
   }, [onKeyChange]);
 
+  const isSubmitting = isLoading || isClearing;
+
+  const handleSave = useCallback(async () => {
+    const trimmed = inputValue.trim();
+    if (!trimmed || isSubmitting) return;
+
+    setIsLoading(true);
+    setStatus('idle');
+    setErrorMessage(null);
+
+    // Attempt to verify and get new JWT cookie
+    try {
+      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+      const res = await fetch(`${base}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: trimmed }),
+      });
+
+      if (!res.ok) {
+        let msg = 'Failed to verify API key';
+        try {
+          const data = await res.json();
+          if (data?.error) {
+            if (data.detail && data.detail !== data.error) {
+              msg = `${data.error}: ${data.detail}`;
+            } else if (data.wrongFactionName) {
+              msg = `${data.error}: ${data.wrongFactionName}`;
+            } else {
+              msg = data.error;
+            }
+          } else if (data?.detail) {
+            msg = data.detail;
+          }
+        } catch {
+          // ignore non-JSON error
+        }
+        console.error('Failed to verify new API key:', msg);
+        setErrorMessage(msg);
+        setStatusWithTimeout('error', 4000);
+        return;
+      }
+
+      const data = await res.json();
+
+      try {
+        localStorage.setItem(STORAGE_KEY, trimmed);
+        localStorage.setItem('rosharan_auth_verified', 'true');
+        localStorage.setItem('rosharan_player_name', data.name ?? '');
+        localStorage.setItem('rosharan_player_id', String(data.id ?? ''));
+        localStorage.setItem('rosharan_faction_name', data.factionName ?? '');
+        localStorage.setItem('rosharan_faction_id', String(data.factionId ?? ''));
+        localStorage.setItem('rosharan_faction_position', data.position ?? '');
+        localStorage.removeItem('rosharan_can_edit_guides');
+      } catch {
+        // localStorage unavailable
+      }
+
+      window.dispatchEvent(new Event('rosharan_auth_success'));
+
+      setStoredKey(trimmed);
+      setInputValue('');
+      setStatusWithTimeout('saved', 2500);
+      onKeyChange?.(trimmed);
+
+      // Reload so new permissions apply
+      setTimeout(() => window.location.reload(), 1000);
+    } catch (err) {
+      console.error('Failed to update API key', err);
+      setErrorMessage('Failed to connect to verification service');
+      setStatusWithTimeout('error', 4000);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [inputValue, isSubmitting, onKeyChange, setStatusWithTimeout]);
+
+  const handleClear = useCallback(async () => {
+    if (isSubmitting) return;
+
+    setIsClearing(true);
+    setStatus('idle');
+    setErrorMessage(null);
+
+    try {
+      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+      await fetch(`${base}/api/auth/logout`, {
+        method: 'POST',
+        headers: storedKey ? { 'X-Torn-ApiKey': storedKey } : undefined,
+      });
+    } catch (err) {
+      console.error('Failed to clear API key on server', err);
+    } finally {
+      try {
+        AUTH_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+      } catch {
+        // localStorage unavailable
+      }
+      setStoredKey(null);
+      setInputValue('');
+      setStatusWithTimeout('cleared', 2500);
+      setIsClearing(false);
+      onKeyChange?.(null);
+
+      setTimeout(() => window.location.reload(), 1000);
+    }
+  }, [isSubmitting, storedKey, onKeyChange, setStatusWithTimeout]);
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') handleSave();
+    if (e.key === 'Enter' && !isSubmitting && inputValue.trim()) handleSave();
     if (e.key === 'Escape') setInputValue('');
   };
 
@@ -93,8 +212,7 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
 
       {/* Security notice */}
       <p className="text-xs mb-4 text-base-content/60 italic border-l-2 border-primary/40 pl-3 leading-relaxed">
-        Your API key is stored <strong>only in this browser's localStorage</strong>. It is never
-        sent to any server and never leaves your device.
+        Your API key is verified with Torn and securely exchanged for an encrypted session cookie. It is stored locally in your browser.
       </p>
 
       {/* Current key status */}
@@ -135,6 +253,7 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
           value={inputValue}
           onChange={e => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
+          disabled={isSubmitting}
           autoComplete="off"
           spellCheck={false}
           aria-label="Torn API key input"
@@ -142,20 +261,28 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
         <button
           id="api-key-save-btn"
           onClick={handleSave}
-          disabled={!inputValue.trim()}
+          disabled={!inputValue.trim() || isSubmitting}
           className="btn btn-primary"
           aria-label="Save API key"
         >
-          Save
+          {isLoading ? (
+            <>
+              <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+              <span>Verifying...</span>
+            </>
+          ) : (
+            'Save'
+          )}
         </button>
         {storedKey && (
           <button
             id="api-key-clear-btn"
             onClick={handleClear}
+            disabled={isSubmitting}
             className="btn btn-error"
             aria-label="Clear stored API key"
           >
-            Clear
+            {isClearing ? 'Clearing...' : 'Clear'}
           </button>
         )}
       </div>
@@ -163,11 +290,16 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
       {/* Status toast */}
       {status !== 'idle' && (
         <div
+          id={status === 'error' ? 'api-key-error-toast' : 'api-key-status-toast'}
           className={`alert ${status === 'saved' ? 'alert-success' : 'alert-error'} mt-3 text-xs py-2`}
-          role="status"
-          aria-live="polite"
+          role={status === 'error' ? 'alert' : 'status'}
+          aria-live={status === 'error' ? 'assertive' : 'polite'}
         >
-          <span>{status === 'saved' ? '✦ Key saved to localStorage' : '✦ Key cleared from localStorage'}</span>
+          <span>
+            {status === 'saved' && '✦ Key saved to localStorage'}
+            {status === 'cleared' && '✦ Key cleared from localStorage'}
+            {status === 'error' && `✦ ${errorMessage || 'Failed to verify API key'}`}
+          </span>
         </div>
       )}
     </div>

@@ -11,7 +11,12 @@ services:
     ports:
       - "4321:4321"
     environment:
-      - DATABASE_URL=postgresql://rosharan:secret_pass@db:5432/rosharan_db
+      # DATABASE_URL must be provided as a complete, pre-encoded connection string.
+      # Do NOT interpolate POSTGRES_PASSWORD here — special characters in passwords
+      # break URI parsing. Set DATABASE_URL in your .env file (or use .env.dev locally).
+      # Example: DATABASE_URL=postgresql://rosharan:my%40pass@db:5432/rosharan_db
+      - DATABASE_URL=${DATABASE_URL:-postgresql://rosharan:${POSTGRES_PASSWORD:-secret_pass}@db:5432/rosharan_db}
+      - JWT_SECRET=${JWT_SECRET:-rosharan-palanaeum-fallback-dev-secret-42}
     # Install deps then start the dev server with hot reload
     command: sh -c "npm install && npm run db:generate && npm run db:push && npm run dev -- --host 0.0.0.0"
     depends_on:
@@ -24,7 +29,7 @@ services:
     container_name: rosharan-db-dev
     environment:
       POSTGRES_USER: rosharan
-      POSTGRES_PASSWORD: secret_pass
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret_pass}
       POSTGRES_DB: rosharan_db
     ports:
       - "5432:5432" # Expose so you can connect via GUI tools locally
