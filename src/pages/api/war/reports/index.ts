@@ -28,7 +28,7 @@ export const GET: APIRoute = async ({ request }) => {
 export const POST: APIRoute = async ({ request }) => {
   try {
     const body = await request.json();
-    const { name, data } = body;
+    const { name, data, warResult } = body;
     if (!name || !data) {
       return new Response(JSON.stringify({ error: 'Missing name or data' }), { status: 400 });
     }
@@ -39,9 +39,10 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const createdAt = Math.floor(Date.now() / 1000);
-    await db.insert(reports).values({ name, faction_id: factionId, created_at: createdAt, data }).onConflictDoUpdate({
+    const wr = warResult || 'unknown';
+    await db.insert(reports).values({ name, faction_id: factionId, created_at: createdAt, data, war_result: wr }).onConflictDoUpdate({
       target: [reports.name, reports.faction_id],
-      set: { data, created_at: createdAt }
+      set: { data, created_at: createdAt, war_result: wr }
     });
 
     return new Response(JSON.stringify({ ok: true }), {

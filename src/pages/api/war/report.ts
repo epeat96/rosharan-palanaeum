@@ -61,7 +61,12 @@ export const GET: APIRoute = async ({ request }) => {
       mod_war: attacks.mod_war,
       chain: attacks.chain,
       result: attacks.result,
-      respect_gain: attacks.respect_gain
+      respect_gain: attacks.respect_gain,
+      mod_fair_fight: attacks.mod_fair_fight,
+      mod_retaliation: attacks.mod_retaliation,
+      mod_group: attacks.mod_group,
+      mod_overseas: attacks.mod_overseas,
+      mod_chain: attacks.mod_chain
     }).from(attacks)
       .where(and(gte(attacks.started, from), lte(attacks.started, to)))
       .orderBy(asc(attacks.started));

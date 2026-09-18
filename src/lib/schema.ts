@@ -69,6 +69,7 @@ export const reports = pgTable('reports', {
   faction_id: bigint('faction_id', { mode: 'number' }).notNull(),
   created_at: bigint('created_at', { mode: 'number' }),
   data: jsonb('data'),
+  war_result: text('war_result').default('unknown'),
 }, (table) => {
   return {
     pk: primaryKey({ columns: [table.name, table.faction_id] })

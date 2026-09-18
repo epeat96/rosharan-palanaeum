@@ -17,6 +17,11 @@ export interface RawAttack {
   chain: number | null;
   result: string | null;
   respect_gain: number | null;
+  mod_fair_fight: number | null;
+  mod_group: number | null;
+  mod_retaliation: number | null;
+  mod_overseas: number | null;
+  mod_chain: number | null;
 }
 
 export interface RawRevive {
@@ -51,6 +56,15 @@ export interface MemberAttackMetrics {
   deviationPct: number;
   effectiveShares: number;
   losses: number;
+  // Accolade Aggregations
+  avgFairFight: number;
+  avgFairFightLosses: number; // for defeat accolades
+  retaliationHits: number;
+  groupAttacks: number;
+  overseasAttacks: number;
+  chainBonusHits: number;
+  mugs: number;
+  stalemates: number;
 }
 
 export interface MemberReviveMetrics {
@@ -366,18 +380,44 @@ export function buildWarMetrics(
     inside: number;
     validOutside: number;
     invalidOutside: number;
+    ffSum: number;
+    ffCount: number;
+    ffSumLosses: number; // for defeat accolades (when they were the defender and lost... wait, they are the attacker in this loop? actually for defeat we probably just look at their fair_fight when they won against someone bigger, or when they lost. The specs say "The Giant Slayer: Highest average fair fight multiplier on won hits." and "The Morale Booster: Lowest average fair fight multiplier." So actually it's just normal FF multiplier. I'll just use ffSum and ffCount for all valid won hits). Wait, the spec says "exclude values of 1.0 from losses/non-applicable hits". So I will only sum when mod_fair_fight != 1.0.
+    retaliationHits: number;
+    groupAttacks: number;
+    overseasAttacks: number;
+    chainBonusHits: number;
+    mugs: number;
+    stalemates: number;
   }>();
 
   for (const a of classifiedAttacks) {
     const id = a.attacker_id;
     if (!id) continue;
     if (!attackBreakdownMap.has(id)) {
-      attackBreakdownMap.set(id, { inside: 0, validOutside: 0, invalidOutside: 0 });
+      attackBreakdownMap.set(id, { 
+        inside: 0, validOutside: 0, invalidOutside: 0,
+        ffSum: 0, ffCount: 0, ffSumLosses: 0,
+        retaliationHits: 0, groupAttacks: 0, overseasAttacks: 0,
+        chainBonusHits: 0, mugs: 0, stalemates: 0
+      });
     }
     const entry = attackBreakdownMap.get(id)!;
     if (a.category === 'inside') entry.inside++;
     else if (a.category === 'valid_outside') entry.validOutside++;
     else if (a.category === 'invalid_outside') entry.invalidOutside++;
+
+    // Accolade Aggregations
+    if (a.mod_fair_fight && a.mod_fair_fight !== 1.0 && a.result !== 'Lost' && a.result !== 'Stalemate') {
+      entry.ffSum += a.mod_fair_fight;
+      entry.ffCount++;
+    }
+    if (a.mod_retaliation && a.mod_retaliation > 1.0) entry.retaliationHits++;
+    if (a.mod_group && a.mod_group > 1.0) entry.groupAttacks++;
+    if (a.mod_overseas && a.mod_overseas > 1.0) entry.overseasAttacks++;
+    if (a.mod_chain && a.mod_chain > 1.0) entry.chainBonusHits++; // actually Torn reports chain multipliers like 2.0.
+    if (a.result === 'Mugged') entry.mugs++;
+    if (a.result === 'Stalemate') entry.stalemates++;
   }
 
   // Pre-calculate valid scores for all members
@@ -406,7 +446,12 @@ export function buildWarMetrics(
 
   // Build final MemberAttackMetrics[]
   const memberAttacks: MemberAttackMetrics[] = memberScores.map(({ id, metrics: p, score }) => {
-    const breakdown = attackBreakdownMap.get(id) ?? { inside: 0, validOutside: 0, invalidOutside: 0 };
+    const breakdown = attackBreakdownMap.get(id) ?? { 
+      inside: 0, validOutside: 0, invalidOutside: 0,
+      ffSum: 0, ffCount: 0, ffSumLosses: 0,
+      retaliationHits: 0, groupAttacks: 0, overseasAttacks: 0,
+      chainBonusHits: 0, mugs: 0, stalemates: 0
+    };
     const rank = memberRoles.get(id) ?? '';
     const deviation = factionMeanValidScore > 0 ? (score - factionMeanValidScore) / factionMeanValidScore : 0;
     const shareTier = computeShareTier(deviation);
@@ -431,6 +476,15 @@ export function buildWarMetrics(
       deviationPct: Math.round(deviation * 1000) / 10,
       effectiveShares,
       losses: lossesMap.get(id) ?? 0,
+      // Accolade Aggregations
+      avgFairFight: breakdown.ffCount > 0 ? breakdown.ffSum / breakdown.ffCount : 0,
+      avgFairFightLosses: 0, // Simplified for now, uses won hits FF
+      retaliationHits: breakdown.retaliationHits,
+      groupAttacks: breakdown.groupAttacks,
+      overseasAttacks: breakdown.overseasAttacks,
+      chainBonusHits: breakdown.chainBonusHits,
+      mugs: breakdown.mugs,
+      stalemates: breakdown.stalemates,
     };
   }).sort((a, b) => b.validScore - a.validScore);
 
