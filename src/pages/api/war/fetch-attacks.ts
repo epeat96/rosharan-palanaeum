@@ -1,6 +1,5 @@
 import type { APIRoute } from 'astro';
-import { sql } from 'drizzle-orm';
-import { db } from '../../../lib/db';
+import { withDbTransaction } from '../../../lib/db';
 import { attacks } from '../../../lib/schema';
 import { createImportHandler } from '../../../lib/import-handler';
 
@@ -85,8 +84,7 @@ function flattenAttackToDrizzle(a: TornAttack) {
 const handleImport = createImportHandler({
   endpoint: 'attacks',
   mapRow: flattenAttackToDrizzle,
-  insertBatch: (values, remainingTime) => db.transaction(async tx => {
-    await tx.execute(sql`select set_config('statement_timeout', ${String(remainingTime())}, true)`);
+  insertBatch: (values, remainingTime) => withDbTransaction(remainingTime, async tx => {
     return tx.insert(attacks).values(values).onConflictDoNothing().returning({ id: attacks.id });
   }),
 });

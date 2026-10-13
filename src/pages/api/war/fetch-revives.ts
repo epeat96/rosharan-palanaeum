@@ -1,6 +1,5 @@
 import type { APIRoute } from 'astro';
-import { sql } from 'drizzle-orm';
-import { db } from '../../../lib/db';
+import { withDbTransaction } from '../../../lib/db';
 import { revives } from '../../../lib/schema';
 import { createImportHandler } from '../../../lib/import-handler';
 
@@ -56,8 +55,7 @@ function flattenReviveToDrizzle(r: TornRevive) {
 const handleImport = createImportHandler({
   endpoint: 'revives',
   mapRow: flattenReviveToDrizzle,
-  insertBatch: (values, remainingTime) => db.transaction(async tx => {
-    await tx.execute(sql`select set_config('statement_timeout', ${String(remainingTime())}, true)`);
+  insertBatch: (values, remainingTime) => withDbTransaction(remainingTime, async tx => {
     return tx.insert(revives).values(values).onConflictDoNothing().returning({ id: revives.id });
   }),
 });
