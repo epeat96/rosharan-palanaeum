@@ -8,7 +8,7 @@ const state = (query = '') => parseGuideDiscoveryState(new URLSearchParams(query
 test('normalizes and bounds untrusted query parameters without accepting invalid sorts/pages', () => {
   const parsed = state(`q=${'a'.repeat(250)}&tag=${'b'.repeat(100)}&sort=__proto__&page=-3`);
   assert.equal(parsed.query.length, 200);
-  assert.equal(parsed.tag.length, 80);
+  assert.equal(parsed.tag, 'b'.repeat(100));
   assert.equal(parsed.sort, 'featured');
   assert.equal(parsed.page, 1);
   assert.equal(state('q=++wind+++runner++&page=2.5').query, 'wind runner');
@@ -70,4 +70,53 @@ test('URLs preserve discovery state, safely encode values, and respect base path
   assert.equal(parsed.searchParams.get('page'), '3');
   assert.equal(guideDiscoveryUrl('/', state()), '/');
   assert.equal(guideDiscoveryUrl('/archive', state()), '/archive/');
+});
+
+// These regressions catch truncation/trim aliasing and hidden legacy metadata.
+test('oversized filters never alias a supported prefix or silently become all tags', () => {
+  const prefix = 'x'.repeat(80);
+  const entries = [guide('boundary', { tags: [prefix] }), guide('legacy', { tags: [prefix + 'different'] })];
+  for (const tag of [prefix + 'different', 'x'.repeat(81)]) {
+    const selection = parseGuideDiscoveryState(new URLSearchParams({ tag }));
+    assert.equal(selection.tag, tag);
+    assert.equal(discoverGuides(entries, selection).total, 0);
+    assert.equal(new URL(guideDiscoveryUrl('/', selection), 'https://example.test').searchParams.get('tag'), tag);
+  }
+  assert.deepEqual(discoverGuides(entries, state(`tag=${prefix}`)).items.map(g => g.slug), ['boundary']);
+});
+
+test('tag boundaries and whitespace identities survive matching, metadata and URL round trips', () => {
+  const tags = ['x'.repeat(79), 'x'.repeat(80), 'x'.repeat(81), 'war', ' war ', ' ', ''];
+  const entries = tags.map((tag, i) => guide(`tag-${i}`, { tags: [tag] }));
+  assert.deepEqual(new Set(discoverGuides(entries, state()).tags), new Set(tags));
+  for (const [tag, expected] of [[tags[0], 'tag-0'], [tags[1], 'tag-1'], ['war', 'tag-3'], [' war ', 'tag-4'], [' ', 'tag-5']]) {
+    const selection = parseGuideDiscoveryState(new URLSearchParams({ tag }));
+    assert.deepEqual(discoverGuides(entries, selection).items.map(g => g.slug), [expected]);
+    const roundTrip = new URL(guideDiscoveryUrl('/archive/', selection), 'https://example.test');
+    assert.equal(roundTrip.searchParams.get('tag'), tag);
+  }
+  assert.equal(discoverGuides([guide('plain', { tags: ['war'] })], state('tag=+war+')).total, 0);
+});
+
+// A locale-only slug tie preserves database input order and shifts page boundaries.
+test('collation-equivalent slugs have exact deterministic ties across input permutations and pages', () => {
+  const entries = [guide('é', { title: 'Same' }), guide('e\u0301', { title: 'Same' })];
+  for (const sort of ['featured', 'newest', 'oldest', 'title']) {
+    for (const input of [entries, [...entries].reverse()]) {
+      assert.deepEqual(discoverGuides(input, state(`sort=${sort}`)).items.map(g => g.slug), ['e\u0301', 'é']);
+    }
+    const pageEntries = [...Array.from({ length: 11 }, (_, i) => guide(`a${i}`, { title: 'Same' })), ...entries];
+    for (const input of [pageEntries, [...pageEntries].reverse()]) {
+      assert.equal(discoverGuides(input, state(`sort=${sort}&page=2`)).items[0].slug, 'é');
+    }
+  }
+});
+
+// Epoch fallback and finite out-of-Date-range numbers must not dominate date sorts.
+test('invalid Date values sort last in both directions and within featured groups', () => {
+  const entries = [guide('range', { pubDate: 1e100 }), guide('nan', { pubDate: NaN }), guide('infinity', { pubDate: Infinity }), guide('old', { pubDate: -100 }), guide('new', { pubDate: 100 })];
+  assert.deepEqual(discoverGuides(entries, state('sort=newest')).items.map(g => g.slug), ['new', 'old', 'infinity', 'nan', 'range']);
+  assert.deepEqual(discoverGuides(entries, state('sort=oldest')).items.map(g => g.slug), ['old', 'new', 'infinity', 'nan', 'range']);
+  const featured = entries.map(g => ({ ...g, featured: true }));
+  assert.deepEqual(discoverGuides([...featured, guide('ordinary', { pubDate: 200 })], state()).items.map(g => g.slug), ['new', 'old', 'infinity', 'nan', 'range', 'ordinary']);
 });

@@ -1,6 +1,6 @@
 ---
 import GuideLibraryCard from './GuideLibraryCard.astro';
-import { discoverGuides, guideDiscoveryUrl, GUIDE_PAGE_SIZE, GUIDE_QUERY_LIMIT, parseGuideDiscoveryState, type DiscoverableGuide } from '../lib/guide-discovery-state';
+import { discoverGuides, guideDiscoveryUrl, GUIDE_PAGE_SIZE, GUIDE_QUERY_LIMIT, GUIDE_TAG_LIMIT, isGuideTagFilterable, parseGuideDiscoveryState, type DiscoverableGuide } from '../lib/guide-discovery-state';
 interface Props {
   guides: (DiscoverableGuide & { author: string })[];
   searchParams: URLSearchParams;
@@ -26,10 +26,10 @@ const end = start + result.items.length - 1;
         </div>
         <div class="flex flex-col gap-2">
           <label for="guide-tag" class="text-sm font-semibold">Filter by tag</label>
-          <select id="guide-tag" name="tag" class="select select-bordered w-full">
+          <select id="guide-tag" name="tag" class="select select-bordered w-full" aria-describedby="guide-tag-help">
             <option value="" selected={!state.tag}>All tags</option>
-            {state.tag && !result.tags.includes(state.tag) && <option value={state.tag} selected>{state.tag} (unavailable)</option>}
-            {result.tags.map(tag => <option value={tag} selected={state.tag === tag}>{tag}</option>)}
+            {state.tag && (!isGuideTagFilterable(state.tag) || !result.tags.includes(state.tag)) && <option value={state.tag} selected>{state.tag} (filter unavailable)</option>}
+            {result.tags.filter(isGuideTagFilterable).map(tag => <option value={tag} selected={state.tag === tag}>{tag.trim() ? tag : `Whitespace tag “${tag}”`}</option>)}
           </select>
         </div>
         <div class="flex flex-col gap-2">
@@ -43,6 +43,7 @@ const end = start + result.items.length - 1;
         </div>
       </div>
       <p id="guide-search-help" class="text-xs text-base-content/70">Match all search words anywhere in a guide. Search accepts up to 8 words.</p>
+      <p id="guide-tag-help" class="text-xs text-base-content/70">Tags match exactly, including spaces. Filters accept up to {GUIDE_TAG_LIMIT} characters; longer tags remain visible on cards. Unavailable filters match no guides.</p>
       <div class="flex flex-wrap gap-3 items-center">
         <button type="submit" class="btn btn-primary font-cinzel">Search guides</button>
         {active && <a href={resetUrl} class="btn btn-ghost">Reset library</a>}
@@ -51,7 +52,7 @@ const end = start + result.items.length - 1;
   </form>
 
   {(state.query || state.tag) && <p class="text-sm text-base-content/80 mb-4 [overflow-wrap:anywhere]">
-    Active filters: {state.query && <span>Search “{state.query}”</span>}{state.query && state.tag && ' · '}{state.tag && <span>Tag “{state.tag}”</span>}
+    Active filters: {state.query && <span>Search “{state.query}”</span>}{state.query && state.tag && ' · '}{state.tag && <span>Tag “{state.tag}”{(!isGuideTagFilterable(state.tag) || !result.tags.includes(state.tag)) && ' (filter unavailable)'}</span>}
   </p>}
 
   {result.total === 0 ? <div class="card bg-base-100 shadow-sm border border-base-200">
