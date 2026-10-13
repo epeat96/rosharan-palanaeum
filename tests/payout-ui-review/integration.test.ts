@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+import ts from 'typescript';
+import React from 'react';
+import { setImmediate } from 'node:timers/promises';
+
+// The actual parent, summary and panel handlers run together. Only HTTP and
+// unrelated charts/tables are replaced; keyed mounts, effects and cleanup are
+// modeled explicitly so view/report changes really discard child hook state.
+function harness() {
+  const root = resolve('src/components/WarReport.tsx');
+  const contexts = new Map<string, any>();
+  const modules = new Map<string, any>();
+  let current: any, dirty = false, tree: any;
+  let hold: string | undefined, release: (() => void) | undefined;
+  let conflict = false;
+  const requests: any[] = [];
+  const row = (amount: number, paid = false) => ({ memberId: 1, member: 'Same member', shares: 1, amount, enabled: true, paid, paymentRevision: paid ? 1 : 0 });
+  const plan = (amount: number, paid = false) => ({ version: 1, budget: amount, remainder: 0, distribution: [row(amount, paid)] });
+  const reports: any = Object.fromEntries(['A', 'B'].map((name, i) => [name, {
+    meta: { ourFactionId: 55523 }, attacks: { members: [{ attackerId: 1, member: 'Same member', effectiveShares: 1 }], raw: [] }, revives: { members: [], raw: [] }, payout: plan(i ? 20 : 10),
+  }]));
+  const hooks = {
+    useState(initial: any) {
+      const ctx = current, i = ctx.cursor++;
+      ctx.cells[i] ??= { value: typeof initial === 'function' ? initial() : initial };
+      return [ctx.cells[i].value, (value: any) => {
+        const next = typeof value === 'function' ? value(ctx.cells[i].value) : value;
+        if (!Object.is(next, ctx.cells[i].value)) { ctx.cells[i].value = next; dirty = true; }
+      }];
+    },
+    useRef(value: any) { const i = current.cursor++; current.cells[i] ??= { current: value }; return current.cells[i]; },
+    useCallback(fn: any, deps: any[]) {
+      const i = current.cursor++;
+      if (!current.cells[i] || deps.some((dep, j) => !Object.is(dep, current.cells[i].deps[j]))) current.cells[i] = { fn, deps };
+      return current.cells[i].fn;
+    },
+    useMemo(fn: any, deps: any[]) {
+      const i = current.cursor++;
+      if (!current.cells[i] || deps.some((dep, j) => !Object.is(dep, current.cells[i].deps[j]))) current.cells[i] = { value: fn(), deps };
+      return current.cells[i].value;
+    },
+    useEffect(fn: any, deps: any[]) {
+      const ctx = current, i = ctx.cursor++;
+      if (!ctx.cells[i] || deps.some((dep, j) => !Object.is(dep, ctx.cells[i].deps[j]))) {
+        const old = ctx.cells[i]; ctx.cells[i] = { deps };
+        ctx.effects.push(() => { old?.cleanup?.(); ctx.cells[i].cleanup = fn(); });
+      }
+    },
+  };
+  async function apiFetch(endpoint: string, options?: RequestInit) {
+    if (endpoint === '/api/users/me') return Response.json({ id: 12345, can_manage_reports: true, can_manage_payouts: true });
+    if (endpoint === '/api/war/reports') return Response.json([{ name: 'A', created_at: 1 }, { name: 'B', created_at: 2 }]);
+    if (endpoint.startsWith('/api/war/reports/')) return Response.json(reports[decodeURIComponent(endpoint.split('/').at(-1)!)]);
+    if (endpoint === '/api/war/payouts') {
+      const body = JSON.parse(String(options?.body)); requests.push(body);
+      if (hold === body.action) await new Promise<void>(done => { release = done; });
+      if (conflict) return Response.json({ error: 'Payment status changed. Reload.' }, { status: 409 });
+      const amount = body.action === 'accept' ? body.budget : reports[body.name].payout.budget;
+      const payout = plan(amount, body.action === 'confirm');
+      payout.distribution[0].paymentRevision = body.action === 'accept' ? 0 : reports[body.name].payout.distribution[0].paymentRevision + 1;
+      reports[body.name].payout = payout;
+      return Response.json({ ok: true, payout });
+    }
+    throw new Error(`Unexpected HTTP ${endpoint}`);
+  }
+  function load(path: string): any {
+    if (modules.has(path)) return modules.get(path);
+    const module = { exports: {} as any }; modules.set(path, module.exports);
+    const sourcePath = path === root ? process.env.PAYOUT_PARENT_SOURCE || path : path;
+    const source = readFileSync(sourcePath, 'utf8').replaceAll('import.meta.env.BASE_URL', "'/'");
+    const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
+    const nativeRequire = createRequire(path);
+    vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, confirm: () => true, window: { location: { reload() {} } }, require(id: string) {
+      if (id === 'react') return { ...React, ...hooks };
+      if (id.endsWith('/api-client')) return { apiFetch };
+      if (/\/(KpiTile|DeviationChart|AttacksTable|RevivesTable|LossesChart)$/.test(id)) return { default: () => null, [id.split('/').at(-1)!]: () => null };
+      if (id.startsWith('.')) {
+        const bases = [resolve(dirname(path), id), resolve(dirname(sourcePath), id)];
+        const file = bases.flatMap(base => ['.tsx', '.ts'].map(ext => base + ext)).find(existsSync);
+        if (file) return load(file);
+      }
+      return nativeRequire(id);
+    } });
+    modules.set(path, module.exports); return module.exports;
+  }
+  const Parent = load(root).default;
+  function render() {
+    let rounds = 0;
+    do {
+      dirty = false; const seen = new Set<string>();
+      function walk(node: any, path: string): any {
+        if (Array.isArray(node)) return node.map((child, i) => walk(child, `${path}/${child?.key ?? i}`));
+        if (!React.isValidElement(node)) return node;
+        const props: any = node.props;
+        if (typeof node.type === 'function') {
+          const key = `${path}:${node.type.name}:${node.key ?? ''}`;
+          seen.add(key); const ctx = contexts.get(key) ?? { cells: [], effects: [] }; contexts.set(key, ctx);
+          current = ctx; ctx.cursor = 0;
+          return walk((node.type as any)(props), key);
+        }
+        return { type: node.type, props: { ...props, children: walk(props.children, path + '/children') } };
+      }
+      tree = walk(React.createElement(Parent), 'root');
+      for (const [key, ctx] of contexts) if (!seen.has(key)) { ctx.cells.forEach((cell: any) => cell?.cleanup?.()); contexts.delete(key); }
+      for (const ctx of contexts.values()) { const effects = ctx.effects.splice(0); effects.forEach((fn: any) => fn()); }
+      assert.ok(++rounds < 25, 'render converges');
+    } while (dirty);
+  }
+  function nodes(node: any): any[] { return Array.isArray(node) ? node.flatMap(child => nodes(child)) : node?.props ? [node, ...nodes(node.props.children)] : []; }
+  const text = (node: any): string => Array.isArray(node) ? node.map(text).join('') : node?.props ? text(node.props.children) : typeof node === 'string' || typeof node === 'number' ? String(node) : '';
+  function find(type: string, predicate: (node: any) => boolean) { const node = nodes(tree).find(node => node.type === type && predicate(node)); assert.ok(node, `Missing ${type}`); return node.props; }
+  const button = (label: string) => find('button', node => text(node) === label);
+  async function flush() { await setImmediate(); render(); await setImmediate(); render(); }
+  render();
+  return { reports, requests, render, flush, button, find, text: () => text(tree),
+    links: () => nodes(tree).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props),
+    async click(label: string) { const pending = button(label).onClick(); render(); await pending; await flush(); },
+    hold(action: string) { hold = action; }, release() { hold = undefined; release?.(); }, conflict() { conflict = true; },
+    draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
+    input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
+    budget(value: string) { find('input', node => node.props.placeholder === '0').onChange({ target: { value } }); render(); },
+  };
+}
+
+test('real Raw/Summary flow retains accepted plan freeze and confirmed/corrected state', async () => {
+  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Recalculate'); await h.click('✅ Accept Payout');
+  await h.click('Raw Data'); await h.click('Summary');
+  assert.equal(h.find('input', node => node.props.placeholder === '0').disabled, true, 'accepted allocation stays frozen');
+  assert.ok(h.links().every(link => link.href?.includes('money=10')));
+  // Opening a link itself has no mutation handler; only explicit confirmation writes.
+  assert.ok(h.links().every(link => !link.onClick));
+  await h.click('Confirm paid'); await h.click('Raw Data'); await h.click('Summary');
+  assert.equal(h.links().length, 0);
+  await h.click('Correct status'); h.input('payout-correction-reason', 'Transfer was reversed'); await h.click('Record correction as unpaid');
+  await h.click('Raw Data'); await h.click('Summary'); assert.equal(h.links().length, 2);
+});
+
+test('confirmed recipient never regains a payment link after the actual parent view switch', async () => {
+  const h = harness(); await h.flush(); await h.click('A'); await h.click('Confirm paid');
+  assert.equal(h.links().length, 0);
+  await h.click('Raw Data'); await h.click('Summary'); assert.equal(h.links().length, 0);
+});
+
+test('confirmation finishing while Summary is unmounted updates the retained parent report', async () => {
+  const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm');
+  const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush(); await h.click('Raw Data');
+  h.release(); await pending; await h.flush(); await h.click('Summary'); assert.equal(h.links().length, 0);
+});
+
+for (const action of ['accept', 'confirm', 'correct']) test(`held A ${action} never changes B and survives a later A remount`, async () => {
+  const h = harness(); if (action === 'accept') h.draft(); if (action === 'correct') h.paid();
+  await h.flush(); await h.click('A');
+  if (action === 'accept') { h.budget('10'); await h.click('🔄 Recalculate'); }
+  if (action === 'correct') { await h.click('Correct status'); h.input('payout-correction-reason', 'Reversed'); }
+  h.hold(action);
+  const pending = h.button(action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Record correction as unpaid').onClick();
+  h.render(); await h.flush(); await h.click('B'); h.release(); await pending; await h.flush();
+  assert.ok(h.links().length > 0, 'B remains unpaid'); assert.ok(h.links().every(link => link.href?.includes('money=20')), 'B keeps its allocation');
+  assert.ok(!h.text().includes('Payment confirmed.') && !h.text().includes('Correction recorded.'), 'A success is not announced in B');
+  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
+  await h.click('A'); assert.equal(h.button('✅ Saved').disabled, true);
+  assert.equal(h.links().length, action === 'confirm' ? 0 : 2);
+});
+
+test('a held stale A error never locks or announces failure in B', async () => {
+  const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm'); h.conflict();
+  const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush(); await h.click('B');
+  h.release(); await pending; await h.flush();
+  assert.ok(h.links().every(link => link.href?.includes('money=20')));
+  assert.ok(!h.text().includes('Payment state changed') && !h.text().includes('Payment status changed'));
+  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
+});
+
+test('stale 409 locks external payment links through Raw/Summary until authoritative reload', async () => {
+  const h = harness(); await h.flush(); await h.click('A'); h.conflict(); await h.click('Confirm paid');
+  assert.ok(h.links().every(link => !link.href && link['aria-disabled'] === true));
+  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
+  await h.click('A'); assert.ok(h.links().every(link => link.href?.includes('money=10')));
+});
+
+test('a rejected acceptance preserves the visible draft while locking stale payment state', async () => {
+  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Recalculate');
+  h.conflict(); await h.click('✅ Accept Payout');
+  assert.equal(h.find('input', node => node.props.placeholder === '0').value, '10');
+  assert.ok(h.links().every(link => !link.href));
+});

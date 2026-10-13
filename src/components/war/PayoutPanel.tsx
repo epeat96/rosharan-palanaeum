@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiFetch } from '../../lib/api-client';
-import { submitPayoutMutation, createPayoutMutationGate, loadPayoutCapability } from '../../lib/payout-client';
+import { submitPayoutMutation, createPayoutMutationGate, loadPayoutCapability, PayoutMutationError, type PayoutChange } from '../../lib/payout-client';
 import { isPayoutInteger } from '../../lib/payout-service';
 import type { MemberAttackMetrics, ReportMeta, PayoutRow, PayoutPlan } from './types';
 
@@ -9,6 +9,9 @@ interface PayoutPanelProps {
   meta: ReportMeta;
   reportName: string | null;
   initialPayout?: PayoutPlan;
+  reportIdentity?: string;
+  payoutRequiresReload?: boolean;
+  onPayoutChange?: (change: PayoutChange) => void;
 }
 
 function FormattedNumberInput({
@@ -58,7 +61,18 @@ function FormattedNumberInput({
   );
 }
 
-export const PayoutPanel = ({ members, reportName, initialPayout }: PayoutPanelProps) => {
+export const PayoutPanel = ({ members, reportName, initialPayout, reportIdentity, payoutRequiresReload = false, onPayoutChange }: PayoutPanelProps) => {
+  const identity = reportIdentity ?? reportName ?? 'live';
+  const view = useRef({ identity, generation: 0, mounted: true });
+  if (view.current.identity !== identity) {
+    view.current = { identity, generation: view.current.generation + 1, mounted: true };
+  }
+  useEffect(() => {
+    view.current.mounted = true;
+    return () => { view.current.mounted = false; view.current.generation += 1; };
+  }, []);
+  const generation = view.current.generation;
+  const isCurrentView = () => view.current.mounted && view.current.identity === identity && view.current.generation === generation;
   const [budgetInput, setBudgetInput] = useState<string>('');
   const [rows, setRows] = useState<PayoutRow[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -68,6 +82,8 @@ export const PayoutPanel = ({ members, reportName, initialPayout }: PayoutPanelP
   const [pendingMember, setPendingMember] = useState<number | null>(null);
   const [correctionMember, setCorrectionMember] = useState<number | null>(null);
   const [correctionReason, setCorrectionReason] = useState('');
+  const [reloadRequired, setReloadRequired] = useState(payoutRequiresReload);
+  const paymentStateStale = reloadRequired || payoutRequiresReload;
   const mutationGate = useRef(createPayoutMutationGate());
   const busy = isSaving || pendingMember !== null;
   const [canManagePayouts, setCanManagePayouts] = useState(false);
@@ -82,6 +98,9 @@ export const PayoutPanel = ({ members, reportName, initialPayout }: PayoutPanelP
   useEffect(() => { void verifyCapability(); }, [verifyCapability]);
 
   useEffect(() => {
+    setIsSaving(false); setPendingMember(null); setSaveMsg(''); setSaveError(false);
+    setCorrectionMember(null); setCorrectionReason('');
+    setReloadRequired(payoutRequiresReload);
     if (initialPayout) {
       setBudgetInput(initialPayout.budget.toString());
       setRows(initialPayout.distribution);
@@ -101,7 +120,8 @@ export const PayoutPanel = ({ members, reportName, initialPayout }: PayoutPanelP
       setBudgetInput('');
       setIsSaved(false);
     }
-  }, [initialPayout, members]);
+    // A parent reload lock is not a new snapshot: preserve a rejected draft.
+  }, [identity, initialPayout, members]);
 
   const recalculate = useCallback((newRows: PayoutRow[], budget: number) => {
     const totalShares = newRows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
@@ -166,17 +186,23 @@ export const PayoutPanel = ({ members, reportName, initialPayout }: PayoutPanelP
   );
 
   const handleAcceptPayout = async () => {
-    if (!canManagePayouts || !reportName) return;
+    if (!canManagePayouts || !reportName || isSaved || paymentStateStale) return;
     await mutationGate.current.run('mutation', async () => {
       setIsSaving(true); setSaveMsg(''); setSaveError(false);
       try {
         const payout = await sendMutation({ action: 'accept', name: reportName, budget: Number(budgetInput), distribution: rows, remainder: Number(budgetInput) - rows.reduce((sum, r) => sum + r.amount, 0) });
+        onPayoutChange?.({ reportIdentity: identity, reportName, payout, requiresReload: false });
+        if (!isCurrentView()) return;
         setRows(payout.distribution); setBudgetInput(String(payout.budget));
         setSaveMsg('Payout saved. The accepted plan is frozen.'); setIsSaved(true);
       } catch (error) {
-        setSaveMsg(`${error instanceof Error ? error.message : 'Save failed.'} Your draft is preserved. Retry Accept Payout.`);
+        const requiresReload = error instanceof PayoutMutationError && error.requiresReload;
+        if (requiresReload) onPayoutChange?.({ reportIdentity: identity, reportName, requiresReload: true });
+        if (!isCurrentView()) return;
+        if (requiresReload) setReloadRequired(true);
+        setSaveMsg(`${error instanceof Error ? error.message : 'Save failed.'} Your draft is preserved. ${requiresReload ? 'Reload the saved report before continuing.' : 'Retry Accept Payout.'}`);
         setSaveError(true); setIsSaved(false);
-      } finally { setIsSaving(false); }
+      } finally { if (isCurrentView()) setIsSaving(false); }
     });
   };
 
@@ -184,23 +210,29 @@ export const PayoutPanel = ({ members, reportName, initialPayout }: PayoutPanelP
     `https://www.torn.com/factions.php?step=your&type=1#/tab=controls&addMoneyTo=${memberId}&money=${amount}`;
 
   const handlePaymentStatus = async (row: PayoutRow, action: 'confirm' | 'correct') => {
-    if (!canManagePayouts || !isSaved || !reportName) return;
+    if (!canManagePayouts || !isSaved || !reportName || paymentStateStale) return;
     await mutationGate.current.run('mutation', async () => {
       setPendingMember(row.memberId); setSaveMsg(''); setSaveError(false);
       try {
         const payout = await sendMutation({ action, name: reportName, memberId: row.memberId, expectedRevision: row.paymentRevision ?? 0, ...(action === 'correct' ? { reason: correctionReason } : {}) });
+        onPayoutChange?.({ reportIdentity: identity, reportName, payout, requiresReload: false });
+        if (!isCurrentView()) return;
         setRows(payout.distribution);
         setSaveMsg(action === 'confirm' ? 'Payment confirmed.' : 'Correction recorded. Member is unpaid.');
         setCorrectionMember(null); setCorrectionReason('');
       } catch (error) {
-        setSaveMsg(`${error instanceof Error ? error.message : 'Payment status save failed.'} Payment status was not changed here. Retry or reload the report.`);
+        const requiresReload = error instanceof PayoutMutationError && error.requiresReload;
+        if (requiresReload) onPayoutChange?.({ reportIdentity: identity, reportName, requiresReload: true });
+        if (!isCurrentView()) return;
+        if (requiresReload) setReloadRequired(true);
+        setSaveMsg(`${error instanceof Error ? error.message : 'Payment status save failed.'} Payment status was not changed here. ${requiresReload ? 'Reload the saved report before continuing.' : 'Retry or reload the report.'}`);
         setSaveError(true);
-      } finally { setPendingMember(null); }
+      } finally { if (isCurrentView()) setPendingMember(null); }
     });
   };
 
   const paymentActions = (row: PayoutRow) => {
-    const canPay = isSaved && row.enabled && row.amount > 0 && !busy;
+    const canPay = isSaved && row.enabled && row.amount > 0 && !busy && !paymentStateStale;
     return (
       <div className="flex flex-wrap items-center justify-center gap-2">
         {!row.paid ? <>
@@ -262,11 +294,12 @@ export const PayoutPanel = ({ members, reportName, initialPayout }: PayoutPanelP
       </div>
 
       <p className="mb-4 text-sm text-base-content/70">Unallocated remainder: ${Number.isFinite(remainder) ? remainder.toLocaleString() : 'invalid'}. Recalculate rounds each share down; the remainder stays in the faction. Opening Torn does not confirm payment.</p>
+      {paymentStateStale && <p role="alert" className="text-sm text-error mb-4">Payment state changed or could not be verified. Payment actions are disabled until you reload the saved report.</p>}
       {correctionMember !== null && <div className="card bg-base-200 p-4 mb-4 gap-2">
         <label htmlFor="payout-correction-reason">Correction reason for {rows.find(row => row.memberId === correctionMember)?.member}</label>
         <input id="payout-correction-reason" className="input input-bordered" value={correctionReason} maxLength={500} disabled={busy} onChange={event => setCorrectionReason(event.target.value)} />
         <div className="flex gap-2">
-          <button className="btn btn-sm btn-error" disabled={busy || !correctionReason.trim()} onClick={() => { const row = rows.find(row => row.memberId === correctionMember); if (row) handlePaymentStatus(row, 'correct'); }}>Record correction as unpaid</button>
+          <button className="btn btn-sm btn-error" disabled={busy || paymentStateStale || !correctionReason.trim()} onClick={() => { const row = rows.find(row => row.memberId === correctionMember); if (row) handlePaymentStatus(row, 'correct'); }}>Record correction as unpaid</button>
           <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => setCorrectionMember(null)}>Cancel</button>
         </div>
       </div>}
@@ -431,7 +464,7 @@ export const PayoutPanel = ({ members, reportName, initialPayout }: PayoutPanelP
         <button 
           className="btn btn-primary btn-sm" 
           onClick={handleAcceptPayout} 
-          disabled={!reportName || busy || isSaved || !validBudget}
+          disabled={!reportName || busy || isSaved || !validBudget || paymentStateStale}
         >
           {isSaving ? <span className="loading loading-spinner loading-xs"></span> : isSaved ? '✅ Saved' : saveError ? 'Retry Accept Payout' : '✅ Accept Payout'}
         </button>

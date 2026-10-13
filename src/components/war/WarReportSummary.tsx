@@ -8,13 +8,17 @@ import { RevivesTable } from './RevivesTable';
 import { LossesChart } from './LossesChart';
 import { downloadCsv } from '../../lib/csv-export';
 import { buildWarCsvExport } from '../../lib/csv-war-report';
+import type { PayoutChange } from '../../lib/payout-client';
 
 export interface WarReportSummaryProps {
   report: ReportData;
   reportName: string | null;
+  reportIdentity?: string;
+  payoutRequiresReload?: boolean;
+  onPayoutChange?: (change: PayoutChange) => void;
 }
 
-export function WarReportSummary({ report, reportName }: WarReportSummaryProps) {
+export function WarReportSummary({ report, reportName, reportIdentity, payoutRequiresReload, onPayoutChange }: WarReportSummaryProps) {
   const exportAttacksCsv = useCallback(() => {
     const { blob, filename } = buildWarCsvExport(report, reportName, 'attacks');
     downloadCsv(blob, filename);
@@ -42,7 +46,8 @@ export function WarReportSummary({ report, reportName }: WarReportSummaryProps) 
       <div className="divider" />
 
       <section>
-        <PayoutPanel members={report.attacks.members} meta={report.meta} reportName={reportName} initialPayout={report.payout} />
+        <PayoutPanel key={reportIdentity ?? reportName ?? 'live'} members={report.attacks.members} meta={report.meta} reportName={reportName} initialPayout={report.payout}
+          reportIdentity={reportIdentity} payoutRequiresReload={payoutRequiresReload} onPayoutChange={onPayoutChange} />
       </section>
 
       <div className="divider" />
