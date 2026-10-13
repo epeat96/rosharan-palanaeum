@@ -1,53 +1,36 @@
 import type { APIRoute } from 'astro';
-import { fetchTornApi } from '../../../lib/torn-api';
+import { getUserAuth } from '../../../lib/auth';
+import { fetchTornApiForRequest } from '../../../lib/torn-api';
+import { FAMILY_FACTION_IDS, reserveInbound, reserveProxySession } from '../../../lib/upstream-policy';
+import { retryAfterHeader, upstreamFailure, upstreamJson, validTornKey } from '../../../lib/upstream-http';
 
-/**
- * Torn API Proxy Endpoint
- * 
- * IMPORTANT ARCHITECTURE NOTE:
- * This proxy is intentionally NOT gated to Rosharan faction members only.
- * It serves three primary purposes:
- * 1. AuthGate (Login): Validates new API keys before the user is authenticated. 
- *    We must allow non-Rosharan keys here so the client can fetch the user's faction 
- *    and gracefully reject them if they aren't in a Rosharan faction.
- * 2. AdminPanel: Fetches live faction rosters for administrative management.
- * 3. RosterView: Fetches live faction rosters for the public/logged-in UI.
- * 
- * Because it's used as the very first step of authentication, any valid Torn API key
- * can use this proxy. Do NOT add `ALLOWED_FACTION_IDS` checks here.
- */
-export const GET: APIRoute = async ({ params, request }) => {
-  const path = params.path;
-  if (!path) {
-    return new Response(JSON.stringify({ error: 'Missing API path' }), { status: 400 });
-  }
+const ALLOWED_ROSTER_PATHS = new Set(FAMILY_FACTION_IDS.map(id => `faction/${id}/members`));
 
-  // Get the API key from the X-Torn-ApiKey header sent by the client
-  const apiKey = request.headers.get('X-Torn-ApiKey');
-
-  // Verify it exists
-  if (!apiKey) {
-    return new Response(JSON.stringify({ error: 'Missing or invalid X-Torn-ApiKey header' }), { status: 401 });
-  }
-
-  // Construct the Torn API URL, forwarding any query parameters (like selections)
-  const url = new URL(request.url);
-  const searchParams = new URLSearchParams(url.search);
-  
-  // Add the API key as a query parameter for Torn's API
-  searchParams.set('key', apiKey);
-  const tornUrl = `https://api.torn.com/v2/${path}?${searchParams.toString()}`;
-
+/** AuthGate logs in through /api/auth/login. This endpoint only serves family roster reads. */
+export const GET: APIRoute = async (context) => {
+  const { params, request } = context;
   try {
-    const response = await fetchTornApi(tornUrl);
-    const data = await response.json();
-    return new Response(JSON.stringify(data), {
-      status: response.status,
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: 'Failed to proxy request to Torn API' }), { status: 500 });
-  }
+    reserveInbound('proxy', request, () => context.clientAddress);
+    const path = params.path;
+    // Current consumers send no options. Reject rather than forwarding unknown/duplicate parameters.
+    if (!path || !ALLOWED_ROSTER_PATHS.has(path) || new URL(request.url).search) return upstreamJson({ error: 'Unsupported Torn proxy operation or query options' }, 400);
+    const auth = await getUserAuth(request);
+    if (!auth) return upstreamJson({ error: 'Authentication required' }, 401);
+    if (!Number.isSafeInteger(auth.id) || auth.id <= 0 || !FAMILY_FACTION_IDS.some(id => id === auth.factionId)) {
+      return upstreamJson({ error: 'Family faction membership required' }, 403);
+    }
+    reserveProxySession(auth.id);
+    const apiKey = request.headers.get('X-Torn-ApiKey')?.trim();
+    if (!validTornKey(apiKey)) return upstreamJson({ error: 'Missing or invalid X-Torn-ApiKey header' }, 401);
+    const tornUrl = `https://api.torn.com/v2/${path}?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetchTornApiForRequest(tornUrl, apiKey, request.signal);
+    let data: unknown;
+    try { data = await response.json(); }
+    catch { return upstreamJson({ error: 'Invalid response from Torn API' }, 502); }
+    if (response.ok && data && typeof data === 'object' && 'error' in data &&
+        data.error && typeof data.error === 'object' && 'code' in data.error && data.error.code === 5) {
+      return upstreamJson(data, 429, { 'Retry-After': '60' });
+    }
+    return upstreamJson(data, response.status, retryAfterHeader(response));
+  } catch (error) { return upstreamFailure(error); }
 };

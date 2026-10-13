@@ -1,54 +1,27 @@
-export const rateLimits = new Map<string, number[]>();
+import { createUpstreamFetcher } from './upstream-fetch';
+import { createTornClient } from './upstream-client';
+import { enforceLimitDeployment } from './upstream-policy';
 
-export async function sleep(ms: number) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+const client = createTornClient(createUpstreamFetcher());
+
+/** One process owns each key budget; overload rejects immediately instead of queuing. */
+export async function fetchTornApi(url: string, apiKey?: string): Promise<Response> {
+  enforceLimitDeployment();
+  return client.fetch(url, apiKey);
 }
 
-export async function fetchTornApi(url: string, apiKey?: string): Promise<Response> {
-  // Try to extract API key from URL if not provided
-  if (!apiKey) {
-    try {
-      const u = new URL(url);
-      apiKey = u.searchParams.get('key') || undefined;
-    } catch {
-      // ignore
-    }
-  }
+/** Request-bound variant shares the exact same budgets while propagating client disconnects. */
+export async function fetchTornApiForRequest(url: string, apiKey: string, signal: AbortSignal): Promise<Response> {
+  enforceLimitDeployment();
+  return client.fetch(url, apiKey, signal);
+}
 
-  if (apiKey) {
-    let history = rateLimits.get(apiKey);
-    if (!history) {
-      history = [];
-      rateLimits.set(apiKey, history);
-    }
+/** Call only after Torn has returned a successful profile proving this key's owner ID. */
+export function registerTornKeyOwner(apiKey: string, userId: number): void {
+  client.registerKeyOwner(apiKey, userId);
+}
 
-    const now = Date.now();
-    // Prune requests older than 60s
-    while (history.length > 0 && history[0] <= now - 60000) {
-      history.shift();
-    }
-
-    const count = history.length;
-    let delayMs = 0;
-
-    if (count >= 100) {
-      // Hard block until the oldest request falls out of the 60s window
-      delayMs = Math.max(0, history[0] + 60000 - now);
-    } else if (count >= 90) {
-      delayMs = 2000;
-    } else if (count >= 75) {
-      delayMs = 1000;
-    } else if (count >= 50) {
-      delayMs = 500;
-    }
-
-    if (delayMs > 0) {
-      await sleep(delayMs);
-    }
-
-    // Add current request to history
-    history.push(Date.now());
-  }
-
-  return fetch(url);
+/** Invalid/revoked credentials lose their association; outstanding owner quota is retained. */
+export function forgetTornKeyOwner(apiKey: string): void {
+  client.forgetKeyOwner(apiKey);
 }
