@@ -2,31 +2,13 @@ import { useState, useCallback, useEffect } from 'react';
 import { apiFetch } from '../lib/api-client';
 import type { ReportData } from './war/types';
 import { WarReportSummary } from './war/WarReportSummary';
+import {
+  MAX_WAR_CONTROLS_DAYS, warControlsUrl, parseWarControlsUTC, validateWarControlsRange,
+  formatWarControlsUTC, warControlsPreset, readWarControlsSource,
+  type WarControlsSource, type WarControlsOutcome,
+} from '../lib/war-controls-state';
 
 type JobStatus = 'idle' | 'running' | 'done' | 'error';
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-function getApiKey(): string | null {
-  try { return localStorage.getItem('rosharan_torn_api_key'); }
-  catch { return null; }
-}
-
-function getBase(): string {
-  try {
-    const b = import.meta.env.BASE_URL;
-    return b === '/' ? '' : b;
-  } catch { return ''; }
-}
-
-function formatDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-function toUTCTimestamp(dateStr: string, timeStr: string): number {
-  const dt = new Date(`${dateStr}T${timeStr}Z`);
-  return Math.floor(dt.getTime() / 1000);
-}
 
 // ── Styled Table ─────────────────────────────────────────────────────────────
 
@@ -79,18 +61,31 @@ function DataTable({ columns, rows }: { columns: { key: string; label: string }[
 // ── Main Component ───────────────────────────────────────────────────────────
 
 export default function WarReport() {
-  const base = getBase();
+  const base = import.meta.env.BASE_URL;
 
-  // Date range — default last 7 days
-  const today = new Date();
-  const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const [startDate, setStartDate] = useState(formatDate(weekAgo));
-  const [startTime, setStartTime] = useState('00:00:00');
-  const [endDate, setEndDate] = useState(formatDate(today));
-  const [endTime, setEndTime] = useState('23:59:59');
+  // Defaults and presets use UTC calendar days, including today.
+  const initialRange = warControlsPreset(7);
+  const [startDate, setStartDate] = useState(initialRange.startDate);
+  const [startTime, setStartTime] = useState(initialRange.startTime);
+  const [endDate, setEndDate] = useState(initialRange.endDate);
+  const [endTime, setEndTime] = useState(initialRange.endTime);
 
   const [warId, setWarId] = useState('');
-  const [warResult, setWarResult] = useState('unknown');
+  const [warResult, setWarResult] = useState<WarControlsOutcome>('unknown');
+  const [reportSource, setReportSource] = useState<WarControlsSource | null>(null);
+  const usingWarId = Boolean(warId.trim());
+  const rangeError = usingWarId
+    ? (/^[1-9]\d*$/.test(warId.trim()) && Number.isSafeInteger(Number(warId.trim())) ? null : 'War ID must be a positive whole number.')
+    : validateWarControlsRange(parseWarControlsUTC(startDate, startTime), parseWarControlsUTC(endDate, endTime), MAX_WAR_CONTROLS_DAYS);
+
+  const applyPreset = (days: number) => {
+    const range = warControlsPreset(days);
+    setWarId('');
+    setStartDate(range.startDate);
+    setStartTime(range.startTime);
+    setEndDate(range.endDate);
+    setEndTime(range.endTime);
+  };
 
   // Status
   const [attackStatus, setAttackStatus] = useState<JobStatus>('idle');
@@ -109,47 +104,54 @@ export default function WarReport() {
   const [currentReportName, setCurrentReportName] = useState<string | null>(null);
   const [saveNameInput, setSaveNameInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [canManageReports, setCanManageReports] = useState(false);
 
-  const initDb = useCallback(async () => {
-    await apiFetch(`/api/war/init-db`, { method: 'POST' });
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/users/me').then(async res => {
+      const data = res.ok ? await res.json() : null;
+      if (active) setCanManageReports(data?.can_manage_reports === true);
+    }).catch(() => { if (active) setCanManageReports(false); });
+    return () => { active = false; };
   }, []);
 
-  // Helper to get times either from War ID or inputs
-  const resolveTimes = useCallback(async () => {
+  // Resolve and validate the source before any import/report request.
+  const resolveTimes = useCallback(async (): Promise<WarControlsSource> => {
+    if (rangeError) throw new Error(rangeError);
     if (warId.trim()) {
-      setStatusMsg(`Fetching war details for ID ${warId}...`);
+      setStatusMsg(`Fetching war details for ID ${warId.trim()}...`);
       const res = await apiFetch(`/api/war/get-war-times?warId=${encodeURIComponent(warId.trim())}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to fetch war details');
-      
       const { start, end, warResult: fetchedResult } = data;
-      
-      // Update inputs for UX
-      const startDateObj = new Date(start * 1000);
-      const endDateObj = new Date(end * 1000);
-      setStartDate(formatDate(startDateObj));
-      setStartTime(startDateObj.toISOString().substr(11, 8));
-      setEndDate(formatDate(endDateObj));
-      setEndTime(endDateObj.toISOString().substr(11, 8));
-      if (fetchedResult) setWarResult(fetchedResult);
-      
-      return { fromTs: start, toTs: end };
+      const error = validateWarControlsRange(start, end, MAX_WAR_CONTROLS_DAYS);
+      if (error) throw new Error(`War ID returned an invalid range: ${error}`);
+      const startISO = new Date(start * 1000).toISOString();
+      const endISO = new Date(end * 1000).toISOString();
+      setStartDate(startISO.slice(0, 10));
+      setStartTime(startISO.slice(11, 19));
+      setEndDate(endISO.slice(0, 10));
+      setEndTime(endISO.slice(11, 19));
+      return { version: 1, from: start, to: end, warId: warId.trim(),
+        warResult: fetchedResult === 'victory' || fetchedResult === 'defeat' ? fetchedResult : 'unknown' };
     }
-    return {
-      fromTs: toUTCTimestamp(startDate, startTime),
-      toTs: toUTCTimestamp(endDate, endTime)
-    };
-  }, [warId, startDate, startTime, endDate, endTime]);
+    return { version: 1, from: parseWarControlsUTC(startDate, startTime)!,
+      to: parseWarControlsUTC(endDate, endTime)!, warId: null, warResult: 'unknown' };
+  }, [warId, startDate, startTime, endDate, endTime, rangeError]);
 
   // ── Fetch Data ────────────────────────────────────────────────────────
   const fetchData = useCallback(async () => {
     setAttackStatus('running');
     setReviveStatus('running');
     try {
-      const { fromTs, toTs } = await resolveTimes();
+      const source = await resolveTimes();
+      const { from: fromTs, to: toTs } = source;
       
       setStatusMsg('Fetching attacks from Torn API… This may take a while.');
-      await initDb();
+      // A refresh may update this report's outcome, but another range must not.
+      if (!currentReportName && reportSource?.from === source.from && reportSource.to === source.to && reportSource.warId === source.warId) {
+        setWarResult(source.warResult);
+      }
       
       // Fetch Attacks
       const attacksRes = await apiFetch(`/api/war/fetch-attacks`, {
@@ -176,10 +178,11 @@ export default function WarReport() {
       setAttackStatus('error');
       setReviveStatus('error');
     }
-  }, [resolveTimes, initDb]);
+  }, [resolveTimes, reportSource, currentReportName]);
 
   // ── Clear Data ───────────────────────────────────────────────────────────
   const clearData = useCallback(async () => {
+    if (!canManageReports) return;
     if (!confirm('Clear all attack and revive data? This cannot be undone.')) return;
     setClearStatus('running');
     setStatusMsg('Clearing all data…');
@@ -190,40 +193,43 @@ export default function WarReport() {
       setStatusMsg('✓ All data cleared.');
       setClearStatus('done');
       setReport(null);
+      setReportSource(null);
     } catch (err) {
       setStatusMsg(`✗ Error clearing data: ${err instanceof Error ? err.message : 'Unknown error'}`);
       setClearStatus('error');
     }
-  }, [base]);
+  }, [canManageReports]);
 
   // ── Load Report ──────────────────────────────────────────────────────────
   const loadReport = useCallback(async () => {
     setLoadingReport(true);
-    setCurrentReportName(null);
     try {
-      const { fromTs, toTs } = await resolveTimes();
-      await initDb();
+      const source = await resolveTimes();
+      const { from: fromTs, to: toTs } = source;
       
       const res = await apiFetch(`/api/war/report?from=${fromTs}&to=${toTs}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
       setReport(data);
+      setReportSource(source);
+      setWarResult(source.warResult);
+      setCurrentReportName(null);
       setStatusMsg('✓ Report loaded successfully.');
     } catch (err) {
       setStatusMsg(`✗ Error loading report: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setLoadingReport(false);
     }
-  }, [initDb, resolveTimes]);
+  }, [resolveTimes]);
 
   // Set default save name when a new live report is loaded
 
   useEffect(() => {
-    if (report && !currentReportName) {
+    if (report && reportSource && !currentReportName) {
       const oppFaction = report.meta?.opposingFactionName || 'Unknown Faction';
-      setSaveNameInput(`${oppFaction} ${startDate} to ${endDate}`);
+      setSaveNameInput(`${oppFaction} ${formatWarControlsUTC(reportSource.from).slice(0, 10)} to ${formatWarControlsUTC(reportSource.to).slice(0, 10)}`);
     }
-  }, [report, currentReportName, startDate, endDate]);
+  }, [report, currentReportName, reportSource]);
 
   // ── Saved Reports Management ─────────────────────────────────────────────
   
@@ -237,7 +243,7 @@ export default function WarReport() {
     } catch (err) {
       console.error('Failed to load saved reports list', err);
     }
-  }, [base]);
+  }, []);
 
   useEffect(() => {
     loadSavedReportsList();
@@ -249,7 +255,19 @@ export default function WarReport() {
       const res = await apiFetch(`/api/war/reports/${encodeURIComponent(name)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
+      const source = readWarControlsSource(data);
       setReport(data);
+      setReportSource(source);
+      setWarResult(source?.warResult || 'unknown');
+      if (source) {
+        const startISO = new Date(source.from * 1000).toISOString();
+        const endISO = new Date(source.to * 1000).toISOString();
+        setStartDate(startISO.slice(0, 10));
+        setStartTime(startISO.slice(11, 19));
+        setEndDate(endISO.slice(0, 10));
+        setEndTime(endISO.slice(11, 19));
+        setWarId(source.warId || '');
+      }
       setCurrentReportName(name);
       setStatusMsg(`✓ Loaded saved report: ${name}`);
     } catch (err) {
@@ -257,9 +275,10 @@ export default function WarReport() {
     } finally {
       setLoadingReport(false);
     }
-  }, [base]);
+  }, []);
 
   const deleteReport = useCallback(async (name: string) => {
+    if (!canManageReports) return;
     if (!confirm(`Are you sure you want to delete the report '${name}'?`)) return;
     try {
       const res = await apiFetch(`/api/war/reports/${encodeURIComponent(name)}`, { method: 'DELETE' });
@@ -270,24 +289,26 @@ export default function WarReport() {
       setStatusMsg(`✓ Deleted report: ${name}`);
       if (currentReportName === name) {
         setReport(null);
+        setReportSource(null);
         setCurrentReportName(null);
       }
       loadSavedReportsList();
     } catch (err) {
       setStatusMsg(`✗ Error deleting report '${name}': ${err instanceof Error ? err.message : 'Unknown error'}`);
     }
-  }, [currentReportName, loadSavedReportsList]);
+  }, [canManageReports, currentReportName, loadSavedReportsList]);
 
   const saveReport = useCallback(async () => {
-    if (!report || !saveNameInput.trim()) return;
+    if (!canManageReports || !report || !saveNameInput.trim()) return;
     setIsSaving(true);
     try {
       const name = saveNameInput.trim();
       const res = await apiFetch(`/api/war/reports`, {
         method: 'POST',
-        body: JSON.stringify({ name, data: report, warResult }),
+        body: JSON.stringify({ name, data: { ...report, ...(reportSource ? { warControlsSource: { ...reportSource, warResult } } : {}) }, warResult }),
       });
       if (!res.ok) {
+        if (res.status === 409) throw new Error('A report with this name already exists or has protected payouts. Choose a different name to save this report.');
         const data = await res.json();
         throw new Error(data.error || 'Failed');
       }
@@ -300,7 +321,7 @@ export default function WarReport() {
     } finally {
       setIsSaving(false);
     }
-  }, [report, saveNameInput, loadSavedReportsList]);
+  }, [canManageReports, report, reportSource, warResult, saveNameInput, loadSavedReportsList]);
 
   const isRunning = attackStatus === 'running' || reviveStatus === 'running' || clearStatus === 'running';
 
@@ -318,17 +339,19 @@ export default function WarReport() {
               <div key={sr.name} className="join border border-base-content/10">
                 <button 
                   onClick={() => loadReportByName(sr.name)}
+                  disabled={isRunning || loadingReport || isSaving}
                   className={`btn btn-sm join-item ${currentReportName === sr.name ? 'btn-primary' : 'btn-ghost'}`}
                 >
                   {sr.name}
                 </button>
-                <button 
+                {canManageReports && <button
                   onClick={() => deleteReport(sr.name)}
+                  disabled={isRunning || loadingReport || isSaving}
                   className="btn btn-sm btn-ghost join-item text-error hover:bg-error/20"
                   title="Delete Report"
                 >
                   ✕
-                </button>
+                </button>}
               </div>
             ))}
           </div>
@@ -345,48 +368,68 @@ export default function WarReport() {
         <p className="font-cinzel text-xs tracking-widest uppercase text-base-content/70 mb-2">
           Time Range (UTC)
         </p>
+        <div className="flex flex-wrap gap-2 mb-3" aria-label="UTC range presets">
+          {[1, 7, 31].map(days => (
+            <button key={days} className="btn btn-ghost btn-xs" disabled={isRunning || loadingReport || isSaving}
+              onClick={() => applyPreset(days)}>{days === 1 ? 'Today (UTC)' : `Last ${days} UTC days`}</button>
+          ))}
+        </div>
+        <p id="war-controls-range-help" className="text-xs text-base-content/70 mb-3">
+          Start and end are UTC, inclusive, with a maximum range of {MAX_WAR_CONTROLS_DAYS} days. Presets select UTC calendar days including today and clear War ID.
+        </p>
         <div className="flex flex-col lg:flex-row gap-3 mb-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 bg-base-100 p-3 rounded-lg border border-base-content/10">
+          <fieldset disabled={usingWarId || isRunning || loadingReport || isSaving} aria-describedby="war-controls-range-help war-controls-range-error"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 min-w-0 bg-base-100 p-3 rounded-lg border border-base-content/10 disabled:opacity-60">
+            <legend className="sr-only">Manual UTC range</legend>
             <div>
-              <label className="label text-xs py-1">Start Date</label>
-              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
+              <label htmlFor="war-controls-start-date" className="label text-xs py-1">Start Date (UTC)</label>
+              <input id="war-controls-start-date" type="date" required value={startDate} onChange={e => setStartDate(e.target.value)}
+                aria-invalid={!usingWarId && Boolean(rangeError)}
                 className="input input-bordered input-sm w-full" />
             </div>
             <div>
-              <label className="label text-xs py-1">Start Time</label>
-              <input type="text" placeholder="HH:MM:SS" value={startTime} onChange={e => setStartTime(e.target.value)}
+              <label htmlFor="war-controls-start-time" className="label text-xs py-1">Start Time (UTC)</label>
+              <input id="war-controls-start-time" type="time" step="1" required value={startTime} onChange={e => setStartTime(e.target.value)}
+                aria-invalid={!usingWarId && Boolean(rangeError)}
                 className="input input-bordered input-sm w-full" />
             </div>
             <div>
-              <label className="label text-xs py-1">End Date</label>
-              <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
+              <label htmlFor="war-controls-end-date" className="label text-xs py-1">End Date (UTC)</label>
+              <input id="war-controls-end-date" type="date" required value={endDate} onChange={e => setEndDate(e.target.value)}
+                aria-invalid={!usingWarId && Boolean(rangeError)}
                 className="input input-bordered input-sm w-full" />
             </div>
             <div>
-              <label className="label text-xs py-1">End Time</label>
-              <input type="text" placeholder="HH:MM:SS" value={endTime} onChange={e => setEndTime(e.target.value)}
+              <label htmlFor="war-controls-end-time" className="label text-xs py-1">End Time (UTC)</label>
+              <input id="war-controls-end-time" type="time" step="1" required value={endTime} onChange={e => setEndTime(e.target.value)}
+                aria-invalid={!usingWarId && Boolean(rangeError)}
                 className="input input-bordered input-sm w-full" />
             </div>
-          </div>
+          </fieldset>
 
-          <div className="bg-base-100 p-3 rounded-lg border border-base-content/10 lg:w-48">
-            <label className="label text-xs py-1">War ID (Auto-Config)</label>
-            <input type="text" placeholder="e.g. 46631" value={warId} onChange={e => setWarId(e.target.value)}
+          <div className="bg-base-100 p-3 rounded-lg border border-base-content/10 lg:w-60">
+            <label htmlFor="war-controls-war-id" className="label text-xs py-1">War ID (optional override)</label>
+            <input id="war-controls-war-id" type="text" inputMode="numeric" placeholder="e.g. 46631" value={warId} onChange={e => setWarId(e.target.value)}
+              disabled={isRunning || loadingReport || isSaving} aria-describedby="war-controls-war-id-help war-controls-range-error" aria-invalid={usingWarId && Boolean(rangeError)}
               className="input input-bordered input-sm w-full" />
+            <p id="war-controls-war-id-help" className="text-xs text-base-content/70 mt-2">
+              Overrides the manual UTC range and uses the fetched war outcome. Clear it to enter a manual range; manual outcomes are unknown.
+            </p>
           </div>
         </div>
+        <p id="war-controls-range-error" className="text-sm text-error mb-3" aria-live="polite">{rangeError}</p>
 
         {/* Action Buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button onClick={() => fetchData()} disabled={isRunning} className="btn btn-primary">
+        <div className={`grid grid-cols-1 ${canManageReports ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
+          <button onClick={() => fetchData()} disabled={isRunning || loadingReport || isSaving || Boolean(rangeError)} className="btn btn-primary">
             {attackStatus === 'running' || reviveStatus === 'running' ? <span className="loading loading-spinner loading-sm"></span> : '⚔️ Fetch Data'}
           </button>
-          <button onClick={() => loadReport()} disabled={isRunning || loadingReport} className="btn btn-primary btn-outline">
+          <button onClick={() => loadReport()} disabled={isRunning || loadingReport || isSaving || Boolean(rangeError)} className="btn btn-primary btn-outline">
             {loadingReport ? <span className="loading loading-spinner loading-sm"></span> : '📊 Load Report'}
           </button>
-          <button onClick={clearData} disabled={isRunning} className="btn btn-error">
+          {canManageReports && <button onClick={clearData} disabled={isRunning || loadingReport || isSaving} className="btn btn-error">
             🗑️ Clear Data
-          </button>
+          </button>}
         </div>
 
         {/* Status Message */}
@@ -406,6 +449,11 @@ export default function WarReport() {
 
       {report && (
         <>
+          <p className="text-sm text-base-content/70" aria-live="polite">
+            {reportSource
+              ? `Report range: ${formatWarControlsUTC(reportSource.from)} to ${formatWarControlsUTC(reportSource.to)} · ${reportSource.warId ? `War ID ${reportSource.warId}` : 'Manual range'} · Outcome: ${warResult}`
+              : 'Source range and outcome unavailable for this legacy saved report.'}
+          </p>
           {/* ═══════════ SAVE / HEADER SECTION ═══════════ */}
           <div className="card bg-base-300 border border-base-content/10 p-4 flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex flex-col md:flex-row items-center gap-4 w-full">
@@ -427,14 +475,14 @@ export default function WarReport() {
                   Raw Data
                 </button>
                 <a
-                  href={`/war/accolades?${currentReportName ? `reportName=${encodeURIComponent(currentReportName)}` : `from=${toUTCTimestamp(startDate, startTime)}&to=${toUTCTimestamp(endDate, endTime)}&warResult=${warResult}`}`}
+                  href={warControlsUrl(base, `war/accolades?${currentReportName ? `reportName=${encodeURIComponent(currentReportName)}` : `from=${reportSource!.from}&to=${reportSource!.to}&warResult=${warResult}`}`)}
                   className="btn btn-sm join-item btn-secondary btn-outline"
                 >
                   🏆 Accolades
                 </a>
               </div>
             </div>
-            {!currentReportName && (
+            {!currentReportName && canManageReports && (
               <div className="flex items-center gap-2 w-full md:w-auto">
                 <input 
                   type="text" 
@@ -445,7 +493,7 @@ export default function WarReport() {
                 />
                 <button 
                   onClick={saveReport} 
-                  disabled={isSaving || !saveNameInput.trim()}
+                  disabled={isSaving || isRunning || loadingReport || !saveNameInput.trim()}
                   className="btn btn-primary btn-sm shrink-0"
                 >
                   {isSaving ? <span className="loading loading-spinner loading-xs"></span> : '💾 Save As'}
@@ -473,7 +521,7 @@ export default function WarReport() {
                 </div>
                 <DataTable 
                   columns={[
-                    { key: 'started', label: 'Time' },
+                    { key: 'started', label: 'Time (UTC)' },
                     { key: 'attacker_name', label: 'Attacker' },
                     { key: 'category', label: 'Category' },
                     { key: 'result', label: 'Result' },
@@ -484,7 +532,7 @@ export default function WarReport() {
                     .filter(a => JSON.stringify(a).toLowerCase().includes(rawSearch.toLowerCase()))
                     .map(a => ({
                       ...a,
-                      started: new Date(a.started * 1000).toLocaleString(),
+                      started: formatWarControlsUTC(a.started),
                     }))}
                 />
               </div>
@@ -496,7 +544,7 @@ export default function WarReport() {
                 </div>
                 <DataTable 
                   columns={[
-                    { key: 'timestamp', label: 'Time' },
+                    { key: 'timestamp', label: 'Time (UTC)' },
                     { key: 'reviver_name', label: 'Reviver' },
                     { key: 'target_name', label: 'Target' },
                     { key: 'target_faction_name', label: 'Target Faction' },
@@ -507,7 +555,7 @@ export default function WarReport() {
                     .filter(r => JSON.stringify(r).toLowerCase().includes(rawSearch.toLowerCase()))
                     .map(r => ({
                       ...r,
-                      timestamp: new Date(r.timestamp * 1000).toLocaleString(),
+                      timestamp: formatWarControlsUTC(r.timestamp),
                     }))}
                 />
               </div>

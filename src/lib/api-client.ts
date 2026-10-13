@@ -1,3 +1,5 @@
+import { warControlsUrl } from './war-controls-state';
+
 /**
  * Centralized fetch wrapper for frontend API calls.
  * Automatically handles:
@@ -8,8 +10,7 @@
  */
 
 export async function apiFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
-  const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-  const url = `${base}${endpoint}`;
+  const url = warControlsUrl(import.meta.env.BASE_URL, endpoint);
 
   // Grab the key from local storage if running in the browser
   let apiKey = '';
