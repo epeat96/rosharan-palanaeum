@@ -61,10 +61,7 @@ export interface ReportData {
     members: MemberReviveMetrics[];
     raw: any[];
   };
-  payout?: {
-    budget: number;
-    distribution: PayoutRow[];
-  };
+  payout?: PayoutPlan;
 }
 
 export interface PayoutRow {
@@ -75,4 +72,25 @@ export interface PayoutRow {
   enabled: boolean;
   paid: boolean;
   paidBy?: string;
+  paidById?: number;
+  paidAt?: string;
+  paymentRevision?: number;
+  paymentHistory?: PayoutPaymentEvent[];
+}
+
+export interface PayoutPlan {
+  budget: number;
+  distribution: PayoutRow[];
+  remainder?: number;
+  acceptedBy?: string;
+  acceptedById?: number;
+  acceptedAt?: string;
+}
+
+export interface PayoutPaymentEvent {
+  action: 'confirm' | 'correct';
+  actorId: number;
+  actor: string;
+  at: string;
+  reason?: string;
 }

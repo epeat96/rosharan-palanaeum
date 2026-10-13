@@ -1,15 +1,14 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiFetch } from '../../lib/api-client';
-import type { MemberAttackMetrics, ReportMeta, PayoutRow } from './types';
+import { submitPayoutMutation, createPayoutMutationGate, loadPayoutCapability } from '../../lib/payout-client';
+import { isPayoutInteger } from '../../lib/payout-service';
+import type { MemberAttackMetrics, ReportMeta, PayoutRow, PayoutPlan } from './types';
 
 interface PayoutPanelProps {
   members: MemberAttackMetrics[];
   meta: ReportMeta;
   reportName: string | null;
-  initialPayout?: {
-    budget: number;
-    distribution: PayoutRow[];
-  };
+  initialPayout?: PayoutPlan;
 }
 
 function FormattedNumberInput({
@@ -59,15 +58,31 @@ function FormattedNumberInput({
   );
 }
 
-export const PayoutPanel = ({ members, meta, reportName, initialPayout }: PayoutPanelProps) => {
+export const PayoutPanel = ({ members, reportName, initialPayout }: PayoutPanelProps) => {
   const [budgetInput, setBudgetInput] = useState<string>('');
   const [rows, setRows] = useState<PayoutRow[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveMsg, setSaveMsg] = useState<string>('');
   const [isSaved, setIsSaved] = useState<boolean>(false);
+  const [saveError, setSaveError] = useState(false);
+  const [pendingMember, setPendingMember] = useState<number | null>(null);
+  const [correctionMember, setCorrectionMember] = useState<number | null>(null);
+  const [correctionReason, setCorrectionReason] = useState('');
+  const mutationGate = useRef(createPayoutMutationGate());
+  const busy = isSaving || pendingMember !== null;
+  const [canManagePayouts, setCanManagePayouts] = useState(false);
+  const [permissionStatus, setPermissionStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const verifyCapability = useCallback(async () => {
+    setPermissionStatus('loading'); setCanManagePayouts(false);
+    try {
+      setCanManagePayouts(await loadPayoutCapability(() => apiFetch('/api/users/me')));
+      setPermissionStatus('ready');
+    } catch { setPermissionStatus('error'); }
+  }, []);
+  useEffect(() => { void verifyCapability(); }, [verifyCapability]);
 
   useEffect(() => {
-    if (initialPayout && initialPayout.distribution.length > 0) {
+    if (initialPayout) {
       setBudgetInput(initialPayout.budget.toString());
       setRows(initialPayout.distribution);
       setIsSaved(true);
@@ -92,7 +107,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
     const totalShares = newRows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
     const updated = newRows.map(r => ({
       ...r,
-      amount: r.enabled && totalShares > 0 ? Math.floor(budget * (r.shares / totalShares)) : 0
+      amount: isPayoutInteger(budget) && r.enabled && totalShares > 0 ? Math.floor(budget * (r.shares / totalShares)) : 0
     }));
     setRows(updated);
     setIsSaved(false);
@@ -121,7 +136,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
   const handleToggleEnabled = (memberId: number) => {
     setRows(prevRows => 
       prevRows.map(r => 
-        r.memberId === memberId ? { ...r, enabled: !r.enabled } : r
+        r.memberId === memberId ? { ...r, enabled: !r.enabled, amount: 0 } : r
       )
     );
     setIsSaved(false);
@@ -146,65 +161,84 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
     recalculate(initialRows, budget);
   };
 
+  const sendMutation = (body: unknown) => submitPayoutMutation(
+    payload => apiFetch('/api/war/payouts', { method: 'POST', body: JSON.stringify(payload) }), body,
+  );
+
   const handleAcceptPayout = async () => {
-    if (!reportName) return;
-    setIsSaving(true);
-    setSaveMsg('');
-    try {
-      await apiFetch('/api/war/payouts', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: reportName,
-          budget: Number(budgetInput),
-          distribution: rows
-        })
-      });
-      setSaveMsg('Payout saved successfully.');
-      setIsSaved(true);
-    } catch (err: any) {
-      setSaveMsg(`Error: ${err.message || String(err)}`);
-      setIsSaved(false);
-    } finally {
-      setIsSaving(false);
-    }
+    if (!canManagePayouts || !reportName) return;
+    await mutationGate.current.run('mutation', async () => {
+      setIsSaving(true); setSaveMsg(''); setSaveError(false);
+      try {
+        const payout = await sendMutation({ action: 'accept', name: reportName, budget: Number(budgetInput), distribution: rows, remainder: Number(budgetInput) - rows.reduce((sum, r) => sum + r.amount, 0) });
+        setRows(payout.distribution); setBudgetInput(String(payout.budget));
+        setSaveMsg('Payout saved. The accepted plan is frozen.'); setIsSaved(true);
+      } catch (error) {
+        setSaveMsg(`${error instanceof Error ? error.message : 'Save failed.'} Your draft is preserved. Retry Accept Payout.`);
+        setSaveError(true); setIsSaved(false);
+      } finally { setIsSaving(false); }
+    });
   };
 
-  const buildPaymentUrl = (memberId: number, amount: number) => {
-    return `https://www.torn.com/factions.php?step=your&type=1#/tab=controls&addMoneyTo=${memberId}&money=${Math.floor(amount)}`;
+  const buildPaymentUrl = (memberId: number, amount: number) =>
+    `https://www.torn.com/factions.php?step=your&type=1#/tab=controls&addMoneyTo=${memberId}&money=${amount}`;
+
+  const handlePaymentStatus = async (row: PayoutRow, action: 'confirm' | 'correct') => {
+    if (!canManagePayouts || !isSaved || !reportName) return;
+    await mutationGate.current.run('mutation', async () => {
+      setPendingMember(row.memberId); setSaveMsg(''); setSaveError(false);
+      try {
+        const payout = await sendMutation({ action, name: reportName, memberId: row.memberId, expectedRevision: row.paymentRevision ?? 0, ...(action === 'correct' ? { reason: correctionReason } : {}) });
+        setRows(payout.distribution);
+        setSaveMsg(action === 'confirm' ? 'Payment confirmed.' : 'Correction recorded. Member is unpaid.');
+        setCorrectionMember(null); setCorrectionReason('');
+      } catch (error) {
+        setSaveMsg(`${error instanceof Error ? error.message : 'Payment status save failed.'} Payment status was not changed here. Retry or reload the report.`);
+        setSaveError(true);
+      } finally { setPendingMember(null); }
+    });
   };
 
-  const handleMarkPaid = async (e: React.MouseEvent, memberId: number, amount: number) => {
-    e.preventDefault();
-    if (!isSaved || !reportName) {
-      return;
-    }
-    
-    // Explicitly open the link here to avoid React state updates cancelling the navigation
-    window.open(buildPaymentUrl(memberId, amount), '_blank');
-    
-    const payerName = localStorage.getItem('rosharan_player_name') || 'Unknown';
-
-    // Update local state to strike out the member
-    const newRows = rows.map(r => r.memberId === memberId ? { ...r, paid: true, paidBy: payerName } : r);
-    setRows(newRows);
-    
-    // Save state back to backend so we don't lose progress
-    try {
-      await apiFetch('/api/war/payouts', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: reportName,
-          budget: Number(budgetInput),
-          distribution: newRows
-        })
-      });
-    } catch (err) {
-      console.error('Failed to update payout state', err);
-    }
+  const paymentActions = (row: PayoutRow) => {
+    const canPay = isSaved && row.enabled && row.amount > 0 && !busy;
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {!row.paid ? <>
+          <a href={canPay ? buildPaymentUrl(row.memberId, row.amount) : undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!canPay} className={`btn btn-xs btn-primary ${!canPay ? 'pointer-events-none opacity-50' : ''}`}>Open payment</a>
+          <button className="btn btn-xs btn-success" disabled={!canPay} onClick={() => handlePaymentStatus(row, 'confirm')}>{pendingMember === row.memberId ? 'Saving…' : 'Confirm paid'}</button>
+        </> : <>
+          <span className="text-success text-xs">✅ Paid</span>
+          <button className="btn btn-xs btn-ghost" disabled={!canPay} onClick={() => { setCorrectionMember(row.memberId); setCorrectionReason(''); }}>Correct status</button>
+        </>}
+        {Boolean(row.paidAt || row.paymentHistory?.length) && <details className="w-full text-left text-xs">
+          <summary className="cursor-pointer">Payment history</summary>
+          {row.paidAt && <p>Confirmed by {row.paidBy} at {row.paidAt}</p>}
+          {row.paymentHistory?.map((event, index) => <p key={index}>{event.action === 'confirm' ? 'Confirmed' : 'Corrected'} by {event.actor} at {event.at}{event.reason ? `: ${event.reason}` : ''}</p>)}
+        </details>}
+      </div>
+    );
   };
 
   const totalShares = rows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
   const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
+  const budget = Number(budgetInput);
+  const remainder = budget - totalAmount;
+  const validBudget = budgetInput !== '' && isPayoutInteger(budget) && isPayoutInteger(totalAmount) && isPayoutInteger(remainder);
+
+  if (!canManagePayouts) return (
+    <div className="mt-6">
+      <h3 className="font-['Cinzel',serif] text-primary mb-4">💰 Payout Distribution</h3>
+      <p className="text-sm text-base-content/70">{permissionStatus === 'loading' ? 'Checking payout permissions…' : permissionStatus === 'error' ? 'Payout permissions could not be verified.' : 'Only faction leadership can manage payouts.'}</p>
+      {permissionStatus === 'error' && <button className="btn btn-sm btn-ghost" onClick={verifyCapability}>Retry permissions</button>}
+      {initialPayout && <>
+        <p className="my-3">Budget: ${budget.toLocaleString()} · Allocated: ${totalAmount.toLocaleString()} · Unallocated: ${remainder.toLocaleString()}</p>
+        <ul className="space-y-2">{rows.map(row => <li key={row.memberId} className="card bg-base-300 p-3 text-sm">
+          <span>{row.member}: ${row.amount.toLocaleString()} · {row.paid ? `Paid by ${row.paidBy || 'Unknown'}${row.paidAt ? ` at ${row.paidAt}` : ''}` : 'Unpaid'}</span>
+          {row.paymentHistory?.map((event, index) => <p key={index}>{event.action} by {event.actor} at {event.at}{event.reason ? `: ${event.reason}` : ''}</p>)}
+        </li>)}</ul>
+      </>}
+    </div>
+  );
 
   return (
     <div className="mt-6">
@@ -221,12 +255,21 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
             setBudgetInput(val);
             setIsSaved(false);
           }}
-          disabled={isSaved}
+          disabled={isSaved || busy}
           className="input input-bordered input-sm w-40 text-right" 
           placeholder="0"
         />
       </div>
 
+      <p className="mb-4 text-sm text-base-content/70">Unallocated remainder: ${Number.isFinite(remainder) ? remainder.toLocaleString() : 'invalid'}. Recalculate rounds each share down; the remainder stays in the faction. Opening Torn does not confirm payment.</p>
+      {correctionMember !== null && <div className="card bg-base-200 p-4 mb-4 gap-2">
+        <label htmlFor="payout-correction-reason">Correction reason for {rows.find(row => row.memberId === correctionMember)?.member}</label>
+        <input id="payout-correction-reason" className="input input-bordered" value={correctionReason} maxLength={500} disabled={busy} onChange={event => setCorrectionReason(event.target.value)} />
+        <div className="flex gap-2">
+          <button className="btn btn-sm btn-error" disabled={busy || !correctionReason.trim()} onClick={() => { const row = rows.find(row => row.memberId === correctionMember); if (row) handlePaymentStatus(row, 'correct'); }}>Record correction as unpaid</button>
+          <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => setCorrectionMember(null)}>Cancel</button>
+        </div>
+      </div>}
       {/* Desktop view */}
       <div className="hidden md:block overflow-x-auto card bg-base-300 border border-base-content/10 shadow-md">
         <table className="table table-sm table-zebra w-full">
@@ -247,7 +290,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                     type="checkbox" 
                     checked={row.enabled} 
                     onChange={() => handleToggleEnabled(row.memberId)} 
-                    disabled={isSaved}
+                    disabled={isSaved || busy}
                     className="checkbox checkbox-primary checkbox-sm cursor-pointer"
                   />
                 </td>
@@ -262,7 +305,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                     max="2"
                     value={row.shares} 
                     onChange={(e) => handleShareChange(row.memberId, e.target.value)} 
-                    disabled={!row.enabled || isSaved}
+                    disabled={!row.enabled || isSaved || busy}
                     className="input input-bordered input-sm w-20 text-right" 
                   />
                 </td>
@@ -270,26 +313,12 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                   <FormattedNumberInput
                     value={row.amount}
                     onChange={(val) => handleAmountChange(row.memberId, val)}
-                    disabled={!row.enabled || isSaved}
+                    disabled={!row.enabled || isSaved || busy}
                     className="input input-bordered input-sm w-28 text-right"
                   />
                 </td>
                 <td className="text-center">
-                  <a 
-                    href={isSaved && row.enabled && row.amount > 0 && !row.paid ? buildPaymentUrl(row.memberId, row.amount) : undefined} 
-                    target={isSaved && row.enabled && row.amount > 0 && !row.paid ? "_blank" : undefined} 
-                    rel="noopener noreferrer" 
-                    className={`btn btn-xs ${row.paid ? 'btn-ghost text-success' : 'btn-primary'} ${(!isSaved || !row.enabled || row.amount <= 0 || row.paid) ? 'pointer-events-none opacity-50' : ''}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (isSaved && row.enabled && row.amount > 0 && !row.paid) {
-                        handleMarkPaid(e, row.memberId, row.amount);
-                      }
-                    }}
-                    title={!isSaved ? "Save payout first to enable payment links" : row.paid ? "Already paid" : ""}
-                  >
-                    {row.paid ? '✅ Paid' : '💳 Pay'}
-                  </a>
+                  {paymentActions(row)}
                 </td>
               </tr>
             ))}
@@ -333,7 +362,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                   type="checkbox" 
                   checked={row.enabled} 
                   onChange={() => handleToggleEnabled(row.memberId)} 
-                  disabled={isSaved}
+                  disabled={isSaved || busy}
                   className="checkbox checkbox-primary checkbox-sm cursor-pointer"
                 />
                 <span className={`font-['Cinzel',serif] font-bold text-sm truncate ${!row.enabled ? 'line-through text-base-content/40' : 'text-primary'}`}>
@@ -358,7 +387,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                   max="2"
                   value={row.shares} 
                   onChange={(e) => handleShareChange(row.memberId, e.target.value)} 
-                  disabled={!row.enabled || isSaved}
+                  disabled={!row.enabled || isSaved || busy}
                   className="input input-bordered input-sm w-full text-right" 
                 />
               </div>
@@ -367,7 +396,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
                 <FormattedNumberInput
                   value={row.amount}
                   onChange={(val) => handleAmountChange(row.memberId, val)}
-                  disabled={!row.enabled || isSaved}
+                  disabled={!row.enabled || isSaved || busy}
                   className="input input-bordered input-sm w-full text-right"
                 />
               </div>
@@ -375,21 +404,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
 
             {/* Pay button */}
             <div className="pt-2 border-t border-base-content/10">
-              <a 
-                href={isSaved && row.enabled && row.amount > 0 && !row.paid ? buildPaymentUrl(row.memberId, row.amount) : undefined} 
-                target={isSaved && row.enabled && row.amount > 0 && !row.paid ? "_blank" : undefined} 
-                rel="noopener noreferrer" 
-                className={`btn btn-sm w-full ${row.paid ? 'btn-ghost text-success' : 'btn-primary'} ${(!isSaved || !row.enabled || row.amount <= 0 || row.paid) ? 'pointer-events-none opacity-50' : ''}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  if (isSaved && row.enabled && row.amount > 0 && !row.paid) {
-                    handleMarkPaid(e, row.memberId, row.amount);
-                  }
-                }}
-                title={!isSaved ? "Save payout first to enable payment links" : row.paid ? "Already paid" : ""}
-              >
-                {row.paid ? '✅ Paid' : `💳 Pay $${row.amount.toLocaleString()}`}
-              </a>
+              {paymentActions(row)}
             </div>
           </div>
         ))}
@@ -405,10 +420,10 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
       <div className="mt-6 flex flex-wrap items-center gap-2">
         {!isSaved && (
           <>
-            <button className="btn btn-primary btn-sm" onClick={handleRecalculateClick}>
+            <button className="btn btn-primary btn-sm" disabled={busy || !isPayoutInteger(budget)} onClick={handleRecalculateClick}>
               🔄 Recalculate
             </button>
-            <button className="btn btn-error btn-sm" onClick={handleResetClick}>
+            <button className="btn btn-error btn-sm" disabled={busy || !isPayoutInteger(budget)} onClick={handleResetClick}>
               ⏪ Reset
             </button>
           </>
@@ -416,15 +431,15 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout }: Payout
         <button 
           className="btn btn-primary btn-sm" 
           onClick={handleAcceptPayout} 
-          disabled={!reportName || isSaving || isSaved || Number(budgetInput) <= 0}
+          disabled={!reportName || busy || isSaved || !validBudget}
         >
-          {isSaving ? <span className="loading loading-spinner loading-xs"></span> : isSaved ? '✅ Saved' : '✅ Accept Payout'}
+          {isSaving ? <span className="loading loading-spinner loading-xs"></span> : isSaved ? '✅ Saved' : saveError ? 'Retry Accept Payout' : '✅ Accept Payout'}
         </button>
         {!reportName && (
           <span className="text-error text-xs">Cannot save payout unless the current report is saved.</span>
         )}
         {saveMsg && (
-          <span className="text-xs text-base-content/80">{saveMsg}</span>
+          <div role={saveError ? "alert" : "status"} className={`text-xs ${saveError ? "text-error" : "text-base-content/80"}`}>{saveMsg}{saveError && <button className="btn btn-xs btn-ghost ml-2" disabled={busy} onClick={() => window.location.reload()}>Reload report</button>}</div>
         )}
       </div>
     </div>
