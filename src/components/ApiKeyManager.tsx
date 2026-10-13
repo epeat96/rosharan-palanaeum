@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { warControlsUrl } from '../lib/war-controls-state';
 
 const STORAGE_KEY = 'rosharan_torn_api_key';
 
@@ -80,8 +81,7 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
 
     // Attempt to verify and get new JWT cookie
     try {
-      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-      const res = await fetch(`${base}/api/auth/login`, {
+      const res = await fetch(warControlsUrl(import.meta.env.BASE_URL, '/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ apiKey: trimmed }),
@@ -152,8 +152,7 @@ export default function ApiKeyManager({ onKeyChange }: ApiKeyManagerProps) {
     setErrorMessage(null);
 
     try {
-      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-      await fetch(`${base}/api/auth/logout`, {
+      await fetch(warControlsUrl(import.meta.env.BASE_URL, '/api/auth/logout'), {
         method: 'POST',
         headers: storedKey ? { 'X-Torn-ApiKey': storedKey } : undefined,
       });

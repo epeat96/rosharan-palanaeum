@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { warControlsUrl } from '../lib/war-controls-state';
 
 const LS_VERIFIED   = 'rosharan_auth_verified';
 const LS_API_KEY    = 'rosharan_torn_api_key';
@@ -31,8 +32,7 @@ export default function UserProfile() {
   const handleLogout = async () => {
     try {
       const apiKey = localStorage.getItem(LS_API_KEY);
-      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-      await fetch(`${base}/api/auth/logout`, {
+      await fetch(warControlsUrl(import.meta.env.BASE_URL, '/api/auth/logout'), {
         method: 'POST',
         headers: apiKey ? { 'X-Torn-ApiKey': apiKey } : {},
       });

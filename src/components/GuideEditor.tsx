@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { warControlsUrl } from '../lib/war-controls-state';
 
 export interface GuideData {
   title?: string;
@@ -42,8 +43,7 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
       const apiKey = localStorage.getItem('rosharan_torn_api_key');
       if (!apiKey) throw new Error('Not authenticated');
 
-      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-      const res = await fetch(`${base}/api/guides`, {
+      const res = await fetch(warControlsUrl(import.meta.env.BASE_URL, '/api/guides'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -66,7 +66,7 @@ export default function GuideEditor({ initialData }: { initialData?: GuideData }
 
       setSuccess('Guide saved successfully!');
       setTimeout(() => {
-        window.location.href = `${base}/guides/${slug || generateSlug(title)}`;
+        window.location.href = warControlsUrl(import.meta.env.BASE_URL, `/guides/${slug || generateSlug(title)}`);
       }, 1500);
 
     } catch (err: any) {

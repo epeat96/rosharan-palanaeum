@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { warControlsUrl } from '../lib/war-controls-state';
 
 export default function GuideControls() {
   const [canEdit, setCanEdit] = useState(false);
@@ -15,8 +16,7 @@ export default function GuideControls() {
       if (!apiKey) return;
 
       try {
-        const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-        const res = await fetch(`${base}/api/users/me`, {
+        const res = await fetch(warControlsUrl(import.meta.env.BASE_URL, '/api/users/me'), {
           headers: { 'X-Torn-ApiKey': apiKey }
         });
         if (res.ok) {
@@ -40,12 +40,10 @@ export default function GuideControls() {
 
   if (!canEdit) return null;
 
-  const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-
   return (
     <div className="flex justify-center mb-8">
       <a 
-        href={`${base}/guides/new`} 
+        href={warControlsUrl(import.meta.env.BASE_URL, '/guides/new')}
         className="btn btn-primary px-6 font-bold text-sm flex items-center gap-2 font-['Cinzel',serif] tracking-wider uppercase"
       >
         <span>+</span> Add New Guide

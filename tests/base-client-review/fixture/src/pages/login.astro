@@ -1,0 +1,9 @@
+---
+import AuthGate from '../../../../../src/components/AuthGate';
+import UserProfile from '../../../../../src/components/UserProfile';
+import { getUserAuth } from '../../../../../src/lib/auth';
+const authenticated = Boolean(await getUserAuth(Astro.request));
+---
+<html><head><meta charset="utf-8" /><title>Login regression fixture</title></head><body>
+  {authenticated ? <><p id="signed-in">Signed in through the real login endpoint</p><UserProfile client:load /></> : <AuthGate client:load />}
+</body></html>

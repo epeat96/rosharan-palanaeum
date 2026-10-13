@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { warControlsUrl } from '../lib/war-controls-state';
 
 const FACTION_NAMES: Record<number, string> = {
   55523: 'Rosharan Alliance',
@@ -35,8 +36,7 @@ async function verifyWithTorn(apiKey: string): Promise<{
   wrongFactionName?: string;
 }> {
   try {
-    const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-    const res = await fetch(`${base}/api/auth/login`, {
+    const res = await fetch(warControlsUrl(import.meta.env.BASE_URL, '/api/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ apiKey }),
