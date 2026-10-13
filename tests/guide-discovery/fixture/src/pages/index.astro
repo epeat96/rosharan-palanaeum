@@ -1,0 +1,23 @@
+---
+import GuideLibrary from '../../../../../src/components/GuideLibrary.astro';
+import '../theme.css';
+const guides = Array.from({ length: 27 }, (_, i) => ({
+  slug: `guide-${i}`,
+  title: i === 0 ? '<script>alert("title")</script>' : `Archive guide ${i}`,
+  description: i === 0 ? '<img src=x onerror=alert(1)>' : 'Strategies shared throughout the Rosharan family.',
+  content: i === 0 ? 'secret-content-only wind runner [.*]' : 'Training and supplies',
+  author: 'Fixture scholar',
+  pubDate: Date.UTC(2026, 0, i + 1),
+  featured: i < 2,
+  tags: i % 2 ? ['combat', 'war'] : ['family'],
+}));
+const entries = Astro.url.searchParams.has('fixture-empty') ? [] : guides;
+---
+<!doctype html>
+<html lang="en" data-theme="rosharan">
+  <head><meta charset="UTF-8" /><title>Guide discovery fixture</title><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+  <body class="bg-base-200 min-h-screen"><main class="max-w-6xl mx-auto p-4 sm:p-8">
+    <h1 class="header-title text-3xl text-center mb-6">Info &amp; Guides</h1>
+    <GuideLibrary guides={entries} searchParams={Astro.url.searchParams} base="/" />
+  </main></body>
+</html>

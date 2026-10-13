@@ -1,0 +1,80 @@
+---
+import GuideLibraryCard from './GuideLibraryCard.astro';
+import { discoverGuides, guideDiscoveryUrl, GUIDE_PAGE_SIZE, GUIDE_QUERY_LIMIT, parseGuideDiscoveryState, type DiscoverableGuide } from '../lib/guide-discovery-state';
+interface Props {
+  guides: (DiscoverableGuide & { author: string })[];
+  searchParams: URLSearchParams;
+  base: string;
+}
+const { guides, searchParams, base } = Astro.props;
+const state = parseGuideDiscoveryState(searchParams);
+const result = discoverGuides(guides, state);
+const resetUrl = guideDiscoveryUrl(base, { query: '', tag: '', sort: 'featured', page: 1 });
+const active = Boolean(state.query || state.tag || state.sort !== 'featured' || result.page > 1);
+const featured = state.sort === 'featured' ? result.items.filter(guide => guide.featured) : [];
+const remaining = state.sort === 'featured' ? result.items.filter(guide => !guide.featured) : result.items;
+const start = (result.page - 1) * GUIDE_PAGE_SIZE + 1;
+const end = start + result.items.length - 1;
+---
+<section aria-label="Guide library">
+  <form method="get" action={resetUrl} class="card bg-base-100 border border-base-200 shadow-sm mb-6">
+    <div class="card-body p-4 sm:p-6 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="guide-query" class="text-sm font-semibold">Search the archives</label>
+          <input id="guide-query" name="q" type="search" value={state.query} maxlength={GUIDE_QUERY_LIMIT} placeholder="Title, description, or guide content" class="input input-bordered w-full" aria-describedby="guide-search-help" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="guide-tag" class="text-sm font-semibold">Filter by tag</label>
+          <select id="guide-tag" name="tag" class="select select-bordered w-full">
+            <option value="" selected={!state.tag}>All tags</option>
+            {state.tag && !result.tags.includes(state.tag) && <option value={state.tag} selected>{state.tag} (unavailable)</option>}
+            {result.tags.map(tag => <option value={tag} selected={state.tag === tag}>{tag}</option>)}
+          </select>
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="guide-sort" class="text-sm font-semibold">Sort guides</label>
+          <select id="guide-sort" name="sort" class="select select-bordered w-full">
+            <option value="featured" selected={state.sort === 'featured'}>Featured first</option>
+            <option value="newest" selected={state.sort === 'newest'}>Newest first</option>
+            <option value="oldest" selected={state.sort === 'oldest'}>Oldest first</option>
+            <option value="title" selected={state.sort === 'title'}>Title A–Z</option>
+          </select>
+        </div>
+      </div>
+      <p id="guide-search-help" class="text-xs text-base-content/70">Match all search words anywhere in a guide. Search accepts up to 8 words.</p>
+      <div class="flex flex-wrap gap-3 items-center">
+        <button type="submit" class="btn btn-primary font-cinzel">Search guides</button>
+        {active && <a href={resetUrl} class="btn btn-ghost">Reset library</a>}
+      </div>
+    </div>
+  </form>
+
+  {(state.query || state.tag) && <p class="text-sm text-base-content/80 mb-4 [overflow-wrap:anywhere]">
+    Active filters: {state.query && <span>Search “{state.query}”</span>}{state.query && state.tag && ' · '}{state.tag && <span>Tag “{state.tag}”</span>}
+  </p>}
+
+  {result.total === 0 ? <div class="card bg-base-100 shadow-sm border border-base-200">
+    <div class="card-body p-8 sm:p-12 text-center items-center">
+      <p class="text-4xl mb-2" aria-hidden="true">📜</p>
+      <h3 class="text-base font-semibold font-cinzel">{result.librarySize === 0 ? 'The Archives Await Your Wisdom' : 'No guides match these filters'}</h3>
+      <p class="text-sm text-base-content/70">{result.librarySize === 0 ? 'No guides have been written yet. Add some from the admin panel to begin.' : 'Try different search words or another tag, or reset to browse every guide.'}</p>
+      {active && <a href={resetUrl} class="btn btn-outline btn-primary mt-2">Reset library</a>}
+    </div>
+  </div> : <>
+    <p class="text-sm text-base-content/70 mb-4">Showing {start}–{end} of {result.total} {result.total === 1 ? 'guide' : 'guides'}</p>
+    {featured.length > 0 && <section aria-labelledby="guide-featured-heading" class="mb-8">
+      <h3 id="guide-featured-heading" class="font-cinzel text-lg font-bold text-primary mb-4">✦ Featured guides</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">{featured.map(guide => <GuideLibraryCard guide={guide} base={base} state={state} />)}</div>
+    </section>}
+    {remaining.length > 0 && <section aria-labelledby="guide-results-heading">
+      <h3 id="guide-results-heading" class="font-cinzel text-lg font-bold mb-4">{state.sort === 'featured' ? 'More from the archives' : 'Guides'}</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">{remaining.map(guide => <GuideLibraryCard guide={guide} base={base} state={state} />)}</div>
+    </section>}
+    {result.pageCount > 1 && <nav aria-label="Guide library pages" class="flex flex-wrap justify-center items-center gap-4 mt-8">
+      {result.page > 1 ? <a href={guideDiscoveryUrl(base, state, result.page - 1)} rel="prev" class="btn btn-outline btn-primary">Previous</a> : <span class="btn btn-disabled" aria-disabled="true">Previous</span>}
+      <span class="text-sm">Page {result.page} of {result.pageCount}</span>
+      {result.page < result.pageCount ? <a href={guideDiscoveryUrl(base, state, result.page + 1)} rel="next" class="btn btn-outline btn-primary">Next</a> : <span class="btn btn-disabled" aria-disabled="true">Next</span>}
+    </nav>}
+  </>}
+</section>
