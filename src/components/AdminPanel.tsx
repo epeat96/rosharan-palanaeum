@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
+import { FactionRosterStatus, useFactionRoster } from '../lib/roster-view-state';
+import { PermissionStore, readPermissions, writePermission } from '../lib/roster-permissions';
 
 interface Member {
   id: number;
@@ -8,142 +10,34 @@ interface Member {
   position: string;
   faction_id: number;
   faction_name: string;
-  can_edit_guides: boolean;
 }
 
-const FACTIONS = [
-  { id: 55523, name: 'Rosharan Alliance' },
-  { id: 53765, name: 'Rosharan Vanguard' },
-  { id: 56416, name: 'Rosharan Citadel'  },
-];
-
 export default function AdminPanel() {
-  const [members, setMembers] = useState<Member[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    fetchMembers();
-  }, []);
-
-  const fetchMembers = async () => {
-    try {
-      const key = localStorage.getItem('rosharan_torn_api_key');
-      if (!key) throw new Error('No API key found. Please complete authentication.');
-
-      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-      
-      // 1. Fetch members from all 3 factions concurrently via client API
-      const results = await Promise.allSettled(
-        FACTIONS.map(f =>
-          fetch(`${base}/api/torn/faction/${f.id}/members`, {
-            headers: { 'X-Torn-ApiKey': key },
-            credentials: 'same-origin'
-          })
-            .then(r => r.json())
-            .then(data => ({ faction: f, data }))
-        )
-      );
-
-      const allMembers: Member[] = [];
-      const errors: string[] = [];
-
-      for (const result of results) {
-        if (result.status === 'rejected') {
-          errors.push('Network error fetching a faction.');
-          continue;
-        }
-        const { faction, data } = result.value;
-        if (data.error) {
-          errors.push(`${faction.name}: ${data.error.error}`);
-          continue;
-        }
-        
-        const mapped = (data.members ?? []).map((m: any) => ({
-          ...m,
-          faction_name: faction.name,
-          faction_id: faction.id,
-          can_edit_guides: false // default, updated below
-        }));
-        allMembers.push(...mapped);
-      }
-
-      if (allMembers.length === 0 && errors.length > 0) {
-        throw new Error(errors.join(' | '));
-      }
-
-      // 2. Fetch permissions from our DB
-      const res = await fetch(`${base}/api/admin/users`, {
-        headers: { 'X-Torn-ApiKey': key }
-      });
-
-      if (!res.ok) {
-        if (res.status === 401) throw new Error('Unauthorized: Only Leaders and Co-leaders can access this page.');
-        throw new Error('Failed to fetch permissions');
-      }
-
-      const permissionsData = await res.json();
-      const permissionsMap = new Map<number, boolean>(permissionsData.map((p: any) => [p.id, p.can_edit_guides]));
-
-      // 3. Merge
-      const merged = allMembers.map(m => ({
-        ...m,
-        can_edit_guides: permissionsMap.get(m.id) || false
-      }));
-
-      setMembers(merged);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  const { store: roster, factions, members, loading } = useFactionRoster<Member>((member, faction) => ({
+    ...member, faction_name: faction.name, faction_id: faction.id,
+  }));
+  const [permissions] = useState(() => new PermissionStore(
+    () => readPermissions(import.meta.env.BASE_URL, localStorage.getItem('rosharan_torn_api_key')),
+    (member, checked) => writePermission(member, checked, import.meta.env.BASE_URL, localStorage.getItem('rosharan_torn_api_key')),
+  ));
+  const permissionState = useSyncExternalStore(permissions.subscribe, permissions.getSnapshot, permissions.getSnapshot);
+  useEffect(() => { void permissions.reload(); }, [permissions]);
+  const updating = Object.values(permissionState.pending).some(Boolean);
+  const disabled = (member: Member) => {
+    const state = permissions.getSnapshot();
+    return roster.getSnapshot().some(f => f.loading) || !state.ready || state.reading || !!state.pending[member.id] || !!state.uncertain[member.id];
   };
-
-  const togglePermission = async (member: Member, checked: boolean) => {
-    // Optimistic update
-    setMembers(prev => prev.map(m => m.id === member.id ? { ...m, can_edit_guides: checked } : m));
-
-    try {
-      const apiKey = localStorage.getItem('rosharan_torn_api_key');
-      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-      const res = await fetch(`${base}/api/admin/users`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Torn-ApiKey': apiKey || ''
-        },
-        body: JSON.stringify({
-          userId: member.id,
-          name: member.name,
-          faction_id: member.faction_id,
-          can_edit_guides: checked
-        })
-      });
-
-      if (!res.ok) {
-        throw new Error('Failed to update permission');
-      }
-    } catch (err: any) {
-      alert(err.message);
-      // Revert on failure
-      setMembers(prev => prev.map(m => m.id === member.id ? { ...m, can_edit_guides: !checked } : m));
-    }
-  };
-
-  if (loading) return (
-    <div className="flex flex-col items-center py-12 gap-3">
-      <span className="loading loading-spinner loading-lg text-primary"></span>
-      <p className="font-['Cinzel',serif] text-xs text-base-content/70 tracking-widest uppercase">
-        Loading archives...
-      </p>
+  const feedback = (member: Member) => (
+    <div className="mt-1 text-xs" role="status">
+      {permissionState.pending[member.id] ? <span className="text-base-content/70">Saving and confirming permission…</span>
+        : permissionState.feedback[member.id] && <span className={permissionState.feedback[member.id].kind === 'error' ? 'text-warning' : 'text-success'}>{permissionState.feedback[member.id].message}</span>}
     </div>
   );
-
-  if (error) return (
-    <div className="alert alert-error max-w-lg mx-auto my-8">
-      <span>{error}</span>
-    </div>
-  );
+  const refreshRoster = (ids?: number[]) => {
+    const state = permissions.getSnapshot();
+    if (Object.values(state.pending).some(Boolean) || state.reading) return;
+    void roster.refresh(ids);
+  };
 
   const groupedMembers = members.reduce<Record<string, Member[]>>((acc, m) => {
     acc[m.faction_name] = acc[m.faction_name] || [];
@@ -157,6 +51,16 @@ export default function AdminPanel() {
         Faction Member Permissions
       </h3>
       
+      <div className="flex flex-wrap gap-2 items-center mb-4">
+        <span className="text-sm text-base-content/70">{members.length} known members</span>
+        <button type="button" className="btn btn-sm btn-primary" disabled={loading || updating || permissionState.reading} onClick={() => refreshRoster()}>Refresh rosters</button>
+        <button type="button" className="btn btn-sm btn-outline" disabled={updating || permissionState.reading} onClick={() => { void permissions.reload(); }}>{permissionState.reading ? 'Checking permissions…' : 'Recheck permissions'}</button>
+      </div>
+      <FactionRosterStatus factions={factions} retry={refreshRoster} disabled={updating || permissionState.reading} />
+      {permissionState.error && <p role="alert" className="alert alert-error mb-4">{permissionState.error} Last known permissions are shown; recheck permissions before editing.</p>}
+      {!permissionState.ready && !permissionState.error && <p role="status" className="text-sm text-base-content/70 mb-4">Loading permissions before editing…</p>}
+      {loading && members.length === 0 && <p role="status" className="text-center font-cinzel text-sm py-8">Loading archives…</p>}
+
       {Object.entries(groupedMembers).map(([factionName, factionMembers]) => (
         <div key={factionName} className="mb-8 last:mb-0">
           <h4 className="text-base sm:text-lg font-bold mb-3 font-['Cinzel',serif] text-secondary tracking-wide border-b border-base-content/10 pb-1">
@@ -184,10 +88,12 @@ export default function AdminPanel() {
                       <input 
                         type="checkbox" 
                         className="checkbox checkbox-primary checkbox-sm cursor-pointer"
-                        checked={member.can_edit_guides}
-                        onChange={(e) => togglePermission(member, e.target.checked)}
+                        checked={permissionState.values[member.id] ?? false}
+                        disabled={disabled(member)}
+                        onChange={(e) => { if (!disabled(member)) void permissions.update(member, e.target.checked); }}
                         aria-label={`Allow ${member.name} to edit guides`}
                       />
+                      {feedback(member)}
                     </td>
                   </tr>
                 ))}
@@ -213,11 +119,13 @@ export default function AdminPanel() {
                     <input 
                       type="checkbox" 
                       className="checkbox checkbox-primary checkbox-sm"
-                      checked={member.can_edit_guides}
-                      onChange={(e) => togglePermission(member, e.target.checked)}
+                      checked={permissionState.values[member.id] ?? false}
+                      disabled={disabled(member)}
+                      onChange={(e) => { if (!disabled(member)) void permissions.update(member, e.target.checked); }}
                       aria-label={`Allow ${member.name} to edit guides`}
                     />
                   </label>
+                  {feedback(member)}
                 </div>
               </div>
             ))}

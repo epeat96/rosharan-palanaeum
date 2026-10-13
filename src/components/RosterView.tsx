@@ -1,11 +1,6 @@
-import { useState, useEffect } from 'react';
-
-// ─── Rosharan family factions ─────────────────────────────────────────────────
-const FACTIONS: { id: number; name: string }[] = [
-  { id: 55523, name: 'Rosharan Alliance' },
-  { id: 53765, name: 'Rosharan Vanguard' },
-  { id: 56416, name: 'Rosharan Citadel'  },
-];
+import { useState } from 'react';
+import { ROSTER_FACTIONS } from '../lib/roster-state';
+import { FactionRosterStatus, useFactionRoster } from '../lib/roster-view-state';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface MemberStatus {
@@ -79,7 +74,7 @@ function initials(name: string) {
 
 // ─── Member Card ──────────────────────────────────────────────────────────────
 function MemberCard({ member }: { member: FactionMember }) {
-  const { color: stateColor, label: stateLabel } = statusDot(member.status.state);
+  const { color: stateColor } = statusDot(member.status.state);
   const actColor = activityDot(member.last_action.status);
 
   return (
@@ -169,78 +164,12 @@ function sortMembers(members: FactionMember[], key: SortKey): FactionMember[] {
 
 // ─── Main Roster Component ────────────────────────────────────────────────────
 export default function RosterView() {
-  const [members, setMembers] = useState<FactionMember[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]   = useState<string | null>(null);
+  const { store, factions, members, loading } = useFactionRoster<FactionMember>((member, faction) => ({
+    ...member, _factionName: faction.name, _factionId: faction.id,
+  }));
   const [sortKey, setSortKey] = useState<SortKey>('rank');
-  const [search, setSearch]   = useState('');
+  const [search, setSearch] = useState('');
   const [factionFilter, setFactionFilter] = useState<number | null>(null);
-  const [lastFetched, setLastFetched] = useState<Date | null>(null);
-  const [fetchErrors, setFetchErrors] = useState<string[]>([]);
-
-  const fetchRoster = async () => {
-    setLoading(true);
-    setError(null);
-    setFetchErrors([]);
-    try {
-      const key = localStorage.getItem('rosharan_torn_api_key');
-      if (!key) {
-        setError('No API key found. Please complete authentication.');
-        setLoading(false);
-        return;
-      }
-
-      // Fetch all three factions in parallel
-      const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
-      const results = await Promise.allSettled(
-        FACTIONS.map(f =>
-          fetch(`${base}/api/torn/faction/${f.id}/members`, {
-            headers: {
-              'X-Torn-ApiKey': key
-            },
-            credentials: 'same-origin'
-          })
-            .then(r => r.json())
-            .then(data => ({ faction: f, data }))
-        )
-      );
-
-      const allMembers: FactionMember[] = [];
-      const errors: string[] = [];
-
-      for (const result of results) {
-        if (result.status === 'rejected') {
-          errors.push('Network error fetching a faction.');
-          continue;
-        }
-        const { faction, data } = result.value;
-        if (data.error) {
-          errors.push(`${faction.name}: ${data.error.error}`);
-          continue;
-        }
-        const tagged = (data.members ?? []).map((m: Omit<FactionMember, '_factionName' | '_factionId'>) => ({
-          ...m,
-          _factionName: faction.name,
-          _factionId:   faction.id,
-        }));
-        allMembers.push(...tagged);
-      }
-
-      if (allMembers.length === 0 && errors.length > 0) {
-        setError(errors.join(' | '));
-      } else {
-        setMembers(allMembers);
-        setFetchErrors(errors);
-        setLastFetched(new Date());
-      }
-    } catch {
-      setError('Failed to reach api.torn.com. Check your connection.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { fetchRoster(); }, []);
 
   // ── Derived data ─────────────────────────────────────────────────────────
   const visibleMembers = factionFilter
@@ -278,22 +207,22 @@ export default function RosterView() {
   return (
     <div>
       {/* ── Summary stats ── */}
-      {!loading && !error && (
-        <div className="stats stats-vertical sm:stats-horizontal shadow-xl w-full mb-6 bg-base-300">
-          {[
-            { label: 'Members', value: members.length, icon: '👥' },
-            { label: 'Online',  value: online,         icon: '🟢' },
-            { label: 'In OC',   value: inOc,           icon: '🔄' },
-            { label: 'Okay',    value: okay,            icon: '✅' },
-          ].map(({ label, value, icon }) => (
-            <div key={label} className="stat place-items-center">
-              <div className="stat-figure text-xl">{icon}</div>
-              <div className="stat-title font-cinzel text-xs">{label}</div>
-              <div className="stat-value text-primary text-2xl">{value}</div>
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="stats stats-vertical sm:stats-horizontal shadow-xl w-full mb-6 bg-base-300">
+        {[
+          { label: 'Known Members', value: members.length, icon: '👥' },
+          { label: 'Online',  value: online,         icon: '🟢' },
+          { label: 'In OC',   value: inOc,           icon: '🔄' },
+          { label: 'Okay',    value: okay,            icon: '✅' },
+        ].map(({ label, value, icon }) => (
+          <div key={label} className="stat place-items-center">
+            <div className="stat-figure text-xl">{icon}</div>
+            <div className="stat-title font-cinzel text-xs">{label}</div>
+            <div className="stat-value text-primary text-2xl">{value}</div>
+          </div>
+        ))}
+      </div>
+
+      <FactionRosterStatus factions={factions} retry={ids => { void store.refresh(ids); }} />
 
       {/* ── Controls ── */}
       <div className="flex flex-wrap gap-3 mb-5 items-center">
@@ -308,6 +237,17 @@ export default function RosterView() {
           id="roster-search"
         />
 
+        <select
+          id="roster-faction-filter"
+          aria-label="Filter by faction"
+          className="select select-bordered select-sm"
+          value={factionFilter ?? ''}
+          onChange={e => setFactionFilter(e.target.value ? Number(e.target.value) : null)}
+        >
+          <option value="">All factions</option>
+          {ROSTER_FACTIONS.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+        </select>
+
         {/* Sort buttons */}
         <div className="flex gap-1.5 flex-wrap">
           {sortOptions.map(({ key, label }) => (
@@ -315,6 +255,7 @@ export default function RosterView() {
               key={key}
               id={`roster-sort-${key}`}
               onClick={() => setSortKey(key)}
+              aria-pressed={sortKey === key}
               className={`btn btn-sm ${sortKey === key ? 'btn-primary' : 'btn-ghost'} font-cinzel text-xs`}
             >
               {label}
@@ -325,7 +266,7 @@ export default function RosterView() {
         {/* Refresh */}
         <button
           id="roster-refresh-btn"
-          onClick={fetchRoster}
+          onClick={() => { void store.refresh(); }}
           disabled={loading}
           className="btn btn-primary btn-sm"
         >
@@ -333,32 +274,12 @@ export default function RosterView() {
         </button>
       </div>
 
-      {/* Last fetched timestamp */}
-      {lastFetched && (
-        <p className="text-xs text-base-content/50 italic mb-4">
-          Last updated: {lastFetched.toLocaleTimeString()}
-        </p>
-      )}
-
-      {/* ── Loading ── */}
-      {loading && (
-        <div className="flex flex-col items-center py-12 gap-4">
-          <span className="loading loading-spinner loading-lg text-primary"></span>
-          <p className="font-cinzel text-sm text-base-content/60 tracking-widest">Consulting the roster…</p>
-        </div>
-      )}
-
-      {/* ── Error ── */}
-      {error && !loading && (
-        <div className="alert alert-error flex flex-col items-center text-center gap-2">
-          <span className="text-2xl">⚠️</span>
-          <p>{error}</p>
-          <button onClick={fetchRoster} className="btn btn-sm btn-primary mt-2">Retry</button>
-        </div>
+      {loading && members.length === 0 && (
+        <p role="status" className="text-center font-cinzel text-sm text-base-content/60 py-8">Consulting the roster…</p>
       )}
 
       {/* ── Grouped by rank ── */}
-      {!loading && !error && grouped && (
+      {grouped && (
         <div className="flex flex-col gap-6">
           {Object.entries(grouped)
             .sort(([a], [b]) => positionRank(a) - positionRank(b))
@@ -385,14 +306,14 @@ export default function RosterView() {
       )}
 
       {/* ── Flat list (non-rank sorts) ── */}
-      {!loading && !error && !grouped && (
+      {!grouped && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map(m => <MemberCard key={m.id} member={m} />)}
         </div>
       )}
 
       {/* ── Empty search ── */}
-      {!loading && !error && filtered.length === 0 && (
+      {!loading && filtered.length === 0 && members.length > 0 && (
         <p className="text-center text-base-content/60 italic py-8 text-sm">
           No members match "{search}"
         </p>
