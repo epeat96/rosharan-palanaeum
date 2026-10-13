@@ -105,10 +105,12 @@ const summary = (h: any) => h.find('WarReportSummary', (props: any) => Boolean(p
 test('parent cache retains accepted/confirmed payout and reload lock across Raw/Summary', async () => {
   const h = await parent(); await load(h, 'A'); const props = summary(h);
   assert.equal(typeof props.onPayoutChange, 'function'); assert.match(props.reportIdentity, /^714:55523:/);
-  props.onPayoutChange({ reportIdentity: props.reportIdentity, reportName: 'A', payout: plan(10, true, 1), requiresReload: false }); h.render();
+  const acceptedOperation = props.onPayoutBegin({ reportIdentity: props.reportIdentity, reportName: 'A' });
+  props.onPayoutChange({ operationId: acceptedOperation, reportIdentity: props.reportIdentity, reportName: 'A', payout: plan(10, true, 1), requiresReload: false }); h.render();
   h.button('Raw Data').onClick(); h.render(); h.button('Summary').onClick(); h.render();
   assert.equal(summary(h).report.payout.distribution[0].paid, true);
-  summary(h).onPayoutChange({ reportIdentity: props.reportIdentity, reportName: 'A', requiresReload: true }); h.render();
+  const conflictOperation = summary(h).onPayoutBegin({ reportIdentity: props.reportIdentity, reportName: 'A' });
+  summary(h).onPayoutChange({ operationId: conflictOperation, reportIdentity: props.reportIdentity, reportName: 'A', requiresReload: true }); h.render();
   h.button('Raw Data').onClick(); h.render(); h.button('Summary').onClick(); h.render();
   assert.equal(summary(h).payoutRequiresReload, true);
   await load(h, 'A', plan(10, true, 1)); assert.equal(summary(h).payoutRequiresReload, false);
@@ -116,8 +118,10 @@ test('parent cache retains accepted/confirmed payout and reload lock across Raw/
 
 test('late A mutation updates originating cache while functional guard preserves visible B', async () => {
   const h = await parent(); await load(h, 'A', plan(10)); const a = summary(h);
-  assert.equal(typeof a.onPayoutChange, 'function'); await load(h, 'B', plan(20));
-  a.onPayoutChange({ reportIdentity: a.reportIdentity, reportName: 'A', payout: plan(10, true, 1), requiresReload: false }); h.render();
+  assert.equal(typeof a.onPayoutChange, 'function');
+  const operationId = a.onPayoutBegin({ reportIdentity: a.reportIdentity, reportName: 'A' });
+  await load(h, 'B', plan(20));
+  a.onPayoutChange({ operationId, reportIdentity: a.reportIdentity, reportName: 'A', payout: plan(10, true, 1), requiresReload: false }); h.render();
   assert.equal(summary(h).report.payout.budget, 20); assert.equal(summary(h).report.payout.distribution[0].paid, false);
   await load(h, 'A', plan(10, true, 1)); assert.equal(summary(h).report.payout.distribution[0].paid, true);
 });
@@ -125,9 +129,11 @@ test('late A mutation updates originating cache while functional guard preserves
 test('a stale success cannot clear a 409 reload lock or regress newer committed revisions', async () => {
   const h = await parent(); await load(h, 'A', plan(10)); const a = summary(h);
   assert.equal(typeof a.onPayoutChange, 'function');
-  a.onPayoutChange({ reportIdentity: a.reportIdentity, reportName: 'A', payout: plan(10, true, 2), requiresReload: false }); h.render();
-  a.onPayoutChange({ reportIdentity: a.reportIdentity, reportName: 'A', requiresReload: true }); h.render();
-  a.onPayoutChange({ reportIdentity: a.reportIdentity, reportName: 'A', payout: plan(10, false, 1), requiresReload: false }); h.render();
+  const oldOperation = a.onPayoutBegin({ reportIdentity: a.reportIdentity, reportName: 'A' });
+  a.onPayoutChange({ operationId: oldOperation, reportIdentity: a.reportIdentity, reportName: 'A', payout: plan(10, true, 2), requiresReload: false }); h.render();
+  const newerOperation = a.onPayoutBegin({ reportIdentity: a.reportIdentity, reportName: 'A' });
+  a.onPayoutChange({ operationId: newerOperation, reportIdentity: a.reportIdentity, reportName: 'A', requiresReload: true }); h.render();
+  a.onPayoutChange({ operationId: oldOperation, reportIdentity: a.reportIdentity, reportName: 'A', payout: plan(10, false, 1), requiresReload: false }); h.render();
   assert.equal(summary(h).payoutRequiresReload, true); assert.equal(summary(h).report.payout.distribution[0].paymentRevision, 2);
   assert.equal(summary(h).report.payout.distribution[0].paid, true);
 });

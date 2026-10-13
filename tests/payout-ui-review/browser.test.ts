@@ -19,8 +19,10 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     totalDefensiveHosps: 0, totalDefensiveRevives: 0, totalOffensiveRevives: 0 },
     attacks: { total: 1, totalValid: 1, totalInvalid: 0, inside: 1, validOutside: 0, invalidOutside: 0, uniqueAttackers: 1, members: [member], raw: [] },
     revives: { total: 0, successful: 0, failed: 0, uniqueRevivers: 0, members: [], raw: [] } });
-  const reports: any = { A: report(), B: { ...report(), payout: plan(20) }, Draft500: report(), Draftnetwork: report() };
+  const reports: any = { A: report(), B: { ...report(), payout: plan(20) }, Draft500: report(), Draftnetwork: report(), PendingDraftBefore: report(), PendingDraftAfter: report() };
   let heldAction: string | undefined, release: (() => void) | undefined, heldStarted: (() => void) | undefined;
+  let holdAfterCommit = false;
+  let requestCount = 0;
   let conflict = false;
   let uncertainty: '500' | 'network' | undefined, committed = true;
   await context.route('**/*', async route => {
@@ -28,16 +30,18 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     if (url.origin !== new URL(base!).origin) return route.abort();
     if (!url.pathname.startsWith('/api/')) return route.continue();
     if (url.pathname === '/api/users/me') return route.fulfill({ json: { id: 12345, name: 'Fixture leader', factionId: 55523, can_manage_reports: true, can_manage_payouts: true } });
-    if (url.pathname === '/api/war/reports') return route.fulfill({ json: ['A', 'B', 'Draft500', 'Draftnetwork'].map((name, created_at) => ({ name, created_at })) });
+    if (url.pathname === '/api/war/reports') return route.fulfill({ json: Object.keys(reports).map((name, created_at) => ({ name, created_at })) });
     if (url.pathname.startsWith('/api/war/reports/')) return route.fulfill({ json: reports[decodeURIComponent(url.pathname.split('/').at(-1)!)] });
     if (url.pathname === '/api/war/payouts') {
       const body = route.request().postDataJSON();
-      if (heldAction === body.action) { heldStarted?.(); await new Promise<void>(resolve => { release = resolve; }); }
+      requestCount++;
+      if (heldAction === body.action && !holdAfterCommit) { heldStarted?.(); await new Promise<void>(resolve => { release = resolve; }); }
       if (conflict) return route.fulfill({ status: 409, json: { error: 'Payment state changed. Reload.' } });
       const budget = body.action === 'accept' ? body.budget : reports[body.name].payout.budget;
       const payout = plan(budget, body.action === 'confirm');
       payout.distribution[0].paymentRevision = body.action === 'accept' ? 0 : reports[body.name].payout.distribution[0].paymentRevision + 1;
       if (!uncertainty || committed) reports[body.name].payout = payout;
+      if (heldAction === body.action && holdAfterCommit) { heldStarted?.(); await new Promise<void>(resolve => { release = resolve; }); }
       if (uncertainty === '500') return route.fulfill({ status: 500, json: { error: 'Payout could not be saved. Retry or reload the report.' } });
       if (uncertainty === 'network') return route.abort('connectionreset');
       return route.fulfill({ json: { ok: true, payout: reports[body.name].payout } });
@@ -55,6 +59,23 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     }, { amount, paid });
   }
   async function toggle() { await button('Raw Data').click(); await page.getByRole('heading', { name: 'Raw Attacks' }).waitFor(); await button('Summary').click(); await page.getByText('Total Budget ($):', { exact: true }).waitFor(); }
+  async function observePaymentHrefs() {
+    await page.evaluate(() => {
+      const state = window as typeof window & { payoutRestoredLinks?: string[]; payoutObserver?: MutationObserver };
+      state.payoutRestoredLinks = [];
+      state.payoutObserver = new MutationObserver(() => {
+        state.payoutRestoredLinks!.push(...[...document.querySelectorAll<HTMLAnchorElement>('a[href*="addMoneyTo="]')].map(link => link.href));
+      });
+      state.payoutObserver.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
+    });
+  }
+  async function assertNoRestoredLinks() {
+    const restoredLinks = await page.evaluate(() => {
+      const state = window as typeof window & { payoutRestoredLinks?: string[]; payoutObserver?: MutationObserver };
+      state.payoutObserver?.disconnect(); return state.payoutRestoredLinks;
+    });
+    assert.deepEqual(restoredLinks, [], 'ACK must not transiently restore an old unpaid href before effects synchronize');
+  }
   async function holdAcrossB(action: 'confirm' | 'correct') {
     heldAction = action;
     const started = new Promise<void>(resolve => { heldStarted = resolve; });
@@ -71,8 +92,60 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     await page.goto(base!); await button('A').click();
     await page.getByPlaceholder('0', { exact: true }).fill('10'); await button('🔄 Recalculate').click(); await button('✅ Accept Payout').click();
     await waitLinks(10); await toggle(); await waitLinks(10);
+    heldAction = 'confirm'; holdAfterCommit = true;
+    const committedStart = new Promise<void>(resolve => { heldStarted = resolve; });
+    await button('Confirm paid').click(); await committedStart;
+    assert.equal(reports.A.payout.distribution[0].paid, true, 'dummy API committed before ACK');
+    const countBeforeRemount = requestCount;
+    await toggle();
+    assert.equal(await links().first().getAttribute('href'), null, 'before ACK, remounted Summary must not offer the old transfer');
+    assert.equal(await button('Confirm paid').isDisabled(), true);
+    assert.equal(requestCount, countBeforeRemount);
+    await button('B').click(); await waitLinks(20);
+    await button('A').click(); await waitLinks(null, true);
+    assert.equal(await button('Correct status').isDisabled(), true, 'authoritative reload cannot release pending');
+    await observePaymentHrefs();
+    const acknowledged = page.waitForResponse(response => response.url().endsWith('/api/war/payouts'));
+    heldAction = undefined; holdAfterCommit = false; release?.(); await acknowledged;
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.textContent === 'Correct status' && !b.disabled));
+    await assertNoRestoredLinks();
+    await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Reset held confirmation');
+    await button('Record correction as unpaid').click(); await waitLinks(10);
     assert.equal(await page.getByPlaceholder('0', { exact: true }).isDisabled(), true);
     assert.equal(await links().first().getAttribute('target'), '_blank');
+    // Each operation stays blocked throughout real React unmounts and saved-report
+    // navigation; exercise both pre-COMMIT and post-COMMIT held acknowledgements.
+    for (const afterCommit of [false, true]) for (const action of ['accept', 'confirm', 'correct'] as const) {
+      const origin = action === 'accept' ? (afterCommit ? 'PendingDraftAfter' : 'PendingDraftBefore') : 'A';
+      await button(origin).click();
+      if (action === 'accept') { await page.getByPlaceholder('0', { exact: true }).fill('10'); await button('🔄 Recalculate').click(); }
+      if (action === 'correct') { await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Held correction'); }
+      heldAction = action; holdAfterCommit = afterCommit;
+      const started = new Promise<void>(resolve => { heldStarted = resolve; });
+      await button(action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Record correction as unpaid').click(); await started;
+      if (afterCommit) assert.equal(reports[origin].payout.distribution[0].paid, action === 'confirm');
+      const beforeRemount = requestCount;
+      await toggle();
+      assert.equal(await page.locator('a[href*="addMoneyTo="]').count(), 0, `${action}: no actionable href before ACK`);
+      const locked = action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Correct status';
+      assert.equal(await button(locked).isDisabled(), true, `${action}: remount keeps mutation disabled`);
+      await button(origin).click();
+      await page.getByRole('status').filter({ hasText: 'Saving payout change.' }).waitFor();
+      assert.equal(await page.locator('a[href*="addMoneyTo="]').count(), 0, `${action}: reload during pending keeps links disabled`);
+      await button('B').click(); await waitLinks(20); assert.equal(await button('Confirm paid').isDisabled(), false);
+      await button(origin).click(); await toggle();
+      await page.getByRole('status').filter({ hasText: 'Saving payout change.' }).waitFor();
+      assert.equal(await page.locator('a[href*="addMoneyTo="]').count(), 0, `${action}: A/B/A keeps the pending barrier`);
+      assert.equal(requestCount, beforeRemount, 'navigation sends no duplicate mutations');
+      if (action === 'confirm') await observePaymentHrefs();
+      const completed = page.waitForResponse(response => response.url().endsWith('/api/war/payouts'));
+      heldAction = undefined; holdAfterCommit = false; release?.(); await completed;
+      await page.getByRole('status').filter({ hasText: 'Saving payout change.' }).waitFor({ state: 'hidden' });
+      await waitLinks(action === 'confirm' ? null : 10, action === 'confirm');
+      if (action === 'confirm') { await assertNoRestoredLinks(); assert.equal(await button('Correct status').isDisabled(), false); }
+      else assert.equal(await button('Confirm paid').isDisabled(), false);
+    }
+    await button('A').click(); await waitLinks(10);
     await holdAcrossB('confirm'); await toggle(); await waitLinks(null, true);
     await holdAcrossB('correct'); await toggle(); await waitLinks(10);
     await button('Confirm paid').click(); await waitLinks(null, true); await toggle(); await waitLinks(null, true);
@@ -96,11 +169,13 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
       await button('Record correction as unpaid').click(); await waitLinks(10);
 
       // Lost acknowledgement while Summary is unmounted in Raw.
-      uncertainty = mode; heldAction = 'confirm';
+      uncertainty = mode; heldAction = 'confirm'; holdAfterCommit = true;
       const started = new Promise<void>(resolve => { heldStarted = resolve; });
-      await button('Confirm paid').click(); await started; await button('Raw Data').click();
-      heldAction = undefined; release?.();
-      await button('Summary').click(); await waitLinks(null);
+      await button('Confirm paid').click(); await started;
+      assert.equal(reports.A.payout.distribution[0].paid, true, 'COMMIT precedes unknown response');
+      await toggle(); await waitLinks(null); assert.equal(await button('Confirm paid').isDisabled(), true);
+      heldAction = undefined; holdAfterCommit = false; release?.();
+      await page.getByRole('alert').filter({ hasText: /Payment actions are disabled/ }).waitFor(); await waitLinks(null);
       await button('B').click(); await waitLinks(20); await toggle(); await waitLinks(20);
       await button('A').click(); await waitLinks(null, true);
       uncertainty = undefined;

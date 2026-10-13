@@ -1,10 +1,14 @@
 import type { PayoutPlan } from '../components/war/types';
 import { isPayoutInteger } from './payout-service';
 
-// Results belong to the originating saved report, including after its view unmounts.
-export interface PayoutChange {
+export interface PayoutOrigin {
   reportIdentity: string;
   reportName: string;
+}
+
+// Results belong to the originating saved report, including after its view unmounts.
+export interface PayoutChange extends PayoutOrigin {
+  operationId?: number;
   payout?: PayoutPlan;
   requiresReload: boolean;
 }

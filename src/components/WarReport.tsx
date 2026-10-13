@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiFetch } from '../lib/api-client';
-import type { PayoutChange } from '../lib/payout-client';
+import type { PayoutChange, PayoutOrigin } from '../lib/payout-client';
 import type { ReportData, PayoutPlan } from './war/types';
 import { WarReportSummary } from './war/WarReportSummary';
 import {
@@ -121,7 +121,8 @@ export default function WarReport() {
   const permissionRequest = useRef(0);
   const [sessionUserId, setSessionUserId] = useState<number | null>(null);
   const sessionUserIdRef = useRef<number | null>(null);
-  const payoutCache = useRef(new Map<string, { reportName: string; payout?: PayoutPlan; requiresReload: boolean; revision: number }>());
+  const payoutCache = useRef(new Map<string, { reportName: string; payout?: PayoutPlan; requiresReload: boolean; revision: number; pendingOperation?: number }>());
+  const payoutOperation = useRef(0);
   const visibleIdentity = useRef<string | null>(null);
   const savedIdentity = (name: string, data: ReportData): string | null => {
     const faction = data.meta?.ourFactionId;
@@ -133,11 +134,24 @@ export default function WarReport() {
   if (reportIdentity && report && currentReportName && !payoutCache.current.has(reportIdentity)) {
     payoutCache.current.set(reportIdentity, { reportName: currentReportName, payout: report.payout, requiresReload: false, revision: 0 });
   }
+  // Parent ownership survives Summary unmounts. Set the barrier synchronously,
+  // before HTTP dispatch, so even a stale/double-click handler cannot send twice.
+  const onPayoutBegin = useCallback((origin: PayoutOrigin): number | undefined => {
+    const existing = payoutCache.current.get(origin.reportIdentity);
+    if (!sessionUserIdRef.current || visibleIdentity.current !== origin.reportIdentity || !existing
+      || existing.reportName !== origin.reportName || existing.requiresReload || existing.pendingOperation !== undefined) return;
+    const operationId = ++payoutOperation.current;
+    payoutCache.current.set(origin.reportIdentity, { ...existing, pendingOperation: operationId, revision: existing.revision + 1 });
+    setReport(current => current && visibleIdentity.current === origin.reportIdentity ? { ...current } : current);
+    return operationId;
+  }, []);
   const onPayoutChange = useCallback((change: PayoutChange) => {
     const existing = payoutCache.current.get(change.reportIdentity);
     if (!existing || existing.reportName !== change.reportName) return;
+    // A delayed/duplicate completion owns only its original operation.
+    if (change.operationId === undefined || existing.pendingOperation !== change.operationId) return;
     const entry = { ...existing, payout: mergeConfirmedPayout(change.payout, existing.payout),
-      requiresReload: existing.requiresReload || change.requiresReload, revision: existing.revision + 1 };
+      pendingOperation: undefined, requiresReload: existing.requiresReload || change.requiresReload, revision: existing.revision + 1 };
     payoutCache.current.set(change.reportIdentity, entry);
     setReport(current => current && visibleIdentity.current === change.reportIdentity
       ? { ...current, ...(entry.payout ? { payout: entry.payout } : {}) } : current);
@@ -323,7 +337,7 @@ export default function WarReport() {
       const identity = savedIdentity(name, data);
       const cached = identity ? payoutCache.current.get(identity) : undefined;
       const payout = mergeConfirmedPayout(data.payout, cached?.payout);
-      if (identity) payoutCache.current.set(identity, { reportName: name, payout,
+      if (identity) payoutCache.current.set(identity, { ...cached, reportName: name, payout,
         requiresReload: Boolean(cached?.requiresReload && cached.revision > (revisions.get(identity) ?? 0)),
         revision: (cached?.revision ?? 0) + 1 });
       setReport({ ...data, ...(payout ? { payout } : {}) });
@@ -641,7 +655,8 @@ export default function WarReport() {
           ) : (
             <WarReportSummary key={reportIdentity ?? 'live'} report={report as ReportData} reportName={currentReportName}
               reportIdentity={reportIdentity ?? undefined} payoutRequiresReload={Boolean(currentReportName && !reportIdentity) || (reportIdentity ? payoutCache.current.get(reportIdentity)?.requiresReload : false)}
-              onPayoutChange={onPayoutChange} />
+              payoutPending={reportIdentity ? payoutCache.current.get(reportIdentity)?.pendingOperation !== undefined : false}
+              onPayoutBegin={onPayoutBegin} onPayoutChange={onPayoutChange} />
           )}
         </>
       )}

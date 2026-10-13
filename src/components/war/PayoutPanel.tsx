@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiFetch } from '../../lib/api-client';
-import { submitPayoutMutation, createPayoutMutationGate, loadPayoutCapability, PayoutMutationError, type PayoutChange } from '../../lib/payout-client';
+import { submitPayoutMutation, createPayoutMutationGate, loadPayoutCapability, PayoutMutationError, type PayoutChange, type PayoutOrigin } from '../../lib/payout-client';
 import { isPayoutInteger } from '../../lib/payout-service';
 import type { MemberAttackMetrics, ReportMeta, PayoutRow, PayoutPlan } from './types';
 
@@ -11,6 +11,8 @@ interface PayoutPanelProps {
   initialPayout?: PayoutPlan;
   reportIdentity?: string;
   payoutRequiresReload?: boolean;
+  payoutPending?: boolean;
+  onPayoutBegin?: (origin: PayoutOrigin) => number | undefined;
   onPayoutChange?: (change: PayoutChange) => void;
 }
 
@@ -61,7 +63,7 @@ function FormattedNumberInput({
   );
 }
 
-export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportIdentity, payoutRequiresReload = false, onPayoutChange }: PayoutPanelProps) => {
+export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportIdentity, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
   const identity = reportIdentity ?? reportName ?? 'live';
   const view = useRef({ identity, generation: 0, mounted: true });
   if (view.current.identity !== identity) {
@@ -73,11 +75,17 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   }, []);
   const generation = view.current.generation;
   const isCurrentView = () => view.current.mounted && view.current.identity === identity && view.current.generation === generation;
-  const [budgetInput, setBudgetInput] = useState<string>('');
-  const [rows, setRows] = useState<PayoutRow[]>([]);
+  const [localBudgetInput, setBudgetInput] = useState<string>('');
+  const [localRows, setRows] = useState<PayoutRow[]>([]);
+  // The parent-managed flow applies its acknowledged plan in the same render
+  // that releases pending. Passive effects must never reopen old unpaid links.
+  const authoritativePayout = onPayoutBegin ? initialPayout : undefined;
+  const budgetInput = authoritativePayout ? String(authoritativePayout.budget) : localBudgetInput;
+  const rows = authoritativePayout?.distribution ?? localRows;
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveMsg, setSaveMsg] = useState<string>('');
-  const [isSaved, setIsSaved] = useState<boolean>(false);
+  const [localSaved, setIsSaved] = useState<boolean>(false);
+  const isSaved = Boolean(authoritativePayout) || localSaved;
   const [saveError, setSaveError] = useState(false);
   const [pendingMember, setPendingMember] = useState<number | null>(null);
   const [correctionMember, setCorrectionMember] = useState<number | null>(null);
@@ -85,7 +93,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   const [reloadRequired, setReloadRequired] = useState(payoutRequiresReload);
   const paymentStateStale = reloadRequired || payoutRequiresReload;
   const mutationGate = useRef(createPayoutMutationGate());
-  const busy = isSaving || pendingMember !== null;
+  const busy = payoutPending || isSaving || pendingMember !== null;
   const [canManagePayouts, setCanManagePayouts] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const verifyCapability = useCallback(async () => {
@@ -194,18 +202,20 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   );
 
   const handleAcceptPayout = async () => {
-    if (!canManagePayouts || !reportName || isSaved || paymentStateStale) return;
+    if (!isCurrentView() || !canManagePayouts || !reportName || isSaved || busy || paymentStateStale) return;
     await mutationGate.current.run('mutation', async () => {
+      const operationId = onPayoutBegin?.({ reportIdentity: identity, reportName });
+      if (onPayoutBegin && operationId === undefined) return;
       setIsSaving(true); setSaveMsg(''); setSaveError(false);
       try {
         const payout = await sendMutation({ action: 'accept', name: reportName, budget: Number(budgetInput), distribution: rows, remainder: Number(budgetInput) - rows.reduce((sum, r) => sum + r.amount, 0) });
-        onPayoutChange?.({ reportIdentity: identity, reportName, payout, requiresReload: false });
+        onPayoutChange?.({ reportIdentity: identity, reportName, operationId, payout, requiresReload: false });
         if (!isCurrentView()) return;
         setRows(payout.distribution); setBudgetInput(String(payout.budget));
         setSaveMsg('Payout saved. The accepted plan is frozen.'); setIsSaved(true);
       } catch (error) {
         const requiresReload = error instanceof PayoutMutationError && error.requiresReload;
-        if (requiresReload) onPayoutChange?.({ reportIdentity: identity, reportName, requiresReload: true });
+        onPayoutChange?.({ reportIdentity: identity, reportName, operationId, requiresReload });
         if (!isCurrentView()) return;
         if (requiresReload) setReloadRequired(true);
         setSaveMsg(`${error instanceof Error ? error.message : 'Save failed.'} Your draft is preserved. ${requiresReload ? 'Reload the saved report before continuing.' : 'Retry Accept Payout.'}`);
@@ -218,19 +228,21 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
     `https://www.torn.com/factions.php?step=your&type=1#/tab=controls&addMoneyTo=${memberId}&money=${amount}`;
 
   const handlePaymentStatus = async (row: PayoutRow, action: 'confirm' | 'correct') => {
-    if (!canManagePayouts || !isSaved || !reportName || paymentStateStale) return;
+    if (!isCurrentView() || !canManagePayouts || !isSaved || !reportName || busy || paymentStateStale) return;
     await mutationGate.current.run('mutation', async () => {
+      const operationId = onPayoutBegin?.({ reportIdentity: identity, reportName });
+      if (onPayoutBegin && operationId === undefined) return;
       setPendingMember(row.memberId); setSaveMsg(''); setSaveError(false);
       try {
         const payout = await sendMutation({ action, name: reportName, memberId: row.memberId, expectedRevision: row.paymentRevision ?? 0, ...(action === 'correct' ? { reason: correctionReason } : {}) });
-        onPayoutChange?.({ reportIdentity: identity, reportName, payout, requiresReload: false });
+        onPayoutChange?.({ reportIdentity: identity, reportName, operationId, payout, requiresReload: false });
         if (!isCurrentView()) return;
         setRows(payout.distribution);
         setSaveMsg(action === 'confirm' ? 'Payment confirmed.' : 'Correction recorded. Member is unpaid.');
         setCorrectionMember(null); setCorrectionReason('');
       } catch (error) {
         const requiresReload = error instanceof PayoutMutationError && error.requiresReload;
-        if (requiresReload) onPayoutChange?.({ reportIdentity: identity, reportName, requiresReload: true });
+        onPayoutChange?.({ reportIdentity: identity, reportName, operationId, requiresReload });
         if (!isCurrentView()) return;
         if (requiresReload) setReloadRequired(true);
         setSaveMsg(`${error instanceof Error ? error.message : 'Payment status save failed.'} ${requiresReload ? 'The server may have recorded this change. Reload the saved report before continuing.' : 'Payment status was not changed here. Retry or reload the report.'}`);
@@ -302,6 +314,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
       </div>
 
       <p className="mb-4 text-sm text-base-content/70">Unallocated remainder: ${Number.isFinite(remainder) ? remainder.toLocaleString() : 'invalid'}. Recalculate rounds each share down; the remainder stays in the faction. Opening Torn does not confirm payment.</p>
+      {payoutPending && !paymentStateStale && <p role="status" className="text-sm mb-4">Saving payout change. Payment actions are disabled until the outcome is verified.</p>}
       {paymentStateStale && <p role="alert" className="text-sm text-error mb-4">Payment state changed or could not be verified. Payment actions are disabled until you reload the saved report.</p>}
       {correctionMember !== null && <div className="card bg-base-200 p-4 mb-4 gap-2">
         <label htmlFor="payout-correction-reason">Correction reason for {rows.find(row => row.memberId === correctionMember)?.member}</label>

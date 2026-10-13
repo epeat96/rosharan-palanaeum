@@ -16,6 +16,11 @@ function harness() {
   const contexts = new Map<string, any>();
   const modules = new Map<string, any>();
   let current: any, dirty = false, tree: any;
+  const frames: any[] = [];
+  let holdAfterCommit = false;
+  let refused = false, refusalStatus = 400;
+  let heldReport: string | undefined, releaseReport: (() => void) | undefined;
+  let summaryProps: any;
   let hold: string | undefined, release: (() => void) | undefined;
   let conflict = false;
   let failure: '500' | 'network' | undefined, committed = true;
@@ -56,15 +61,22 @@ function harness() {
   async function apiFetch(endpoint: string, options?: RequestInit) {
     if (endpoint === '/api/users/me') return Response.json({ id: 12345, can_manage_reports: true, can_manage_payouts: true });
     if (endpoint === '/api/war/reports') return Response.json([{ name: 'A', created_at: 1 }, { name: 'B', created_at: 2 }]);
-    if (endpoint.startsWith('/api/war/reports/')) return Response.json(reports[decodeURIComponent(endpoint.split('/').at(-1)!)]);
+    if (endpoint.startsWith('/api/war/reports/')) {
+      const name = decodeURIComponent(endpoint.split('/').at(-1)!);
+      const response = Response.json(reports[name]);
+      if (heldReport === name) await new Promise<void>(done => { releaseReport = done; });
+      return response;
+    }
     if (endpoint === '/api/war/payouts') {
       const body = JSON.parse(String(options?.body)); requests.push(body);
-      if (hold === body.action) await new Promise<void>(done => { release = done; });
+      if (body.name === 'A' && hold === body.action && !holdAfterCommit) await new Promise<void>(done => { release = done; });
+      if (refused) return Response.json({ error: 'Invalid draft.' }, { status: refusalStatus });
       if (conflict) return Response.json({ error: 'Payment status changed. Reload.' }, { status: 409 });
       const amount = body.action === 'accept' ? body.budget : reports[body.name].payout.budget;
       const payout = plan(amount, body.action === 'confirm');
       payout.distribution[0].paymentRevision = body.action === 'accept' ? 0 : reports[body.name].payout.distribution[0].paymentRevision + 1;
       if (!failure || committed) reports[body.name].payout = payout;
+      if (body.name === 'A' && hold === body.action && holdAfterCommit) await new Promise<void>(done => { release = done; });
       if (failure === '500') return Response.json({ error: 'Payout could not be saved. Retry or reload the report.' }, { status: 500 });
       if (failure === 'network') throw new TypeError('Connection lost after commit');
       return Response.json({ ok: true, payout });
@@ -101,6 +113,7 @@ function harness() {
         if (!React.isValidElement(node)) return node;
         const props: any = node.props;
         if (typeof node.type === 'function') {
+          if (node.type.name === 'WarReportSummary') summaryProps = props;
           const key = `${path}:${node.type.name}:${node.key ?? ''}`;
           seen.add(key); const ctx = contexts.get(key) ?? { cells: [], effects: [] }; contexts.set(key, ctx);
           current = ctx; ctx.cursor = 0;
@@ -109,6 +122,7 @@ function harness() {
         return { type: node.type, props: { ...props, children: walk(props.children, path + '/children') } };
       }
       tree = walk(React.createElement(Parent), 'root');
+      frames.push(tree);
       for (const [key, ctx] of contexts) if (!seen.has(key)) { ctx.cells.forEach((cell: any) => cell?.cleanup?.()); contexts.delete(key); }
       for (const ctx of contexts.values()) { const effects = ctx.effects.splice(0); effects.forEach((fn: any) => fn()); }
       assert.ok(++rounds < 25, 'render converges');
@@ -120,11 +134,14 @@ function harness() {
   const button = (label: string) => find('button', node => text(node) === label);
   async function flush() { await setImmediate(); render(); await setImmediate(); render(); }
   render();
-  return { reports, requests, render, flush, button, find, text: () => text(tree),
+  return { reports, requests, render, flush, button, find, clearFrames: () => { frames.length = 0; },
+    frameLinks: () => frames.flatMap(frame => nodes(frame).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props)), summary: () => summaryProps, text: () => text(tree),
     links: () => nodes(tree).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props),
     async click(label: string) { const pending = button(label).onClick(); render(); await pending; await flush(); },
-    hold(action: string) { hold = action; }, release() { hold = undefined; release?.(); }, conflict() { conflict = true; },
-    fail(mode: '500' | 'network', commit = true) { failure = mode; committed = commit; }, recover() { failure = undefined; },
+    hold(action: string, afterCommit = false) { hold = action; holdAfterCommit = afterCommit; }, release() { hold = undefined; release?.(); }, conflict() { conflict = true; },
+    fail(mode: '500' | 'network', commit = true) { failure = mode; committed = commit; }, recover() { failure = undefined; refused = false; conflict = false; },
+    refuse(status = 400) { refused = true; refusalStatus = status; },
+    holdReport(name: string) { heldReport = name; }, releaseReport() { heldReport = undefined; releaseReport?.(); },
     draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
     input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
     amount(value: string) { find('input', node => node.props.className?.includes('w-28')).onChange({ target: { value } }); render(); },
@@ -269,4 +286,147 @@ test('uncertain A draft never follows a different unaccepted report identity', a
   h.fail('network', false); await h.click('✅ Accept Payout'); await h.click('B');
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '');
   assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '0');
+});
+
+
+// These assertions happen while the ACK is held, including after simulated COMMIT.
+// Removing the parent pending barrier restores actionable stale links on remount.
+for (const action of ['accept', 'confirm', 'correct'] as const) {
+  for (const afterCommit of [false, true]) test(`pending A ${action} gates remount/reload and A/B/A before ACK (commit=${afterCommit})`, async () => {
+    const h = harness(); if (action === 'accept') h.draft(); if (action === 'correct') h.paid();
+    await h.flush(); await h.click('A');
+    if (action === 'accept') { h.budget('10'); await h.click('🔄 Recalculate'); }
+    if (action === 'correct') { await h.click('Correct status'); h.input('payout-correction-reason', 'Transfer reversed'); }
+    h.hold(action, afterCommit);
+    const label = action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Record correction as unpaid';
+    const pending = h.button(label).onClick(); h.render(); await h.flush();
+    if (afterCommit) assert.equal(h.reports.A.payout.distribution[0].paid, action === 'confirm', 'server COMMIT precedes held ACK');
+    await h.click('Raw Data'); await h.click('Summary');
+    assert.equal(h.summary().payoutPending, true, 'originating request remains pending after child unmount');
+    assert.ok(h.links().every(link => !link.href && link['aria-disabled'] === true), 'remounted stale links stay disabled before ACK');
+    const activeLabel = action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Correct status';
+    assert.equal(h.button(activeLabel).disabled, true, 'remounted mutation stays disabled');
+    // Invoke the handler directly too: the synchronous parent gate must cover a stale click.
+    if (action !== 'correct') await h.button(activeLabel).onClick();
+    assert.equal(h.requests.length, 1, 'remount cannot send a duplicate request');
+    await h.click('A'); // Authoritative reload must retain pending, even if it sees a committed plan.
+    assert.equal(h.summary().payoutPending, true);
+    assert.ok(h.links().every(link => !link.href), 'reload during pending never enables payment links');
+    await h.click('B'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
+    assert.equal(h.button('Confirm paid').disabled, false, 'unrelated B remains usable');
+    await h.click('A'); await h.click('Raw Data'); await h.click('Summary');
+    assert.equal(h.summary().payoutPending, true, 'A/B/A retains originating pending operation');
+    assert.ok(h.links().every(link => !link.href));
+    h.release(); await pending; await h.flush();
+    assert.equal(h.summary().payoutPending, false, 'matching authoritative ACK releases pending');
+    assert.equal(h.links().length, action === 'confirm' ? 0 : 2);
+    if (action !== 'confirm') assert.ok(h.links().every(link => link.href?.includes('money=10')));
+  });
+}
+
+for (const mode of ['500', 'network'] as const) for (const action of ['accept', 'confirm', 'correct'] as const) test(`pending ${action} remount barrier becomes sticky reload after held committed ${mode}`, async () => {
+  const h = harness(); if (action === 'accept') h.draft(); if (action === 'correct') h.paid();
+  await h.flush(); await h.click('A');
+  if (action === 'accept') { h.budget('10'); await h.click('🔄 Recalculate'); }
+  if (action === 'correct') { await h.click('Correct status'); h.input('payout-correction-reason', 'Reversed transfer'); }
+  h.hold(action, true); h.fail(mode);
+  const pending = h.button(action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Record correction as unpaid').onClick(); h.render(); await h.flush();
+  assert.equal(h.reports.A.payout.distribution[0].paid, action === 'confirm');
+  await h.click('Raw Data'); await h.click('Summary');
+  assert.ok(h.links().every(link => !link.href));
+  assert.equal(h.button(action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Correct status').disabled, true);
+  h.release(); await pending; await h.flush();
+  assert.equal(h.summary().payoutPending, false, 'request is no longer outstanding');
+  assert.equal(h.summary().payoutRequiresReload, true, 'uncertain ACK still requires reconciliation');
+  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
+  await h.click('B'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
+  await h.click('A'); assert.equal(h.summary().payoutRequiresReload, false); assert.equal(h.links().length, action === 'confirm' ? 0 : 2);
+  if (action !== 'confirm') assert.ok(h.links().every(link => link.href?.includes('money=10')));
+});
+
+
+test('parent gate begins synchronously and stale completion cannot release a newer operation or sticky conflict', async () => {
+  const h = harness(); await h.flush(); await h.click('A');
+  const a = h.summary(), origin = { reportIdentity: a.reportIdentity, reportName: 'A' };
+  assert.equal(a.onPayoutBegin({ ...origin, reportName: 'B' }), undefined, 'name must match verified origin');
+  const first = a.onPayoutBegin(origin);
+  assert.equal(typeof first, 'number');
+  assert.equal(a.onPayoutBegin(origin), undefined, 'duplicate gate works before any render');
+  a.onPayoutChange({ ...origin, operationId: first, payout: h.reports.A.payout, requiresReload: false }); h.render();
+  const second = a.onPayoutBegin(origin); assert.ok(second > first);
+  a.onPayoutChange({ ...origin, operationId: first, payout: h.reports.A.payout, requiresReload: false }); h.render();
+  assert.equal(h.summary().payoutPending, true, 'old ACK cannot clear newer pending');
+  a.onPayoutChange({ ...origin, operationId: second, requiresReload: true }); h.render();
+  a.onPayoutChange({ ...origin, operationId: first, payout: h.reports.A.payout, requiresReload: false }); h.render();
+  assert.equal(h.summary().payoutPending, false); assert.equal(h.summary().payoutRequiresReload, true);
+  assert.equal(a.onPayoutBegin(origin), undefined, 'sticky conflict gates all newer requests');
+  await h.click('B'); assert.equal(a.onPayoutBegin(origin), undefined, 'stale A cannot originate an operation in visible B');
+  assert.ok(h.links().every(link => link.href?.includes('money=20')));
+});
+
+for (const status of [400, 403]) test(`known ${status} refusal releases pending and retains same-view editable draft for retry`, async () => {
+  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
+  h.hold('accept'); h.refuse(status); const pending = h.button('✅ Accept Payout').onClick(); h.render(); await h.flush();
+  assert.equal(h.summary().payoutPending, true); h.release(); await pending; await h.flush();
+  assert.equal(h.summary().payoutPending, false); assert.equal(h.summary().payoutRequiresReload, false);
+  assert.equal(h.find('input', node => node.props.placeholder === '0').value, '12');
+  assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '9');
+  assert.equal(h.button('Retry Accept Payout').disabled, false);
+  h.recover(); await h.click('Retry Accept Payout'); assert.equal(h.requests.length, 2);
+});
+
+test('held 409 releases pending but keeps its origin locked across remount', async () => {
+  const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm'); h.conflict();
+  const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush();
+  await h.click('Raw Data'); await h.click('Summary'); assert.equal(h.summary().payoutPending, true);
+  h.release(); await pending; await h.flush();
+  assert.equal(h.summary().payoutPending, false); assert.equal(h.summary().payoutRequiresReload, true);
+  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
+});
+
+for (const outcome of ['success', '500', 'network'] as const) test(`reload begun during pending cannot undo a later ${outcome} outcome`, async () => {
+  const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm'); if (outcome !== 'success') h.fail(outcome);
+  const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush();
+  h.holdReport('A'); const loading = h.button('A').onClick(); h.render(); await h.flush();
+  h.release(); await pending; await h.flush(); h.releaseReport(); await loading; await h.flush();
+  assert.equal(h.summary().payoutPending, false);
+  assert.equal(h.summary().payoutRequiresReload, outcome !== 'success', 'snapshot fetched before outcome cannot clear its later lock');
+  if (outcome === 'success') assert.equal(h.links().length, 0, 'older unpaid reload cannot regress acknowledged paid revision');
+  else assert.ok(h.links().every(link => !link.href));
+});
+
+
+test('B can complete its own payment mutation while A confirmation awaits ACK', async () => {
+  const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm', true);
+  const pendingA = h.button('Confirm paid').onClick(); h.render(); await h.flush();
+  await h.click('B'); await h.click('Confirm paid');
+  assert.equal(h.reports.B.payout.distribution[0].paid, true); assert.equal(h.links().length, 0);
+  assert.deepEqual(h.requests.map(request => request.name), ['A', 'B']);
+  await h.click('A'); assert.equal(h.summary().payoutPending, true); assert.equal(h.button('Correct status').disabled, true);
+  h.release(); await pendingA; await h.flush();
+  assert.equal(h.summary().payoutPending, false); assert.equal(h.button('Correct status').disabled, false);
+});
+
+
+test('successful held confirmation never renders old unpaid links while remounted snapshot effects synchronize', async () => {
+  const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm', true);
+  const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush();
+  await h.click('Raw Data'); await h.click('Summary');
+  assert.ok(h.links().every(link => !link.href));
+  h.clearFrames(); h.release(); await pending; await h.flush();
+  assert.ok(h.frameLinks().every(link => !link.href), 'every post-ACK render must use acknowledged paid state, including before passive effects');
+  assert.equal(h.links().length, 0);
+});
+
+
+test('matching held ACK cannot render below the revision found by authoritative reload during pending', async () => {
+  const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm', true);
+  const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush();
+  const corrected = { ...h.reports.A.payout, distribution: [{ ...h.reports.A.payout.distribution[0], paid: false, paymentRevision: 2 }] };
+  h.reports.A.payout = corrected; await h.click('A');
+  assert.equal(h.summary().report.payout.distribution[0].paymentRevision, 2);
+  assert.ok(h.links().every(link => !link.href));
+  h.release(); await pending; await h.flush();
+  assert.equal(h.summary().report.payout.distribution[0].paymentRevision, 2);
+  assert.equal(h.links().length, 2); assert.ok(h.links().every(link => link.href?.includes('money=10')));
 });
