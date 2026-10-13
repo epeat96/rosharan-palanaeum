@@ -131,11 +131,21 @@ export function createImportHandler<T extends { id: number }, Row>(options: Impo
         pages++;
         const next = getNextUrl(data);
         if (next === null) break;
-        const nextUrl = validatePaginationUrl(next, endpoint, range);
-        const nextFrom = getFromParam(nextUrl)!;
+        let nextUrl = validatePaginationUrl(next, endpoint, range);
+        let nextFrom = getFromParam(nextUrl)!;
+        // Torn's `from` is inclusive: its final page can point back to the
+        // current second. A short page cannot hide more rows at that second;
+        // probe the remainder rather than declaring a cycle or assuming EOF.
+        // A full page must still fail: advancing could skip a saturated second.
+        if (nextFrom === cursor && items.length < 100) {
+          if (cursor === to) break;
+          nextFrom = cursor + 1;
+          nextUrl = validatePaginationUrl(`?from=${nextFrom}`, endpoint, range);
+        }
         if (visited.has(nextFrom)) throw new ImportError('Torn pagination cursor cycle detected');
         if (nextFrom < cursor) throw new ImportError('Torn pagination cursor moved backwards');
-        if (nextFrom >= to) break;
+        // `to` is inclusive too: fetch that second before declaring completion.
+        if (nextFrom > to) break;
         url = nextUrl;
         resumeFrom = nextFrom;
         remainingTime();
@@ -147,7 +157,9 @@ export function createImportHandler<T extends { id: number }, Row>(options: Impo
       return json({
         ok: false, error: known ? error.message : 'Invalid Torn pagination or import response',
         partial: pages > 0, pages, pagesFetched, inserted, duplicates, failedRows, source, range,
-        resume: { from: resumeFrom, to },
+        // The public request contract requires from < to. If the last second
+        // failed, replay one preceding second too; inserts are idempotent.
+        resume: { from: Math.min(resumeFrom, to - 1), to },
       }, known ? error.status : 502, error instanceof RequestLimitError ? error.retryAfter : undefined);
     }
   };

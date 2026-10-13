@@ -93,6 +93,63 @@ test('multi-page cursor cycles terminate with an explicit error', async () => {
   assert.equal(f.urls.length, 4);
 });
 
+test('a short stationary boundary page probes the remaining seconds instead of failing', async () => {
+  const f = fixture({ pages: [
+    page([1], '?from=10'),
+    page([1], '?from=10'),
+    page([], '?from=21'),
+  ] });
+  const res = await f.handler(request('dummy-key', 1, 20)); const data = await res.json();
+  assert.equal(res.status, 200); assert.equal(data.ok, true);
+  assert.equal(data.inserted, 1); assert.equal(data.duplicates, 1);
+  assert.equal(data.pages, 3);
+  assert.deepEqual(f.urls.slice(1).map(url => Number(new URL(url).searchParams.get('from'))), [1, 10, 11]);
+});
+
+test('a retry at the last attack second imports the boundary and checks for later attacks', async () => {
+  const f = fixture({ pages: [page([1, 2], '?from=10'), page([3])] });
+  const res = await f.handler(request('dummy-key', 10, 20)); const data = await res.json();
+  assert.equal(res.status, 200); assert.equal(data.ok, true);
+  assert.equal(data.inserted, 3); assert.equal(f.rows.size, 3);
+  assert.equal(new URL(f.urls[2]).searchParams.get('from'), '11');
+});
+
+test('a full page at a stationary cursor remains incomplete rather than skipping a saturated second', async () => {
+  const f = fixture({ pages: [page(Array.from({ length: 100 }, (_, i) => i + 1), '?from=10')] });
+  const res = await f.handler(request('dummy-key', 10, 20)); const data = await res.json();
+  assert.equal(res.status, 502); assert.equal(data.ok, false);
+  assert.equal(data.inserted, 100); assert.match(data.error, /cycle/i);
+  assert.deepEqual(data.resume, { from: 10, to: 20 });
+  assert.equal(f.urls.length, 2);
+});
+
+test('a cursor at the inclusive upper bound still fetches attacks ending on that second', async () => {
+  const f = fixture({ pages: [page([1], '?from=20'), page([2, 3], '?from=20')] });
+  const res = await f.handler(request('dummy-key', 10, 20)); const data = await res.json();
+  assert.equal(res.status, 200); assert.equal(data.ok, true);
+  assert.equal(data.inserted, 3); assert.equal(f.rows.size, 3);
+  assert.equal(new URL(f.urls[2]).searchParams.get('from'), '20');
+  assert.equal(f.urls.length, 3);
+});
+
+test('an upper-bound page budget returns a valid range that can be retried', async () => {
+  const f = fixture({ pages: [page([1], '?from=20'), page([2])], maxPages: 1 });
+  const res = await f.handler(request('dummy-key', 10, 20)); const data = await res.json();
+  assert.equal(res.status, 502); assert.equal(data.ok, false);
+  assert.deepEqual(data.resume, { from: 19, to: 20 });
+  const retry = await f.handler(request('dummy-key', data.resume.from, data.resume.to));
+  assert.equal(retry.status, 200); assert.equal((await retry.json()).ok, true);
+  assert.equal(f.rows.size, 2);
+});
+
+test('an upper-bound database failure returns a nonempty retry range', async () => {
+  const f = fixture({ pages: [page([1], '?from=20'), page([2])], failBatch: 2 });
+  const res = await f.handler(request('dummy-key', 10, 20)); const data = await res.json();
+  assert.equal(res.status, 500); assert.equal(data.ok, false);
+  assert.deepEqual(data.resume, { from: 19, to: 20 });
+  assert.equal(data.inserted, 1); assert.equal(data.failedRows, 1);
+});
+
 test('explicit page ceiling returns a retry cursor', async () => {
   const f = fixture({ pages: [page([1], '?from=10')], maxPages: 1 });
   const res = await f.handler(request()); const data = await res.json();
@@ -108,7 +165,7 @@ test('elapsed upstream budget prevents another page request', async () => {
 });
 
 test('valid pagination completes and does not import past the requested range', async () => {
-  const f = fixture({ pages: [page([1], '?from=10&key=attacker&to=9999'), page([2], '?from=100')] });
+  const f = fixture({ pages: [page([1], '?from=10&key=attacker&to=9999'), page([2], '?from=101')] });
   const res = await f.handler(request()); const data = await res.json();
   assert.equal(res.status, 200); assert.equal(data.ok, true); assert.equal(data.pages, 2); assert.equal(data.inserted, 2);
   assert.equal(f.urls.length, 3); assert.equal(new URL(f.urls[2]).searchParams.get('to'), '100');
