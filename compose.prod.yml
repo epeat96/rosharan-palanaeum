@@ -1,52 +1,95 @@
 services:
   rosharan-palanaeum:
-    build: .
-    container_name: rosharan-palanaeum
+    image: rosharan-palanaeum:runtime
+    build:
+      context: .
+      target: runtime
     restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
-      # Defaults allow out-of-the-box deployment with `docker compose up -d --build`
-      # Can be overridden via environment variables if desired
-      - DATABASE_URL=${DATABASE_URL:-postgresql://rosharan:${POSTGRES_PASSWORD:-secret_pass}@db:5432/rosharan_db}
-      - JWT_SECRET=${JWT_SECRET:-rosharan-palanaeum-fallback-dev-secret-42}
-    command: sh -c "npx drizzle-kit push && node ./dist/server/entry.mjs"
-    # Replace 'proxy' with the actual network Traefik uses in your infra
-    networks:
-      - proxy
-      - db-network
+      NODE_ENV: production
+      # In-memory Torn limiter: one Node process and one replica only.
+      TORN_LIMIT_MODE: single-instance
+      TORN_CLIENT_IP_MODE: shared
+      DATABASE_URL: ${DATABASE_URL:?Provide a complete URI-encoded runtime DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET:?Provide a random production JWT_SECRET}
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    networks: [proxy, db-network]
     labels:
       - "traefik.enable=true"
-      # Route for projects.epeat.com.py/rosharan-palanaeum
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-proxy}"
       - "traefik.http.routers.rosharan-palanaeum.rule=Host(`projects.epeat.com.py`) && PathPrefix(`/rosharan-palanaeum`)"
-      # Basic Auth Middleware
-      - "traefik.http.middlewares.rosharan-auth.basicauth.users=admin:$$2y$$05$$s6bKD30j8yHM1.efyWKfhuPoj7.5wjitNFJk0lLx3C7TXO5BZD14e"
+      # Mount a fresh htpasswd secret in TRAEFIK; never embed a reusable hash here.
+      - "traefik.http.middlewares.rosharan-auth.basicauth.usersfile=${TRAEFIK_BASIC_AUTH_USERSFILE:?Provide the usersfile path mounted inside Traefik}"
       - "traefik.http.routers.rosharan-palanaeum.middlewares=rosharan-auth"
-      # Use the appropriate entrypoint for your Traefik setup (e.g., websecure for HTTPS)
       - "traefik.http.routers.rosharan-palanaeum.entrypoints=websecure"
       - "traefik.http.routers.rosharan-palanaeum.tls=true"
-      # Point Traefik to the Nginx port
-      - "traefik.http.services.rosharan-palanaeum.loadbalancer.server.port=80"
+      - "traefik.http.services.rosharan-palanaeum.loadbalancer.server.port=4321"
+
+  migrate:
+    image: rosharan-palanaeum:migration
+    build:
+      context: .
+      target: migration
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Provide a complete URI-encoded deployment DATABASE_URL}
+      DATABASE_URL: ${DATABASE_URL:?Provide a complete URI-encoded runtime DATABASE_URL}
+      POSTGRES_RUNTIME_USER: ${POSTGRES_RUNTIME_USER:?Provide a distinct runtime role}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Provide the deployment database password}
+      POSTGRES_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Provide the runtime database password}
+    networks: [db-network]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 0.5
 
   db:
     image: postgres:16-alpine
-    container_name: rosharan-db-prod
     restart: unless-stopped
     environment:
       POSTGRES_USER: rosharan
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret_pass}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Provide the deployment database password}
       POSTGRES_DB: rosharan_db
+      POSTGRES_RUNTIME_USER: ${POSTGRES_RUNTIME_USER:?Provide a distinct runtime role}
+      POSTGRES_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Provide the runtime database password}
     volumes:
       - pgdata:/var/lib/postgresql/data
-    networks:
-      - db-network
+      - ./scripts/deployment-init-db.sh:/docker-entrypoint-initdb.d/10-runtime-role.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [db-network]
+    mem_limit: 1g
+    cpus: 1.0
 
 networks:
-  # This network must match the one Traefik is attached to
   proxy:
+    name: ${TRAEFIK_NETWORK:-proxy}
     external: true
   db-network:
-    driver: bridge
+    internal: true
 
 volumes:
   pgdata:

@@ -1,15 +1,11 @@
 import { SignJWT, jwtVerify } from 'jose';
+import { jwtSecret } from '../../scripts/deployment-config.mjs';
 
-// In production this should come from process.env.JWT_SECRET
-let cachedSecret: Uint8Array | null = null;
+// Validate when the module loads, before any handler can serve authentication.
+const production = process.env.NODE_ENV === 'production' || import.meta.env?.PROD === true
+  || !(process.env.NODE_ENV === 'development' || import.meta.env?.DEV === true);
+const cachedSecret = new TextEncoder().encode(jwtSecret(process.env, production));
 function getSecret(): Uint8Array {
-  if (!cachedSecret) {
-    const secret = process.env.JWT_SECRET || 'rosharan-palanaeum-fallback-dev-secret-42';
-    if (import.meta.env?.PROD && !process.env.JWT_SECRET) {
-      console.warn('WARNING: JWT_SECRET environment variable is not set in production! Using fallback secret.');
-    }
-    cachedSecret = new TextEncoder().encode(secret);
-  }
   return cachedSecret;
 }
 

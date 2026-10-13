@@ -1,40 +1,58 @@
 services:
   app:
     image: node:22-alpine
-    container_name: rosharan-app-dev
     working_dir: /app
     volumes:
       - ./:/app
       - /app/node_modules
-    ports:
-      - "4321:4321"
+    ports: ["4321:4321"]
     environment:
-      # DATABASE_URL must be provided as a complete, pre-encoded connection string.
-      # Do NOT interpolate POSTGRES_PASSWORD here — special characters in passwords
-      # break URI parsing. Set DATABASE_URL in your .env file (or use .env.dev locally).
-      # Example: DATABASE_URL=postgresql://rosharan:my%40pass@db:5432/rosharan_db
-      - DATABASE_URL=${DATABASE_URL:-postgresql://rosharan:${POSTGRES_PASSWORD:-secret_pass}@db:5432/rosharan_db}
-      - JWT_SECRET=${JWT_SECRET:-rosharan-palanaeum-fallback-dev-secret-42}
-    # Install deps then start the dev server with hot reload
-    command: sh -c "npm install && npm run db:generate && npm run db:push && npm run dev -- --host 0.0.0.0"
+      NODE_ENV: development
+      DATABASE_URL: ${DATABASE_URL:?Generate .env with node scripts/generate-env.mjs}
+      JWT_SECRET: ${JWT_SECRET:-rosharan-palanaeum-fallback-dev-secret-42}
+    # Schema changes are explicit; restarting dev never generates or pushes.
+    command: sh -c "npm ci --include=dev --no-fund --no-audit && npm run dev -- --background --host 0.0.0.0 && tail -f /dev/null"
     depends_on:
-      - db
-    networks:
-      - dev-network
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks: [dev-network]
+
+  migrate:
+    build:
+      context: .
+      target: migration
+    environment:
+      NODE_ENV: production
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Generate .env with node scripts/generate-env.mjs}
+      DATABASE_URL: ${DATABASE_URL:?Generate .env with node scripts/generate-env.mjs}
+      POSTGRES_RUNTIME_USER: ${POSTGRES_RUNTIME_USER:?Generate .env with node scripts/generate-env.mjs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env with node scripts/generate-env.mjs}
+      POSTGRES_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Generate .env with node scripts/generate-env.mjs}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [dev-network]
 
   db:
     image: postgres:16-alpine
-    container_name: rosharan-db-dev
     environment:
       POSTGRES_USER: rosharan
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret_pass}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env with node scripts/generate-env.mjs}
       POSTGRES_DB: rosharan_db
-    ports:
-      - "5432:5432" # Expose so you can connect via GUI tools locally
+      POSTGRES_RUNTIME_USER: ${POSTGRES_RUNTIME_USER:?Generate .env with node scripts/generate-env.mjs}
+      POSTGRES_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Generate .env with node scripts/generate-env.mjs}
+    ports: ["127.0.0.1:5432:5432"]
     volumes:
       - pgdata-dev:/var/lib/postgresql/data
-    networks:
-      - dev-network
+      - ./scripts/deployment-init-db.sh:/docker-entrypoint-initdb.d/10-runtime-role.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [dev-network]
 
 networks:
   dev-network:
