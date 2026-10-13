@@ -1,43 +1,213 @@
-# Astro Starter Kit: Minimal
+# Rosharan Palanaeum
 
-```sh
-npm create astro@latest -- --template minimal
-```
+A private Torn.com faction portal for the Rosharan family: shared strategy guides, alliance rosters, war reporting, accolades, and payout planning. It serves **Rosharan Alliance (55523)**, **Rosharan Vanguard (53765)**, and **Rosharan Citadel (56416)**.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Features and permissions
 
-## 🚀 Project Structure
+- Family members can browse/search/filter/sort guides, view family rosters, import attacks/revives, and read their faction's live/saved war reports and accolades. War controls use UTC, accept a War ID or an ordered interval of at most 31 days, and provide CSV exports and score charts.
+- Leaders and Co-leaders manage their faction's reports/payouts and administer guide-edit permissions across the family. Delegated editors need a database permission matching their user ID and current session faction; guides themselves are family-wide.
+- Payouts are plans and recorded confirmations, **not automated Torn transfers**. Opening a Torn payment link does not confirm payment. Accepted plans are frozen; explicit confirmations/corrections record the authenticated actor and server time, with revision conflicts requiring reload.
+- The Dashboard's key manager works; OC Level, Chain, Med Bay, and Wars cards display `—` placeholders. Alliance guidelines are static content.
 
-Inside of your Astro project, you'll see the following folders and files:
+Authorization uses verified server session claims, not browser permission flags. Claims can remain stale until the 30-day JWT expires: per-session revocation, automatic membership/role refresh, redesigned key storage, complete report/row provenance, and durable background imports are **not implemented**. Imports run within the request, with bounded pages/time and retry ranges for incomplete work. The current leadership-only **Clear imported data** action deletes the shared attack/revive cache across all family factions; it is not a faction-only purge. Saved reports are separate from that cache.
+
+## Architecture and credential handling
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+Browser → Astro SSR + React islands → private API/auth guards
+                                    ├→ bounded Torn API client → api.torn.com
+                                    └→ Drizzle + pg → PostgreSQL 16
+One-shot deployment migrator → committed drizzle/ SQL → same database
+Traefik (TLS + separate Basic Auth) → production Node standalone server
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Pages live in `src/pages`, UI in `src/components`, and auth, imports, metrics and persistence in `src/lib`. PostgreSQL stores guides, editor permissions, imported attacks/revives, and faction-scoped report JSON including payout state. Live calculations use `src/lib/warConfig.ts` and `src/lib/warMetrics.ts`; saved reports are snapshots, without complete trusted source/configuration provenance. Seed content comes from `src/content/guides/oc-primer.md`.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+Login submits a Torn key to the server, which verifies the user's `basic,faction` data and family membership. The server issues an **HS256-signed JWT**, not an encrypted token, in `rosharan_jwt`: HttpOnly, SameSite=Lax, Secure in production, path `/`, lifetime 30 days. The JWT contains identity/faction/position claims, not the Torn key. HttpOnly prevents JavaScript reading that cookie; it does not encrypt its claims.
 
-Any static assets, like images, can be placed in the `public/` directory.
+The Torn key is currently persisted as **JavaScript-readable, unencrypted localStorage** under `rosharan_torn_api_key`, then sent to app APIs in `X-Torn-ApiKey` for live reads/imports. The server forwards it to Torn and does not persist the raw key in PostgreSQL; transient limiter associations use fingerprints. Logout/clear removes browser state and the cookie, but does not invalidate a copied JWT or revoke the key at Torn. Stored game data persists until explicitly removed and is accessible to the authorized family/faction and database operators.
 
-## 🧞 Commands
+Use a dedicated Torn key with the selections required by the features you use: user `basic,faction` for authentication/owner checks; faction `members` for rosters/administration/report enrichment; faction `attacks`, `revives`, and `rankedwarreport` for the corresponding war tools. Check [Torn's official selection/access documentation and Custom Key Builder](https://www.torn.com/api.html) and [API v2 Swagger](https://www.torn.com/swagger/index.html); access also depends on Torn faction permissions. Choose access for the features you use rather than assuming one minimum level covers every tool. Never submit a Torn password.
 
-All commands are run from the root of the project, from a terminal:
+## Prerequisites and a new development environment
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+Use **Node.js >=22.12.0**, npm, and PostgreSQL 16. Docker with Compose v2 supplies the development database or the full stack. Browser integration tests additionally need Playwright Chromium. Run commands from the repository root.
 
-## 👀 Want to learn more?
+```sh
+npm ci --include=dev --no-fund --no-audit
+npm run env:generate
+```
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Run the generator **only for a new environment without an existing `.env`**. It creates a mode-0600 file with independent random owner/runtime database passwords and a random JWT signing secret. It leaves an existing file alone; that exit is not proof its contents are valid. Do not use `--force` to repair or rotate an existing installation: generation changes credentials in the file, not existing PostgreSQL roles. Keep secrets outside version control and backups of source; `.env.example` contains intentionally invalid placeholders.
+
+| Variable | Contract |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Raw owner password; Compose owner is `rosharan`, database is `rosharan_db`. |
+| `POSTGRES_RUNTIME_USER`, `POSTGRES_RUNTIME_PASSWORD` | Distinct DML-only role (generated name `rosharan_runtime`) and distinct raw password (both DB passwords must be non-placeholder, at least 16 characters). |
+| `DATABASE_URL` | Complete PostgreSQL URL for the runtime role. |
+| `MIGRATION_DATABASE_URL` | Same host/port/database, owner role; deployment tooling only, never app runtime. |
+| `JWT_SECRET` | Random signing secret; production rejects placeholders/development fallback and values shorter than 32 characters. Generate at least 32 random bytes. |
+| `BASE_PATH` | Astro build/dev base; defaults to `/` outside Docker. Docker builds `/rosharan-palanaeum`. |
+| `TRAEFIK_BASIC_AUTH_USERSFILE`, `TRAEFIK_NETWORK` | Production usersfile path **inside Traefik**, and its existing external network (default `proxy`). |
+
+Percent-encode the URL username and password **separately** with `encodeURIComponent`; keep `POSTGRES_*_PASSWORD` raw. Generated hexadecimal passwords already work without extra escaping. Migration validation requires matching raw/decoded URL passwords, distinct roles/passwords, a safe lowercase runtime role name, and owner/runtime URLs targeting the same database. URL query options are restricted to supported TLS settings; credentials/host overrides there are rejected.
+
+### Native app with a Compose database
+
+For this path, edit only the host in **both** generated database URLs from `db` to `127.0.0.1` (port 5432). Preserve the generated credentials. The database service uses the raw passwords independently of these URLs.
+
+```sh
+docker compose up -d --wait db
+node --env-file=.env scripts/deployment-migrate.mjs
+NODE_ENV=development node --env-file=.env --import tsx seed.ts
+NODE_ENV=development npm run dev -- --background
+```
+
+Manage the running server when needed:
+
+```sh
+npm run astro -- dev status
+npm run astro -- dev logs
+npm run astro -- dev stop
+```
+
+Open `http://localhost:4321/login` and authenticate with an allowed-family Torn key. The seed upserts the OC primer only; it does not create fake members, war data, or login bypasses. Verify it prints `Seeded oc-primer successfully.`: the current seed logs caught errors without reliably setting a failing exit code. `npm run db:migrate` is the same migrator, but needs an already-loaded process environment; Node scripts do not automatically load `.env`.
+
+These npm commands invoke the exact `astro dev --background`, `astro dev status`, `astro dev logs`, and `astro dev stop` lifecycle required by [AGENTS.md](AGENTS.md). Explicit `NODE_ENV=development` also prevents an inherited production environment from breaking development React hydration (`_jsxDEV`). To pause the database without deleting data, use `docker compose stop db`.
+
+### Full development Compose stack
+
+Use generated URLs with host **`db`**, not `127.0.0.1`, because these commands run inside the containers. Choose this path instead of running the native app on the same port.
+
+```sh
+docker compose up -d --build
+docker compose logs migrate
+# Follow app logs until Astro is ready, then Ctrl-C (leaves the app running):
+docker compose logs -f app
+docker compose exec app node --import tsx seed.ts
+```
+
+Manage the server/containers when needed:
+
+```sh
+docker compose exec app npx astro dev status
+docker compose exec app npx astro dev logs
+docker compose exec app npx astro dev stop
+docker compose stop app db
+```
+
+Compose installs dev dependencies, sets `NODE_ENV=development`, waits for healthy Postgres and a successful one-shot migration, then starts Astro in background mode at port 4321. After stopping Astro, restart the existing container's server with `docker compose exec app npx astro dev --background --host 0.0.0.0`. Named volume `pgdata-dev` preserves data; stopping/restarting never pushes a schema or reseeds. If a migration changes, stop `app`, run `docker compose run --rm migrate`, then use `docker compose up -d --no-deps app` only after success.
+
+Both setup paths assume a **new/disposable database**. Existing volumes never rerun `scripts/deployment-init-db.sh` or update passwords automatically; follow the adoption/role procedure below instead of deleting volumes.
+
+## Checks and schema development
+
+```sh
+npm run check
+npm test
+npm test -- tests/war-controls
+npm run build
+npm run audit:prod
+npm run verify
+```
+
+`verify` runs check, discovered tests, then build; it does not include the audit or opt-in database/browser suites. `npm test` discovers `*.test.*` files and normally skips DB/browser integrations. Build/check use your configured development environment; `BASE_PATH=/palanaeum npm run build` checks an alternative base. CI covers root and subpath builds, Postgres migrations and Chromium smoke. `npm audit` also reports development tooling findings; see the [dependency report](docs/superpowers/progress/2026-10-13-dependencies.md) for the time-limited drizzle-kit/esbuild exception, distinct from the production audit gate.
+
+For opt-in integration checks, create a **separate disposable** fixture (the literal credentials below are test-only), never reuse development/production data:
+
+```sh
+docker run -d --rm --name rosharan-ci-readme -p 127.0.0.1:54515:5432 \
+  -e POSTGRES_USER=rosharan_ci -e POSTGRES_PASSWORD=ci-only \
+  -e POSTGRES_DB=rosharan_ci postgres:16-alpine
+# Wait until this succeeds before running tests:
+docker exec rosharan-ci-readme pg_isready -U rosharan_ci -d rosharan_ci
+NODE_ENV=development CI_TEST_DATABASE_URL=postgresql://rosharan_ci:ci-only@127.0.0.1:54515/rosharan_ci npm run test:db
+npx playwright install chromium
+BASE_PATH=/ npm run build
+NODE_ENV=development CI_TEST_DATABASE_URL=postgresql://rosharan_ci:ci-only@127.0.0.1:54515/rosharan_ci \
+  CI_SMOKE_PORT=4515 BASE_PATH=/ npm run test:smoke
+docker stop rosharan-ci-readme
+```
+
+The guard accepts only loopback `rosharan_ci` URLs with exactly `rosharan_ci:ci-only` and no query/fragment. The smoke harness requires an existing matching build, starts/stops its own production server and injects fixture authentication; no real Torn key is needed. The intended integrated fixture provisions a separate DML-only runtime role and explicit production limiter settings; combined validation remains coordinator-owned until that fixture join lands. Rebuild and rerun with `BASE_PATH=/palanaeum` for subpath coverage. Optional deployment/role/backup/restore drills use `node scripts/deployment-validate.mjs`, which creates and cleans its own disposable Docker resources; inspect its source before running.
+
+For schema changes, edit `src/lib/schema.ts`, run `npm run db:generate`, review and commit the SQL plus `drizzle/meta`, and validate on fresh and restored disposable databases. `npm run db:push` directly synchronizes a schema without committed migration history; keep it confined to throwaway experiments. `npm run db:studio` is optional local tooling. Runtime API `/api/war/init-db` is retired (410); migration is never an HTTP operation.
+
+## Production Docker and Traefik
+
+Prepare a protected environment using the contracts above. Provision Traefik TLS on its external network and create a fresh htpasswd secret **outside the checkout**, mounted read-only inside Traefik at `TRAEFIK_BASIC_AUTH_USERSFILE`. Basic Auth is an additional proxy gate, separate from Torn login. The checked-in router targets `projects.epeat.com.py` and `/rosharan-palanaeum`; review the router and Astro `site` configuration for another host. Traefik must preserve this prefix rather than stripping it.
+
+Docker's builder fixes `BASE_PATH=/rosharan-palanaeum`; changing a runtime variable alone cannot relocate compiled URLs. A different prefix requires a matching reviewed build configuration, runtime healthcheck base, and Traefik rule. The runtime image runs one non-root Node process on port 4321, contains production dependencies/`dist`, and excludes source, secrets, migration tools and package managers. The separate `migration` image contains committed SQL and PostgreSQL client tooling.
+
+For a **new reviewed installation**, an operator runs:
+
+```sh
+docker compose -f compose.prod.yml up -d --build
+docker compose -f compose.prod.yml logs migrate rosharan-palanaeum
+```
+
+The database must be healthy and `migrate` must exit 0 before the application starts. For an existing installation, first verify a recoverable backup, stop writes, build the new images, then apply migrations explicitly:
+
+```sh
+docker compose -f compose.prod.yml build
+# Stop app traffic, then allow a full minute without old-process Torn requests.
+docker compose -f compose.prod.yml stop rosharan-palanaeum
+docker compose -f compose.prod.yml up -d --wait db
+docker compose -f compose.prod.yml run --rm migrate
+# Only after migration succeeds:
+docker compose -f compose.prod.yml up -d --no-deps rosharan-palanaeum
+```
+
+Check authenticated access through Traefik and `/rosharan-palanaeum/api/health` (200 when ready; generic 503 on DB outage). Startup validates the effective runtime role before listening: administrative roles, schema/table owners and CREATE privileges are forbidden. Monitor container health; Docker health failure alone does not restart a running process.
+
+Production requires **one process and one replica**, `TORN_LIMIT_MODE=single-instance` and `TORN_CLIENT_IP_MODE=shared` (set in Compose). In-memory quotas cannot coordinate replicas. Do not overlap old/new instances; allow a full minute without Torn traffic before restart resets budgets. `direct` client-IP mode is only for a direct socket deployment with no forwarding headers; forwarded addresses are not trusted.
+
+Before release, scan both built targets, for example `sh scripts/deployment-scan.sh rosharan-palanaeum:runtime /tmp/rosharan-runtime-scan.json` and the same command with `rosharan-palanaeum:migration` and a separate report. HIGH/CRITICAL findings cause failure. Rebuild/rescan current dependencies and base layers; older stream scan results are not release approval.
+
+## Existing databases and failed migrations
+
+Empty-volume initialization creates the restricted runtime role. An existing volume requires administrator provisioning of a distinct login with `NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, CONNECT access, and matching protected credentials. The migrator refreshes runtime DML/sequence grants; it does not create missing roles or rotate passwords.
+
+**Old `db:push` databases require guarded manual adoption.** Stop writes, back up and restore-test, then run `node --env-file=/secure/deployment.env scripts/deployment-fingerprint.mjs` and preserve its catalog/SHA256. Apply this exact committed history to an independent empty database and fingerprint it too. The fingerprint covers public-table columns/defaults/nullability, constraints and indexes; it does **not** prove data compatibility, grants, ownership, triggers/functions or all other database objects. Review those separately. If schemas differ, test an explicit reconciliation on a restored clone. If they match, an administrator must review/archive one-off adoption SQL using the committed hashes/timestamps from Drizzle `readMigrationFiles`; **there is no automatic adoption/stamping command**.
+
+The migrator rejects public tables with no recorded history, applied ledger entries absent from committed files, and nonempty legacy reports without mapped `faction_id`. It does not fingerprint the whole schema or prove a manually stamped ledger is correct. For old tracked reports, an operator must add the nullable faction column and backfill every row from trusted records, checking NULLs and duplicate `(name,faction_id)` pairs before retrying; never invent a default faction or discard reports.
+
+Leave the app stopped after migration failure. Pending migrations run transactionally under an advisory lock; failed SQL rolls back, although the ledger schema/table may already exist. Inspect the sanitized error code and protected DB logs, repair/retest the reviewed preconditions on disposable clones, and rerun the migrator. Never recover with `db:push`, edited history/checksums, a casually stamped ledger, or volume deletion. Restore into a new database for rollback and switch URLs/traffic only after verification. See the [deployment report](docs/superpowers/progress/2026-10-13-deployment.md) for the validated recovery drill and limitations.
+
+## Backups, restore and rotation
+
+Provide secrets via a protected environment/file; Node deployment scripts do not implicitly load `.env`. Already-exported process variables take precedence over `--env-file`, so use a controlled environment with the intended target URLs. Backup/restore require PostgreSQL 16 client binaries (included in the migration image). Use a dedicated backup login able to read application tables **and the migration ledger**, without exposing its URL to the app.
+
+```sh
+node --env-file=/secure/backup.env scripts/deployment-backup.mjs /secure/backups
+node --env-file=/secure/restore.env scripts/deployment-restore.mjs /secure/backups/chosen.dump \
+  --confirm-empty-target=rosharan_restore
+```
+
+The first file supplies `BACKUP_DATABASE_URL` and optional `BACKUP_RETENTION_DAYS` (default 14); the second supplies `RESTORE_DATABASE_URL` targeting the separately created empty `rosharan_restore`. Archives are custom-format, mode 0600; partial dumps are removed, and only this script's completed old archives are pruned **after** a successful new dump. Schedule/monitor at least daily backups and encrypted off-host copies; these are operator tasks, not configured jobs.
+
+Restore refuses nonempty targets and uses a single transaction. It excludes owner/ACL restoration: provision the restricted role, rerun migration against the restored target with matching owner/runtime URLs to verify history and refresh grants, and check report contents, row counts and health before switching traffic. Keep the prior verified database/backup until the replacement is accepted.
+
+Rotate secrets individually, never by overwriting an existing environment with `env:generate`:
+
+- **JWT:** stop the app, replace only `JWT_SECRET` with a new random secret in the secret store, observe the restart quiet period, and restart. Test fresh login and rejection of an old token; no old-key grace period exists.
+- **Database:** stop the app, have an administrator change the intended role password, update its raw password and separately encoded URL together, then validate migration/runtime access before restarting. Environment changes do not modify existing DB roles.
+- **Basic Auth:** replace/reload Traefik's external htpasswd secret and verify new access plus rejection of the old credential.
+- **Torn key:** revoke/replace it in Torn, then clear/replace the browser-stored key and log in again. Revoking it does not revoke an already signed app JWT.
+
+## Troubleshooting
+
+| Symptom | Check/action |
+| --- | --- |
+| Native DB connection fails / hostname `db` unknown | Host commands need `127.0.0.1`; containers need `db`. Check Postgres health, port conflicts and both encoded URLs without printing credentials. |
+| Migration refuses runtime role or untracked schema | Existing volumes do not run initialization again. Follow the administrator/adoption procedure; preserve data and credentials. |
+| Login 401/403 or missing Torn selection | Check key validity, allowed-family membership and the feature selections/faction permissions in the official Torn docs. Clearing browser permission flags cannot grant access. |
+| 429 / incomplete import | Respect `Retry-After`; other tools share Torn's allowance. Replay the returned retry range to reconcile duplicates; earlier committed batches may remain. There is no background resume job. |
+| Torn access 503 in production | Verify explicit single-instance mode and absence of cluster/process fanout; check the one-process/replica deployment contract. |
+| Report/payout 409 | Reload current state; use another report name for duplicate saves. Accepted payouts cannot be replaced through report overwrite. |
+| `_jsxDEV` hydration error in native dev | Stop background Astro, restart with `NODE_ENV=development`; do not carry a production parent environment into dev fixtures. |
+| Subpath 404 / assets fail | Match compiled `BASE_PATH`, Traefik prefix and healthcheck; rebuilding is required to change the production base. |
+| Health 503 | Check protected DB/service logs and runtime role access; leave the app stopped after migration failure. |
+| `src/icons` build notice | Optional local icon directory is absent; bundled game-icons remain available. Check actual build exit status. |
+
+Implementation evidence and deferred work are recorded in [dated audit reports](docs/superpowers/progress/). No production actions are implied by these documentation examples.
