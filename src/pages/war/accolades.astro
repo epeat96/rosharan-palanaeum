@@ -3,9 +3,16 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { Icon } from 'astro-icon/components';
 import { db } from '../../lib/db';
 import { reports, attacks, revives } from '../../lib/schema';
-import { eq, and, gte, lte, asc } from 'drizzle-orm';
+import { asc } from 'drizzle-orm';
 import { buildWarMetrics, type RawAttack, type RawRevive, type WarMetricsResult } from '../../lib/warMetrics';
 import { assignAccolades } from '../../lib/accolades';
+import { getUserAuth } from '../../lib/auth';
+import { parseReportRange, scopedReport, scopedAttacks, scopedRevives, serverError } from '../../lib/permissions';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const auth = await getUserAuth(Astro.request);
+if (!auth) return Astro.redirect(`${base}/login`);
+const ourFactionId = auth.factionId;
 
 const reportName = Astro.url.searchParams.get('reportName');
 const fromParam = Astro.url.searchParams.get('from');
@@ -20,21 +27,23 @@ let warResult = 'unknown';
 try {
   // If we have a saved report name, load it directly
   if (reportName) {
-    const reportList = await db.select().from(reports).where(eq(reports.name, reportName)).limit(1);
+    if (reportName.length > 200) return new Response('Invalid report name', { status: 400 });
+    const reportList = await db.select().from(reports).where(scopedReport(reportName, ourFactionId)).limit(1);
     if (reportList.length > 0 && reportList[0].data) {
       metricsResult = reportList[0].data as unknown as WarMetricsResult;
       warResult = reportList[0].war_result || 'unknown';
     } else {
+      Astro.response.status = 404;
       error = "Report not found.";
     }
   } else if (fromParam && toParam) {
-    const from = parseInt(fromParam, 10);
-    const to = parseInt(toParam, 10);
+    const range = parseReportRange(fromParam, toParam);
+    if (!range) return new Response('Invalid report time range', { status: 400 });
+    const { from, to } = range;
     
     // Simulate what the API does to fetch members (we'll just use what's in DB to avoid torn api calls here)
     const memberRoles = new Map<number, string>();
     const memberNames = new Map<number, string>();
-    let ourFactionId = 0; // We'll infer it like the API does
 
     const attacksResult = await db.select({
       id: attacks.id,
@@ -56,17 +65,8 @@ try {
       mod_overseas: attacks.mod_overseas,
       mod_chain: attacks.mod_chain
     }).from(attacks)
-      .where(and(gte(attacks.started, from), lte(attacks.started, to)))
+      .where(scopedAttacks(ourFactionId, from, to))
       .orderBy(asc(attacks.started));
-
-    if (attacksResult.length > 0) {
-      const warAttack = attacksResult.find(a => a.mod_war === 2);
-      if (warAttack && warAttack.attacker_faction_id) {
-        ourFactionId = warAttack.attacker_faction_id;
-      } else if (attacksResult[0].attacker_faction_id) {
-        ourFactionId = attacksResult[0].attacker_faction_id;
-      }
-    }
 
     const revivesResult = await db.select({
       id: revives.id,
@@ -82,7 +82,7 @@ try {
       success_chance: revives.success_chance,
       result: revives.result
     }).from(revives)
-      .where(and(gte(revives.timestamp, from), lte(revives.timestamp, to)))
+      .where(scopedRevives(ourFactionId, from, to))
       .orderBy(asc(revives.timestamp));
 
     metricsResult = buildWarMetrics(
@@ -96,11 +96,14 @@ try {
       warResult = warResultParam;
     }
   } else {
+    Astro.response.status = 400;
     error = "Missing parameters. Please provide reportName or from/to timestamps.";
   }
-} catch (e) {
-  console.error("Error loading accolades:", e);
-  error = e instanceof Error ? e.message : "Unknown error occurred.";
+} catch {
+  const failure = serverError('Load accolades');
+  Astro.response.status = 500;
+  Astro.response.headers.set('X-Request-Id', failure.headers.get('X-Request-Id')!);
+  error = 'Unable to load accolades.';
 }
 
 let isVictory = true;
@@ -132,7 +135,7 @@ defeatUrl.searchParams.set('isVictory', 'false');
   <div class="max-w-6xl mx-auto px-4 py-8">
     
     <div class="flex flex-col md:flex-row items-center gap-4 mb-8 justify-between">
-      <a href="/war" class="btn btn-ghost btn-sm shrink-0">
+      <a href={`${base}/war`} class="btn btn-ghost btn-sm shrink-0">
         <Icon name="game-icons:previous-button" class="size-4" />
         Back to War Report
       </a>

@@ -1,10 +1,11 @@
 ---
 interface Props {
   activeNav?: string;
+  isAdmin?: boolean;
 }
 
-const { activeNav = '' } = Astro.props;
-const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+const { activeNav = '', isAdmin = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const tabs = [
   { href: `${base}/`, label: 'Guides', icon: '📖' },
@@ -38,7 +39,7 @@ function isTabActive(href: string) {
         aria-current={active ? 'page' : undefined}
         class:list={[
           active ? 'dock-active text-primary font-bold' : 'text-base-content/70 hover:text-base-content',
-          adminOnly && 'admin-only hidden',
+          adminOnly && !isAdmin && 'admin-only hidden',
         ]}
       >
         <span class="text-lg leading-none" aria-hidden="true">{icon}</span>

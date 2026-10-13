@@ -1,31 +1,41 @@
 import type { APIRoute } from 'astro';
 import { db } from '../../../lib/db';
 import { attacks, revives } from '../../../lib/schema';
-import { and, gte, lte, eq, asc } from 'drizzle-orm';
+import { asc } from 'drizzle-orm';
 
 import { buildWarMetrics, type RawAttack, type RawRevive } from '../../../lib/warMetrics';
 import { fetchTornApi } from '../../../lib/torn-api';
-import { getFactionId } from '../../../lib/auth';
+import { getUserAuth } from '../../../lib/auth';
+import { apiError, jsonResponse, parseReportRange, scopedAttacks, scopedRevives, serverError } from '../../../lib/permissions';
 
 export const GET: APIRoute = async ({ request }) => {
   try {
+    const auth = await getUserAuth(request);
+    if (!auth) return apiError('Unauthorized', 401);
+    const ourFactionId = auth.factionId;
     const url = new URL(request.url);
-    const from = parseInt(url.searchParams.get('from') || '0', 10);
-    const to = parseInt(url.searchParams.get('to') || '2147483647', 10);
+    const range = parseReportRange(url.searchParams.get('from'), url.searchParams.get('to'));
+    if (!range) return apiError('Invalid report time range', 400);
+    const { from, to } = range;
     const apiKey = request.headers.get('X-Torn-ApiKey');
 
-    let ourFactionId = 0;
     const memberRoles = new Map<number, string>();
     const memberNames = new Map<number, string>();
 
     if (apiKey) {
-      const resolvedFactionId = await getFactionId(request);
-      if (resolvedFactionId) {
-        ourFactionId = resolvedFactionId;
-      }
-
       try {
-        const rosterRes = await fetchTornApi(`https://api.torn.com/v2/faction/members?key=${encodeURIComponent(apiKey)}`);
+        const credentialResponse = await fetchTornApi(`https://api.torn.com/v2/user?selections=basic,faction&key=${encodeURIComponent(apiKey)}`);
+        const credential = await credentialResponse.json().catch(() => null);
+        if (!credentialResponse.ok) return apiError('Could not verify API key', 502);
+        if (credential?.error) return apiError('Invalid Torn credential', 401);
+        if (!Number.isSafeInteger(credential?.profile?.id) || credential.profile.id <= 0
+          || !Number.isSafeInteger(credential?.faction?.id) || credential.faction.id <= 0) {
+          return apiError('Invalid Torn credential identity response', 502);
+        }
+        if (credential?.profile?.id !== auth.id || credential?.faction?.id !== auth.factionId) {
+          return apiError('API key does not match session membership', 403);
+        }
+        const rosterRes = await fetchTornApi(`https://api.torn.com/v2/faction/${ourFactionId}/members?key=${encodeURIComponent(apiKey)}`);
         if (rosterRes.ok) {
           const data = await rosterRes.json();
           if (data?.members) {
@@ -42,12 +52,12 @@ export const GET: APIRoute = async ({ request }) => {
             }
           }
         }
-      } catch (e) {
-        console.error('Failed to fetch faction roster:', e);
+      } catch {
+        return apiError('Could not load faction roster', 502);
       }
     }
 
-    // Fetch all attacks within range
+    // Read only attacks involving the verified faction within the requested range
     const attacksResult = await db.select({
       id: attacks.id,
       started: attacks.started,
@@ -68,19 +78,10 @@ export const GET: APIRoute = async ({ request }) => {
       mod_overseas: attacks.mod_overseas,
       mod_chain: attacks.mod_chain
     }).from(attacks)
-      .where(and(gte(attacks.started, from), lte(attacks.started, to)))
+      .where(scopedAttacks(ourFactionId, from, to))
       .orderBy(asc(attacks.started));
 
-    if (!ourFactionId && attacksResult.length > 0) {
-      const warAttack = attacksResult.find(a => a.mod_war === 2);
-      if (warAttack && warAttack.attacker_faction_id) {
-        ourFactionId = warAttack.attacker_faction_id;
-      } else if (attacksResult[0].attacker_faction_id) {
-        ourFactionId = attacksResult[0].attacker_faction_id;
-      }
-    }
-
-    // Fetch all revives within range
+    // Read only revives performed by the verified faction within the requested range
     const revivesResult = await db.select({
       id: revives.id,
       timestamp: revives.timestamp,
@@ -95,7 +96,7 @@ export const GET: APIRoute = async ({ request }) => {
       success_chance: revives.success_chance,
       result: revives.result
     }).from(revives)
-      .where(and(gte(revives.timestamp, from), lte(revives.timestamp, to)))
+      .where(scopedRevives(ourFactionId, from, to))
       .orderBy(asc(revives.timestamp));
 
     const metricsResult = buildWarMetrics(
@@ -106,12 +107,8 @@ export const GET: APIRoute = async ({ request }) => {
       memberNames
     );
 
-    return new Response(JSON.stringify(metricsResult), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: message }), { status: 500 });
+    return jsonResponse(metricsResult);
+  } catch {
+    return serverError('Load live report');
   }
 };

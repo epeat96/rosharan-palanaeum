@@ -1,15 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AdminPanel from '../components/AdminPanel';
-import { verifyJwt } from '../lib/jwt';
+import { getUserAuth } from '../lib/auth';
+import { canManagePermissions } from '../lib/permissions';
 
-const jwtCookie = Astro.cookies.get('rosharan_jwt')?.value;
-const authData = jwtCookie ? await verifyJwt(jwtCookie) : null;
-const isAdmin = authData?.position === 'Leader' || authData?.position === 'Co-leader';
-
-if (!isAdmin) {
-  return Astro.redirect(import.meta.env.BASE_URL === '/' ? '/' : import.meta.env.BASE_URL);
-}
+const auth = await getUserAuth(Astro.request);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+if (!auth) return Astro.redirect(`${base}/login`);
+if (!canManagePermissions(auth)) return new Response('Forbidden', { status: 403 });
 ---
 
 <BaseLayout

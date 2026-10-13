@@ -1,0 +1,9 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getUserAuth } from '../lib/auth';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+if (await getUserAuth(Astro.request)) return Astro.redirect(`${base}/`);
+---
+
+<BaseLayout title="Access Verification" description="Enter the sealed Rosharan archives." />

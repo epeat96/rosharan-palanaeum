@@ -1,7 +1,48 @@
 import { defineMiddleware } from 'astro:middleware';
+import { getUserAuth } from './lib/auth';
+import { apiError, isPublicRoute, jsonResponse, routePath, serverError } from './lib/permissions';
+import { randomUUID } from 'node:crypto';
 
-export const onRequest = defineMiddleware(async (_context, next) => {
-  const response = await next();
+export const onRequest = defineMiddleware(async (context, next) => {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const path = routePath(context.url.pathname, base);
+  const publicRoute = isPublicRoute(path, import.meta.env.DEV);
+  const privateResponse = !publicRoute || path === '/login' || path.startsWith('/api/auth/');
+  const auth = publicRoute ? null : await getUserAuth(context.request);
+  let response: Response;
+  if (!publicRoute && !auth) {
+    response = path.startsWith('/api/')
+      ? apiError('Unauthorized', 401)
+      : context.redirect(`${base}/login`, 302);
+  } else {
+    try {
+      response = await next();
+    } catch {
+      const failure = serverError('Request');
+      response = path.startsWith('/api/') ? failure : new Response('Unable to load page', {
+        status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Request-Id': failure.headers.get('X-Request-Id')! },
+      });
+    }
+  }
+  response = new Response(response.body, { status: response.status, statusText: response.statusText, headers: response.headers });
+  if (privateResponse) {
+    response.headers.set('Cache-Control', 'private, no-store');
+    const vary = response.headers.get('Vary');
+    response.headers.set('Vary', vary ? `${vary}, Cookie` : 'Cookie');
+    if (path.startsWith('/api/') && response.status >= 400) {
+      if (response.status >= 500) {
+        response = serverError('API request', response.headers.get('X-Request-Id') || undefined);
+      } else {
+        const requestId = response.headers.get('X-Request-Id') || randomUUID();
+        const data = await response.json().catch(() => ({ error: 'Request failed' }));
+        response = jsonResponse({
+          error: typeof data?.error === 'string' ? data.error : 'Request failed', requestId,
+          ...(path === '/api/auth/login' && response.status === 403 && typeof data?.wrongFactionName === 'string'
+            ? { wrongFactionName: data.wrongFactionName } : {}),
+        }, response.status, requestId);
+      }
+    }
+  }
 
   // Prevent MIME-type sniffing
   response.headers.set('X-Content-Type-Options', 'nosniff');

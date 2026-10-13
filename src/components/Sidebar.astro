@@ -4,7 +4,7 @@ interface Props {
   isAdmin?: boolean;
 }
 
-const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const { activeNav = '', isAdmin = false } = Astro.props;
 
 const navLinks = [

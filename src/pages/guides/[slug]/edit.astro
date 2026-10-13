@@ -1,9 +1,20 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import GuideEditor from '../../../components/GuideEditor';
+import { getUserAuth } from '../../../lib/auth';
+import { getCanEditGuides, serverError } from '../../../lib/permissions';
 import { db } from '../../../lib/db';
 import { guides } from '../../../lib/schema';
 import { eq } from 'drizzle-orm';
+
+const auth = await getUserAuth(Astro.request);
+const loginBase = import.meta.env.BASE_URL.replace(/\/$/, '');
+if (!auth) return Astro.redirect(`${loginBase}/login`);
+try {
+  if (!await getCanEditGuides(auth)) return new Response('Forbidden', { status: 403 });
+} catch {
+  return serverError('Load guide permissions');
+}
 
 const { slug } = Astro.params;
 
@@ -17,7 +28,7 @@ if (guideRecords.length === 0) {
 }
 
 const guide = guideRecords[0];
-const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <BaseLayout title={`Edit: ${guide.title}`} description="Edit guide" activeNav="/">

@@ -1,11 +1,22 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getUserAuth } from '../../lib/auth';
+import { getCanEditGuides, serverError } from '../../lib/permissions';
 import { db } from '../../lib/db';
 import { guides } from '../../lib/schema';
 import { eq } from 'drizzle-orm';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 
+// Guides are deliberately shared with every verified family member.
+const auth = await getUserAuth(Astro.request);
+if (!auth) return Astro.redirect(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/login`);
+let canEdit = false;
+try {
+  canEdit = await getCanEditGuides(auth);
+} catch {
+  serverError('Load guide permissions');
+}
 const { slug } = Astro.params;
 
 if (!slug) {
@@ -45,7 +56,7 @@ const htmlContent = sanitizeHtml(rawHtml, {
     },
   },
 });
-const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <BaseLayout title={guide.title} description={guide.description} activeNav="/guides">
@@ -68,9 +79,9 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
             ✦ Featured Guide
           </span>
         )}
-        <a href={`${base}/guides/${guide.slug}/edit`} class="guide-edit-btn hidden btn btn-ghost btn-sm sm:btn-xs border border-primary/40 text-primary">
+        {canEdit && <a href={`${base}/guides/${guide.slug}/edit`} class="guide-edit-btn btn btn-ghost btn-sm sm:btn-xs border border-primary/40 text-primary">
           ✎ Edit Guide
-        </a>
+        </a>}
       </div>
 
       <!-- Title -->
@@ -122,11 +133,7 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 
 </BaseLayout>
 
-<script>
-  if (localStorage.getItem('rosharan_can_edit_guides') === 'true') {
-    document.querySelectorAll('.guide-edit-btn').forEach(el => el.classList.remove('hidden'));
-  }
-</script>
+
 
 <style>
   /* Prose styles scoped to guide content */

@@ -1,4 +1,5 @@
 import { verifyJwt } from './jwt';
+import { isFamilyMember, type UserAuth } from './permissions';
 
 // Backwards-compatible empty Map exports to prevent breaking external imports
 /** @deprecated In-memory caching is replaced by stateless JWT verification */
@@ -21,26 +22,17 @@ function extractJwtFromCookie(request: Request): string | null {
 }
 
 export async function getFactionId(request: Request): Promise<number | null> {
-  const jwt = extractJwtFromCookie(request);
-  if (!jwt) return null;
-
-  const payload = await verifyJwt(jwt);
-  if (!payload || typeof payload.factionId !== 'number') return null;
-
-  return payload.factionId;
+  return (await getUserAuth(request))?.factionId ?? null;
 }
 
-export async function getUserAuth(request: Request): Promise<{ id: number, name: string, factionId: number, position: string } | null> {
+export async function getUserAuth(request: Request): Promise<UserAuth | null> {
   const jwt = extractJwtFromCookie(request);
   if (!jwt) return null;
 
   const payload = await verifyJwt(jwt);
   if (
     !payload ||
-    typeof payload.id !== 'number' ||
-    typeof payload.factionId !== 'number' ||
-    !payload.name ||
-    !payload.position
+    !isFamilyMember(payload)
   ) {
     return null;
   }
