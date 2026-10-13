@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { and, sql } from 'drizzle-orm';
 import { db } from '../../../../lib/db';
 import { reports } from '../../../../lib/schema';
 import { getUserAuth } from '../../../../lib/auth';
@@ -23,7 +24,17 @@ export const DELETE: APIRoute = async ({ params, request }) => {
     if (!auth) return apiError('Unauthorized', 401);
     if (!canManageReports(auth)) return apiError('Forbidden', 403);
     if (!params.name || params.name.length > 200) return apiError('Invalid report name', 400);
-    await db.delete(reports).where(scopedReport(params.name, auth.factionId));
+    const deleted = await db.delete(reports).where(and(
+      scopedReport(params.name, auth.factionId),
+      // Postgres rechecks this predicate on the locked row after concurrent payouts commit.
+      sql`(${reports.data}->'payout' IS NULL OR ${reports.data}->'payout' = 'null'::jsonb)`,
+    )).returning({ name: reports.name });
+    if (deleted.length === 0) {
+      // This read only classifies a rejected deletion; it never authorizes a later write.
+      const existing = await db.select({ name: reports.name }).from(reports)
+        .where(scopedReport(params.name, auth.factionId)).limit(1);
+      if (existing.length) return apiError('Reports with accepted payout history cannot be deleted', 409);
+    }
     return jsonResponse({ ok: true });
   } catch {
     return serverError('Delete report');

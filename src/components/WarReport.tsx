@@ -1,6 +1,7 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiFetch } from '../lib/api-client';
-import type { ReportData } from './war/types';
+import type { PayoutChange } from '../lib/payout-client';
+import type { ReportData, PayoutPlan } from './war/types';
 import { WarReportSummary } from './war/WarReportSummary';
 import {
   MAX_WAR_CONTROLS_DAYS, warControlsUrl, parseWarControlsUTC, validateWarControlsRange,
@@ -9,6 +10,17 @@ import {
 } from '../lib/war-controls-state';
 
 type JobStatus = 'idle' | 'running' | 'done' | 'error';
+
+// Each recipient revision is monotonic; a delayed acknowledged response cannot undo a later confirmation/correction.
+function mergeConfirmedPayout(incoming?: PayoutPlan, known?: PayoutPlan): PayoutPlan | undefined {
+  if (!incoming) return known;
+  if (!known) return incoming;
+  const rows = new Map(known.distribution.map(row => [row.memberId, row]));
+  return { ...incoming, distribution: incoming.distribution.map(row => {
+    const prior = rows.get(row.memberId);
+    return prior && (prior.paymentRevision ?? 0) > (row.paymentRevision ?? 0) ? prior : row;
+  }) };
+}
 
 // ── Styled Table ─────────────────────────────────────────────────────────────
 
@@ -105,15 +117,56 @@ export default function WarReport() {
   const [saveNameInput, setSaveNameInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [canManageReports, setCanManageReports] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    apiFetch('/api/users/me').then(async res => {
-      const data = res.ok ? await res.json() : null;
-      if (active) setCanManageReports(data?.can_manage_reports === true);
-    }).catch(() => { if (active) setCanManageReports(false); });
-    return () => { active = false; };
+  const [permissionsStatus, setPermissionsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const permissionRequest = useRef(0);
+  const [sessionUserId, setSessionUserId] = useState<number | null>(null);
+  const sessionUserIdRef = useRef<number | null>(null);
+  const payoutCache = useRef(new Map<string, { reportName: string; payout?: PayoutPlan; requiresReload: boolean; revision: number }>());
+  const visibleIdentity = useRef<string | null>(null);
+  const savedIdentity = (name: string, data: ReportData): string | null => {
+    const faction = data.meta?.ourFactionId;
+    return sessionUserIdRef.current && Number.isSafeInteger(faction) && faction > 0
+      ? `${sessionUserIdRef.current}:${faction}:${encodeURIComponent(name)}` : null;
+  };
+  const reportIdentity = report && currentReportName && sessionUserId ? savedIdentity(currentReportName, report) : null;
+  visibleIdentity.current = reportIdentity;
+  if (reportIdentity && report && currentReportName && !payoutCache.current.has(reportIdentity)) {
+    payoutCache.current.set(reportIdentity, { reportName: currentReportName, payout: report.payout, requiresReload: false, revision: 0 });
+  }
+  const onPayoutChange = useCallback((change: PayoutChange) => {
+    const existing = payoutCache.current.get(change.reportIdentity);
+    if (!existing || existing.reportName !== change.reportName) return;
+    const entry = { ...existing, payout: mergeConfirmedPayout(change.payout, existing.payout),
+      requiresReload: existing.requiresReload || change.requiresReload, revision: existing.revision + 1 };
+    payoutCache.current.set(change.reportIdentity, entry);
+    setReport(current => current && visibleIdentity.current === change.reportIdentity
+      ? { ...current, ...(entry.payout ? { payout: entry.payout } : {}) } : current);
   }, []);
+
+  const loadPermissions = useCallback(async () => {
+    const attempt = ++permissionRequest.current;
+    setPermissionsStatus('loading');
+    try {
+      const response = await apiFetch('/api/users/me');
+      const data = response.ok ? await response.json() : null;
+      if (!Number.isSafeInteger(data?.id) || data.id <= 0) throw new Error('Permissions unavailable');
+      if (permissionRequest.current !== attempt) return;
+      setCanManageReports(data.can_manage_reports === true);
+      sessionUserIdRef.current = data.id;
+      setSessionUserId(data.id);
+      setPermissionsStatus('ready');
+    } catch {
+      if (permissionRequest.current !== attempt) return;
+      setCanManageReports(false);
+      sessionUserIdRef.current = null;
+      setSessionUserId(null);
+      setPermissionsStatus('error');
+    }
+  }, []);
+  useEffect(() => {
+    void loadPermissions();
+    return () => { permissionRequest.current++; };
+  }, [loadPermissions]);
 
   // Resolve and validate the source before any import/report request.
   const resolveTimes = useCallback(async (): Promise<WarControlsSource> => {
@@ -142,41 +195,51 @@ export default function WarReport() {
   // ── Fetch Data ────────────────────────────────────────────────────────
   const fetchData = useCallback(async () => {
     setAttackStatus('running');
-    setReviveStatus('running');
+    setReviveStatus('idle');
+    let stage: 'attacks' | 'revives' = 'attacks';
+    let completedAttacks = '';
+    const counts = (data: any) => Number.isSafeInteger(data?.inserted) && data.inserted >= 0
+      ? `${data.inserted} confirmed persisted, ${Number.isSafeInteger(data.duplicates) && data.duplicates >= 0 ? data.duplicates : 'unknown'} duplicates`
+      : 'persisted count unavailable';
+    const failure = (label: string, data: any, response: Response) => {
+      let message = `${label} incomplete: ${counts(data)}. ${data?.error || `Failed to fetch ${label.toLowerCase()}`}`;
+      if (Number.isSafeInteger(data?.failedRows) && data.failedRows > 0) message += ` ${data.failedRows} rows in the unconfirmed batch. Replay the retry range to reconcile unacknowledged writes.`;
+      if (Number.isSafeInteger(data?.resume?.from) && Number.isSafeInteger(data?.resume?.to)) {
+        message += ` Retry range: ${data.resume.from} to ${data.resume.to} (UTC epoch seconds).`;
+      }
+      const retryAfter = response.headers.get('Retry-After');
+      if (retryAfter && /^\d+$/.test(retryAfter) && Number(retryAfter) > 0) message += ` Retry after ${retryAfter} seconds.`;
+      return message;
+    };
     try {
       const source = await resolveTimes();
       const { from: fromTs, to: toTs } = source;
-      
       setStatusMsg('Fetching attacks from Torn API… This may take a while.');
       // A refresh may update this report's outcome, but another range must not.
       if (!currentReportName && reportSource?.from === source.from && reportSource.to === source.to && reportSource.warId === source.warId) {
         setWarResult(source.warResult);
       }
-      
-      // Fetch Attacks
-      const attacksRes = await apiFetch(`/api/war/fetch-attacks`, {
-        method: 'POST',
-        body: JSON.stringify({ from: fromTs, to: toTs }),
+      const attacksRes = await apiFetch('/api/war/fetch-attacks', {
+        method: 'POST', body: JSON.stringify({ from: fromTs, to: toTs }),
       });
       const attacksData = await attacksRes.json();
-      if (!attacksRes.ok) throw new Error(attacksData.error || 'Failed to fetch attacks');
-      
-      // Fetch Revives
-      setStatusMsg('Fetching revives from Torn API… This may take a while.');
-      const revivesRes = await apiFetch(`/api/war/fetch-revives`, {
-        method: 'POST',
-        body: JSON.stringify({ from: fromTs, to: toTs }),
+      if (!attacksRes.ok) throw new Error(failure('Attacks', attacksData, attacksRes));
+      completedAttacks = `Attacks completed: ${counts(attacksData)}.`;
+      setAttackStatus('done');
+      stage = 'revives';
+      setReviveStatus('running');
+      setStatusMsg(`${completedAttacks} Fetching revives from Torn API… This may take a while.`);
+      const revivesRes = await apiFetch('/api/war/fetch-revives', {
+        method: 'POST', body: JSON.stringify({ from: fromTs, to: toTs }),
       });
       const revivesData = await revivesRes.json();
-      if (!revivesRes.ok) throw new Error(revivesData.error || 'Failed to fetch revives');
-      
-      setStatusMsg(`✓ Data fetched: ${attacksData.inserted} attacks, ${revivesData.inserted} revives imported.`);
-      setAttackStatus('done');
+      if (!revivesRes.ok) throw new Error(failure('Revives', revivesData, revivesRes));
+      setStatusMsg(`✓ ${completedAttacks} Revives completed: ${counts(revivesData)}.`);
       setReviveStatus('done');
     } catch (err) {
-      setStatusMsg(`✗ Error: ${err instanceof Error ? err.message : 'Unknown error'}`);
-      setAttackStatus('error');
-      setReviveStatus('error');
+      setStatusMsg(`✗ ${completedAttacks}${completedAttacks ? ' ' : ''}${err instanceof Error ? err.message : 'Import response unavailable; reload or retry to reconcile persisted data.'}`);
+      if (stage === 'attacks') setAttackStatus('error');
+      else setReviveStatus('error');
     }
   }, [resolveTimes, reportSource, currentReportName]);
 
@@ -250,13 +313,20 @@ export default function WarReport() {
   }, [loadSavedReportsList]);
 
   const loadReportByName = useCallback(async (name: string) => {
+    const revisions = new Map([...payoutCache.current].map(([key, value]) => [key, value.revision]));
     setLoadingReport(true);
     try {
       const res = await apiFetch(`/api/war/reports/${encodeURIComponent(name)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
       const source = readWarControlsSource(data);
-      setReport(data);
+      const identity = savedIdentity(name, data);
+      const cached = identity ? payoutCache.current.get(identity) : undefined;
+      const payout = mergeConfirmedPayout(data.payout, cached?.payout);
+      if (identity) payoutCache.current.set(identity, { reportName: name, payout,
+        requiresReload: Boolean(cached?.requiresReload && cached.revision > (revisions.get(identity) ?? 0)),
+        revision: (cached?.revision ?? 0) + 1 });
+      setReport({ ...data, ...(payout ? { payout } : {}) });
       setReportSource(source);
       setWarResult(source?.warResult || 'unknown');
       if (source) {
@@ -313,6 +383,8 @@ export default function WarReport() {
         throw new Error(data.error || 'Failed');
       }
       setStatusMsg(`✓ Report saved as '${name}'`);
+      const identity = savedIdentity(name, report);
+      if (identity) payoutCache.current.set(identity, { reportName: name, payout: report.payout, requiresReload: false, revision: 0 });
       setCurrentReportName(name);
       setSaveNameInput('');
       loadSavedReportsList();
@@ -327,6 +399,12 @@ export default function WarReport() {
 
   return (
     <div className="space-y-8">
+
+      {permissionsStatus === 'loading' && <p role="status" className="text-sm">Checking report permissions…</p>}
+      {permissionsStatus === 'error' && <div role="alert" className="alert alert-warning">
+        <span>Report permissions could not be verified. Your loaded report remains available.</span>
+        <button type="button" className="btn btn-sm" onClick={() => loadPermissions()}>Retry permissions</button>
+      </div>}
 
       {/* ── Saved Reports Panel ─────────────────────────────────────────── */}
       {savedReports.length > 0 && (
@@ -561,7 +639,9 @@ export default function WarReport() {
               </div>
             </div>
           ) : (
-            <WarReportSummary report={report as ReportData} reportName={currentReportName} />
+            <WarReportSummary key={reportIdentity ?? 'live'} report={report as ReportData} reportName={currentReportName}
+              reportIdentity={reportIdentity ?? undefined} payoutRequiresReload={Boolean(currentReportName && !reportIdentity) || (reportIdentity ? payoutCache.current.get(reportIdentity)?.requiresReload : false)}
+              onPayoutChange={onPayoutChange} />
           )}
         </>
       )}

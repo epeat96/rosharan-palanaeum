@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+import ts from 'typescript';
+import React from 'react';
+import { setImmediate } from 'node:timers/promises';
+
+const fixture = { meta: { ourFactionId: 55523, opposingFactionName: 'Fixture' }, attacks: { raw: [{ started: 1772328600 }] }, revives: { raw: [{ timestamp: 1772335800 }] } };
+
+// Exercise actual event handlers and dependency reuse without a new DOM/test dependency.
+function harness(base = '/') {
+  const cells: any[] = [];
+  let cursor = 0;
+  const requests: { endpoint: string; options?: RequestInit }[] = [];
+  let result = 'victory';
+  let warTimes = { start: 1772323200, end: 1772409599 };
+  let savedData: any = fixture;
+  let failLive = false;
+  let canManageReports = true; let permissionFailure = false;
+  let saveConflict = false;
+  let holdSave = false;
+  let releaseSave: (() => void) | null = null;
+  let effects: (() => void)[] = [];
+  const hooks = {
+    useRef(value: any) { const index = cursor++; cells[index] ??= { current: value }; return cells[index]; },
+    useState(initial: any) {
+      const index = cursor++;
+      cells[index] ??= { value: typeof initial === 'function' ? initial() : initial };
+      return [cells[index].value, (next: any) => { cells[index].value = typeof next === 'function' ? next(cells[index].value) : next; }];
+    },
+    useCallback(fn: any, deps: any[]) {
+      const index = cursor++;
+      if (!cells[index] || deps.some((dep, i) => !Object.is(dep, cells[index].deps[i]))) cells[index] = { fn, deps };
+      return cells[index].fn;
+    },
+    useEffect(effect: () => void, deps: any[]) {
+      const index = cursor++;
+      if (!cells[index] || deps.some((dep, i) => !Object.is(dep, cells[index].deps[i]))) {
+        cells[index] = { deps }; effects.push(effect);
+      }
+    },
+  };
+  const source = readFileSync(new URL('../../src/components/WarReport.tsx', import.meta.url), 'utf8')
+    .replaceAll('import.meta.env.BASE_URL', JSON.stringify(base));
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
+  const module = { exports: {} as any };
+  const localRequire = createRequire(new URL('../../src/components/WarReport.tsx', import.meta.url));
+  vm.runInNewContext(compiled, { module, exports: module.exports, URLSearchParams, Date, console, confirm: () => true, require(id: string) {
+    if (id === 'react') return hooks;
+    if (id === '../lib/api-client') return { apiFetch: async (endpoint: string, options?: RequestInit) => {
+      requests.push({ endpoint, options });
+      if (endpoint === '/api/users/me' && permissionFailure) return { ok: false, status: 503, json: async () => ({ error: 'Unavailable' }) };
+      if (holdSave && endpoint === '/api/war/reports' && options?.method === 'POST')
+        await new Promise<void>(resolve => { releaseSave = resolve; });
+      const data = endpoint === '/api/users/me' ? { id: 714, can_manage_reports: canManageReports }
+        : endpoint.includes('get-war-times') ? { ...warTimes, warResult: result }
+        : endpoint.includes('/reports/') ? savedData : endpoint.includes('/report?') ? fixture
+        : endpoint === '/api/war/reports' && !options?.method ? [{ name: 'A', created_at: 100 }, { name: 'B', created_at: 101 }] : { inserted: 0 };
+      const conflict = saveConflict && endpoint === '/api/war/reports' && options?.method === 'POST';
+      return { ok: !(failLive && endpoint.includes('/report?')) && !conflict, status: conflict ? 409 : 200, json: async () => data };
+    } };
+    if (id === './war/WarReportSummary') return { WarReportSummary: function WarReportSummary() { return null; } };
+    return localRequire(id);
+  } });
+  let tree: any;
+  function render() { cursor = 0; tree = module.exports.default(); }
+  function nodes(node = tree): any[] {
+    if (!React.isValidElement(node)) return [];
+    return [node, ...React.Children.toArray((node.props as any).children).flatMap(child => nodes(child))];
+  }
+  function find(type: string, predicate: (props: any) => boolean) {
+    const node = nodes().find(node => (node.type === type || node.type?.name === type) && predicate(node.props));
+    assert.ok(node, `Missing ${type}`);
+    return node.props;
+  }
+  const button = (label: string) => find('button', props => JSON.stringify(props.children).includes(label));
+  const change = (type: string, value: string, index = 0) => {
+    const inputs = nodes().filter(node => node.type === 'input' && node.props.type === type);
+    assert.ok(inputs[index], `Missing input ${type}[${index}]`);
+    inputs[index].props.onChange({ target: { value } }); render();
+  };
+  render();
+  return { requests, render, find, button, change, setResult: (value: string) => { result = value; },
+    setWarTimes: (value: typeof warTimes) => { warTimes = value; },
+    setSavedData: (value: any) => { savedData = value; },
+    failLiveLoad: () => { failLive = true; },
+    failPermissions: (value: boolean) => { permissionFailure = value; },
+    setCanManageReports: (value: boolean) => { canManageReports = value; },
+    conflictOnSave: () => { saveConflict = true; },
+    holdSave: () => { holdSave = true; },
+    releaseSave: () => { releaseSave?.(); },
+    exists: (type: string, label: string) => nodes().some(node => node.type === type && JSON.stringify(node.props.children).includes(label)),
+    async runEffects() { const pending = effects; effects = []; pending.forEach(effect => effect()); await setImmediate(); render(); },
+  };
+}
+
+
+const plan = (budget: number, paid = false, revision = 0) => ({ budget, remainder: 0, distribution: [{ memberId: 1, member: 'Fixture', shares: 1, amount: budget, enabled: true, paid, paymentRevision: revision }] });
+async function parent() { const h = harness(); await h.runEffects(); return h; }
+async function load(h: any, name: string, payout?: any) { h.setSavedData({ ...fixture, payout }); await h.button(name).onClick(); h.render(); }
+const summary = (h: any) => h.find('WarReportSummary', (props: any) => Boolean(props.report));
+
+test('parent cache retains accepted/confirmed payout and reload lock across Raw/Summary', async () => {
+  const h = await parent(); await load(h, 'A'); const props = summary(h);
+  assert.equal(typeof props.onPayoutChange, 'function'); assert.match(props.reportIdentity, /^714:55523:/);
+  props.onPayoutChange({ reportIdentity: props.reportIdentity, reportName: 'A', payout: plan(10, true, 1), requiresReload: false }); h.render();
+  h.button('Raw Data').onClick(); h.render(); h.button('Summary').onClick(); h.render();
+  assert.equal(summary(h).report.payout.distribution[0].paid, true);
+  summary(h).onPayoutChange({ reportIdentity: props.reportIdentity, reportName: 'A', requiresReload: true }); h.render();
+  h.button('Raw Data').onClick(); h.render(); h.button('Summary').onClick(); h.render();
+  assert.equal(summary(h).payoutRequiresReload, true);
+  await load(h, 'A', plan(10, true, 1)); assert.equal(summary(h).payoutRequiresReload, false);
+});
+
+test('late A mutation updates originating cache while functional guard preserves visible B', async () => {
+  const h = await parent(); await load(h, 'A', plan(10)); const a = summary(h);
+  assert.equal(typeof a.onPayoutChange, 'function'); await load(h, 'B', plan(20));
+  a.onPayoutChange({ reportIdentity: a.reportIdentity, reportName: 'A', payout: plan(10, true, 1), requiresReload: false }); h.render();
+  assert.equal(summary(h).report.payout.budget, 20); assert.equal(summary(h).report.payout.distribution[0].paid, false);
+  await load(h, 'A', plan(10, true, 1)); assert.equal(summary(h).report.payout.distribution[0].paid, true);
+});
+
+test('a stale success cannot clear a 409 reload lock or regress newer committed revisions', async () => {
+  const h = await parent(); await load(h, 'A', plan(10)); const a = summary(h);
+  assert.equal(typeof a.onPayoutChange, 'function');
+  a.onPayoutChange({ reportIdentity: a.reportIdentity, reportName: 'A', payout: plan(10, true, 2), requiresReload: false }); h.render();
+  a.onPayoutChange({ reportIdentity: a.reportIdentity, reportName: 'A', requiresReload: true }); h.render();
+  a.onPayoutChange({ reportIdentity: a.reportIdentity, reportName: 'A', payout: plan(10, false, 1), requiresReload: false }); h.render();
+  assert.equal(summary(h).payoutRequiresReload, true); assert.equal(summary(h).report.payout.distribution[0].paymentRevision, 2);
+  assert.equal(summary(h).report.payout.distribution[0].paid, true);
+});
+
+test('permission failure locks payments and in-place retry preserves the loaded report', async () => {
+  const h = harness(); h.failPermissions(true); await h.runEffects(); await load(h, 'A', plan(10));
+  const snapshot = summary(h).report;
+  assert.equal(summary(h).payoutRequiresReload, true);
+  assert.ok(h.button('Retry permissions'));
+  h.failPermissions(false); await h.button('Retry permissions').onClick(); h.render();
+  assert.equal(summary(h).report, snapshot); assert.match(summary(h).reportIdentity, /^714:55523:/);
+  assert.equal(summary(h).payoutRequiresReload, false);
+});

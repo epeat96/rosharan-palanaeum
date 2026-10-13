@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GET } from '../../src/pages/api/torn/[...path].ts';
-import { POST } from '../../src/pages/api/auth/login.ts';
-import { registerTornKeyOwner } from '../../src/lib/torn-api.ts';
-import { signJwt } from '../../src/lib/jwt.ts';
+process.env.NODE_ENV = 'development';
+process.env.JWT_SECRET = 'upstream-disposable-signing-fixture-2026';
+process.env.TORN_LIMIT_MODE = 'single-instance';
+const { GET } = await import('../../src/pages/api/torn/[...path].ts');
+const { POST } = await import('../../src/pages/api/auth/login.ts');
+const { registerTornKeyOwner } = await import('../../src/lib/torn-api.ts');
+const { signJwt } = await import('../../src/lib/jwt.ts');
 
 const payload = { id: 12345, name: 'Kaladin', factionId: 55523, factionName: 'Rosharan Alliance', position: 'Member' };
 let sequence = 0;
@@ -45,7 +48,8 @@ test('family rosters retain successful JSON shape; non-member signed sessions ar
     const token = await signJwt({ ...payload, factionId: 1 });
     const response = await GET({ params: { path: 'faction/55523/members' }, clientAddress: '127.2.0.1',
       request: new Request('http://localhost/api/torn/faction/55523/members', { headers: { 'X-Torn-ApiKey': 'dummy-roster', cookie: `rosharan_jwt=${token}` } }) } as any);
-    assert.equal(response.status, 403);
+    // getUserAuth rejects signed non-family claims before the proxy policy.
+    assert.equal(response.status, 401);
   } finally { globalThis.fetch = saved; }
 });
 

@@ -10,3 +10,11 @@ export function disposableDatabaseUrl(value: string | undefined): string {
       url.password !== 'ci-only' || url.search || url.hash) throw new Error(message);
   return value;
 }
+
+/** Fixed runtime credentials never come from DATABASE_URL or another arbitrary override. */
+export function disposableRuntimeDatabaseUrl(adminUrl: string | undefined): string {
+  const url = new URL(disposableDatabaseUrl(adminUrl));
+  url.username = 'rosharan_ci_runtime';
+  url.password = 'ci-runtime-only-disposable-2026';
+  return url.toString();
+}

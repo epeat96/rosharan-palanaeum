@@ -5,6 +5,9 @@ import { asc } from 'drizzle-orm';
 
 import { buildWarMetrics, type RawAttack, type RawRevive } from '../../../lib/warMetrics';
 import { fetchTornApi } from '../../../lib/torn-api';
+import { ImportError, verifyImportCredential, retryAfterSeconds } from '../../../lib/import-credential';
+import { RequestLimitError } from '../../../lib/request-limits';
+import { UpstreamError } from '../../../lib/upstream-fetch';
 import { getUserAuth } from '../../../lib/auth';
 import { apiError, jsonResponse, parseReportRange, scopedAttacks, scopedRevives, serverError } from '../../../lib/permissions';
 
@@ -24,20 +27,14 @@ export const GET: APIRoute = async ({ request }) => {
 
     if (apiKey) {
       try {
-        const credentialResponse = await fetchTornApi(`https://api.torn.com/v2/user?selections=basic,faction&key=${encodeURIComponent(apiKey)}`);
-        const credential = await credentialResponse.json().catch(() => null);
-        if (!credentialResponse.ok) return apiError('Could not verify API key', 502);
-        if (credential?.error) return apiError('Invalid Torn credential', 401);
-        if (!Number.isSafeInteger(credential?.profile?.id) || credential.profile.id <= 0
-          || !Number.isSafeInteger(credential?.faction?.id) || credential.faction.id <= 0) {
-          return apiError('Invalid Torn credential identity response', 502);
-        }
-        if (credential?.profile?.id !== auth.id || credential?.faction?.id !== auth.factionId) {
-          return apiError('API key does not match session membership', 403);
-        }
-        const rosterRes = await fetchTornApi(`https://api.torn.com/v2/faction/${ourFactionId}/members?key=${encodeURIComponent(apiKey)}`);
+        await verifyImportCredential(apiKey, auth);
+        const rosterRes = await fetchTornApi(`https://api.torn.com/v2/faction/${ourFactionId}/members?key=${encodeURIComponent(apiKey)}`, apiKey);
+        if (rosterRes.status === 429) throw new RequestLimitError(retryAfterSeconds(rosterRes));
+        if (!rosterRes.ok) throw new UpstreamError('Could not load faction roster');
         if (rosterRes.ok) {
           const data = await rosterRes.json();
+          if (data?.error?.code === 5) throw new RequestLimitError(retryAfterSeconds(rosterRes));
+          if (data?.error) throw new UpstreamError('Could not load faction roster');
           if (data?.members) {
             if (Array.isArray(data.members)) {
               for (const member of data.members) {
@@ -52,7 +49,12 @@ export const GET: APIRoute = async ({ request }) => {
             }
           }
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof ImportError || error instanceof UpstreamError || error instanceof RequestLimitError) {
+          const response = apiError(error.message, error.status);
+          if (error instanceof RequestLimitError) response.headers.set('Retry-After', String(error.retryAfter));
+          return response;
+        }
         return apiError('Could not load faction roster', 502);
       }
     }

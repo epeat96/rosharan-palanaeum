@@ -28,3 +28,18 @@ test('explicit integration commands fail without disposable credentials instead 
     assert.match(result.stderr, /local disposable rosharan_ci database/);
   }
 });
+
+test('runtime fixture URL derives only fixed dummy DML-role credentials from the guarded local database', async () => {
+  const { disposableRuntimeDatabaseUrl } = await import('../helpers/dependencies-database');
+  const admin = 'postgres://rosharan_ci:ci-only@127.0.0.1:54514/rosharan_ci';
+  const url = new URL(disposableRuntimeDatabaseUrl(admin));
+  assert.equal(url.username, 'rosharan_ci_runtime');
+  assert.equal(url.password, 'ci-runtime-only-disposable-2026');
+  assert.equal(url.hostname, '127.0.0.1'); assert.equal(url.port, '54514'); assert.equal(url.pathname, '/rosharan_ci');
+  assert.equal(url.search, ''); assert.equal(url.hash, '');
+  for (const bad of [undefined, 'postgres://rosharan_ci:ci-only@production.invalid/rosharan_ci',
+    'postgres://rosharan_ci:ci-only@localhost/production', `${admin}?host=production.invalid`,
+    'postgres://rosharan_ci_runtime:ci-runtime-only-disposable-2026@127.0.0.1:54514/rosharan_ci']) {
+    assert.throws(() => disposableRuntimeDatabaseUrl(bad), /disposable/);
+  }
+});

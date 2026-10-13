@@ -12,9 +12,13 @@ function fixture() {
     async connect() {
       let unlock: () => void = () => {}; let original: any; let locked = false;
       return {
-        async query(sql: string, values?: any[]) {
+        on() {}, off() {},
+        async query(config: string | { text: string; values?: any[] }, supplied?: any[]) {
+          const sql = typeof config === 'string' ? config : config.text;
+          const values = supplied ?? (typeof config === 'string' ? undefined : config.values);
           queries.push(sql);
-          if (sql === 'BEGIN') return { rows: [] };
+          if (sql.startsWith('select set_config')) return { rows: [], command: 'SELECT' };
+          if (sql === 'BEGIN') return { rows: [], command: 'BEGIN' };
           if (sql.includes('FOR UPDATE')) {
             const previous = tail; tail = new Promise<void>(r => { unlock = r; }); await previous;
             locked = true; original = structuredClone(data);
@@ -30,7 +34,7 @@ function fixture() {
           }
           if (sql === 'COMMIT' || sql === 'ROLLBACK') {
             if (sql === 'ROLLBACK' && locked) data = original;
-            unlock(); locked = false; return { rows: [] };
+            unlock(); locked = false; return { rows: [], command: sql };
           }
           throw new Error(`Unexpected SQL: ${sql}`);
         },

@@ -1,7 +1,10 @@
 import { getUserAuth } from './auth';
 import { fetchTornApi } from './torn-api';
 import { getNextUrl, getFromParam, validatePaginationUrl, sleep, REQUEST_DELAY, type ImportEndpoint } from './torn-pagination';
-import { ImportError, verifyImportCredential, type ImportAuth, type ImportFetcher } from './import-credential';
+import { RequestLimitError } from './request-limits';
+import { UpstreamError } from './upstream-fetch';
+import { jsonResponse } from './permissions';
+import { ImportError, verifyImportCredential, retryAfterSeconds, type ImportAuth, type ImportFetcher } from './import-credential';
 
 const ALLOWED_FACTION_IDS = [55523, 53765, 56416];
 export const IMPORT_MAX_PAGES = 200;
@@ -20,8 +23,10 @@ interface ImportOptions<T extends { id: number }, Row> {
   maxDurationMs?: number;
 }
 
-function json(body: unknown, status: number): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+function json(body: unknown, status: number, retryAfter?: number): Response {
+  const response = jsonResponse(body, status);
+  if (retryAfter !== undefined) response.headers.set('Retry-After', String(retryAfter));
+  return response;
 }
 
 /** Count only returned persisted IDs; incomplete pages are safe to replay using the same range. */
@@ -92,17 +97,19 @@ export function createImportHandler<T extends { id: number }, Row>(options: Impo
         let response: Response;
         try { response = await boundedFetch(requestUrl.toString(), apiKey); }
         catch (error) {
-          if (error instanceof ImportError) throw error;
+          if (error instanceof ImportError || error instanceof RequestLimitError || error instanceof UpstreamError) throw error;
           throw new ImportError('Could not reach Torn API');
         }
+        if (response.status === 429) throw new RequestLimitError(retryAfterSeconds(response));
         if (!response.ok) throw new ImportError(`Torn API returned ${response.status}`);
         let data: any;
         try { data = await readJson(response); }
         catch (error) {
-          if (error instanceof ImportError) throw error;
+          if (error instanceof ImportError || error instanceof RequestLimitError || error instanceof UpstreamError) throw error;
           throw new ImportError('Torn API returned an invalid import response');
         }
         remainingTime();
+        if (data?.error?.code === 5) throw new RequestLimitError(retryAfterSeconds(response));
         if (!data || data.error) throw new ImportError('Torn API returned an invalid import response');
         const items: T[] = data[endpoint];
         if (!Array.isArray(items) || items.length > 100 || items.some(item => !item || !Number.isSafeInteger(item.id) || item.id <= 0)) {
@@ -136,12 +143,12 @@ export function createImportHandler<T extends { id: number }, Row>(options: Impo
       }
       return json({ ok: true, pages, pagesFetched, inserted, duplicates, source, range }, 200);
     } catch (error) {
-      const known = error instanceof ImportError;
+      const known = error instanceof ImportError || error instanceof RequestLimitError || error instanceof UpstreamError;
       return json({
         ok: false, error: known ? error.message : 'Invalid Torn pagination or import response',
         partial: pages > 0, pages, pagesFetched, inserted, duplicates, failedRows, source, range,
         resume: { from: resumeFrom, to },
-      }, known ? error.status : 502);
+      }, known ? error.status : 502, error instanceof RequestLimitError ? error.retryAfter : undefined);
     }
   };
 }

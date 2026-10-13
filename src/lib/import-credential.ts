@@ -1,4 +1,6 @@
 import { fetchTornApi } from './torn-api';
+import { RequestLimitError } from './request-limits';
+import { UpstreamError } from './upstream-fetch';
 
 export interface ImportAuth { id: number; factionId: number }
 export type ImportFetcher = (url: string, apiKey?: string) => Promise<Response>;
@@ -20,16 +22,18 @@ export async function verifyImportCredential(
   let response: Response;
   try { response = await fetchApi(url.toString(), apiKey); }
   catch (error) {
-    if (error instanceof ImportError) throw error;
+    if (error instanceof ImportError || error instanceof RequestLimitError || error instanceof UpstreamError) throw error;
     throw new ImportError('Could not verify Torn credential');
   }
+  if (response.status === 429) throw new RequestLimitError(retryAfterSeconds(response));
   if (!response.ok) throw new ImportError('Could not verify Torn credential');
   let data: any;
   try { data = await readJson(response); }
   catch (error) {
-    if (error instanceof ImportError) throw error;
+    if (error instanceof ImportError || error instanceof RequestLimitError || error instanceof UpstreamError) throw error;
     throw new ImportError('Invalid Torn credential identity response');
   }
+  if (data?.error?.code === 5) throw new RequestLimitError(retryAfterSeconds(response));
   if (data?.error) throw new ImportError('Invalid Torn credential', 401);
   const userId = data?.profile?.id;
   const factionId = data?.faction?.id;
@@ -40,4 +44,10 @@ export async function verifyImportCredential(
     throw new ImportError('Torn credential owner or faction does not match the authenticated session', 403);
   }
   return { userId, factionId };
+}
+
+/** Torn retry values are seconds; invalid/missing values use its one-minute window. */
+export function retryAfterSeconds(response: Response): number {
+  const value = response.headers.get('Retry-After');
+  return value && /^\d+$/.test(value) ? Math.min(3600, Math.max(1, Number(value))) : 60;
 }

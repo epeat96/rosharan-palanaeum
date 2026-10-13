@@ -5,12 +5,16 @@ import { randomUUID } from 'node:crypto';
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  // Reject lookalikes/outside-base paths before auth redirects or private route loading.
+  const outsideBase = Boolean(base) && context.url.pathname !== base && !context.url.pathname.startsWith(`${base}/`);
   const path = routePath(context.url.pathname, base);
-  const publicRoute = isPublicRoute(path, import.meta.env.DEV);
+  const publicRoute = !outsideBase && isPublicRoute(path, import.meta.env.DEV);
   const privateResponse = !publicRoute || path === '/login' || path.startsWith('/api/auth/');
-  const auth = publicRoute ? null : await getUserAuth(context.request);
+  const auth = publicRoute || outsideBase ? null : await getUserAuth(context.request);
   let response: Response;
-  if (!publicRoute && !auth) {
+  if (outsideBase) {
+    response = apiError('Not found', 404);
+  } else if (!publicRoute && !auth) {
     response = path.startsWith('/api/')
       ? apiError('Unauthorized', 401)
       : context.redirect(`${base}/login`, 302);
@@ -30,16 +34,44 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const vary = response.headers.get('Vary');
     response.headers.set('Vary', vary ? `${vary}, Cookie` : 'Cookie');
     if (path.startsWith('/api/') && response.status >= 400) {
-      if (response.status >= 500) {
-        response = serverError('API request', response.headers.get('X-Request-Id') || undefined);
-      } else {
-        const requestId = response.headers.get('X-Request-Id') || randomUUID();
-        const data = await response.json().catch(() => ({ error: 'Request failed' }));
-        response = jsonResponse({
-          error: typeof data?.error === 'string' ? data.error : 'Request failed', requestId,
-          ...(path === '/api/auth/login' && response.status === 403 && typeof data?.wrongFactionName === 'string'
-            ? { wrongFactionName: data.wrongFactionName } : {}),
-        }, response.status, requestId);
+      const status = response.status;
+      const declaredRequestId = response.headers.get('X-Request-Id');
+      const requestId = declaredRequestId || randomUUID();
+      const retryAfter = response.headers.get('Retry-After');
+      const data = await response.json().catch(() => null);
+      // Correlated handlers use the safe shared JSON helpers; unmarked 5xx errors stay redacted.
+      const error = status >= 500 && !declaredRequestId ? 'Unable to complete request'
+        : typeof data?.error === 'string' ? data.error : 'Request failed';
+      if (status >= 500) serverError('API request', requestId);
+      const recovery: Record<string, unknown> = {};
+      const importFailure = ['/api/war/fetch-attacks', '/api/war/fetch-revives'].includes(path)
+        && declaredRequestId && data?.ok === false;
+      if (importFailure) {
+        recovery.ok = false;
+        if (typeof data.partial === 'boolean') recovery.partial = data.partial;
+        for (const field of ['pages', 'pagesFetched', 'inserted', 'duplicates', 'failedRows']) {
+          if (Number.isSafeInteger(data[field]) && data[field] >= 0) recovery[field] = data[field];
+        }
+        for (const field of ['range', 'resume']) {
+          const value = data[field];
+          if (Number.isSafeInteger(value?.from) && value.from > 0 && Number.isSafeInteger(value?.to)
+            && value.to > value.from && value.to - value.from <= 31 * 86400) {
+            recovery[field] = { from: value.from, to: value.to };
+          }
+        }
+        if (Number.isSafeInteger(data.source?.userId) && data.source.userId === auth?.id
+          && data.source.factionId === auth?.factionId) {
+          recovery.source = { userId: data.source.userId, factionId: data.source.factionId };
+        }
+      }
+      response = jsonResponse({
+        error, requestId, ...recovery,
+        ...(path === '/api/auth/login' && status === 403 && typeof data?.wrongFactionName === 'string'
+          ? { wrongFactionName: data.wrongFactionName } : {}),
+      }, status, requestId);
+      if (retryAfter && /^\d+$/.test(retryAfter) && Number.isSafeInteger(Number(retryAfter))
+        && Number(retryAfter) >= 1 && Number(retryAfter) <= 3600) {
+        response.headers.set('Retry-After', retryAfter);
       }
     }
   }

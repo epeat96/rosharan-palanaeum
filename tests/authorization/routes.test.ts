@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PgDialect } from 'drizzle-orm/pg-core';
-import { signJwt } from '../../src/lib/jwt';
 
+process.env.NODE_ENV = 'development';
 process.env.DATABASE_URL = 'postgresql://dummy:dummy@127.0.0.1:1/disposable';
 process.env.JWT_SECRET = 'authorization-test-only-secret-never-use-in-production';
+const { signJwt } = await import('../../src/lib/jwt');
 const { db } = await import('../../src/lib/db');
 const live = await import('../../src/pages/api/war/report');
 const list = await import('../../src/pages/api/war/reports/index');
@@ -156,6 +157,7 @@ test('duplicate create uses one conflict-safe statement across name and faction'
 
 test('admin derives target name/faction from server roster, ignoring body association', async t => {
   t.mock.method(globalThis, 'fetch', async (url: any) => new Response(JSON.stringify({
+    ...(new URL(String(url)).pathname === '/v2/user' ? { profile: { id: 123 }, faction: { id: 55523 } } : {}),
     members: String(url).includes('/53765/') ? [{ id: 456, name: 'Trusted Vanguard' }] : [],
   }), { headers: { 'Content-Type': 'application/json' } }));
   let inserted: any;
@@ -164,16 +166,17 @@ test('admin derives target name/faction from server roster, ignoring body associ
     return { onConflictDoUpdate: async () => {} };
   } }) as any);
   const req = await request('Leader', { userId: 456, faction_id: 99999, name: 'Forged identity', can_edit_guides: true });
-  req.headers.set('X-Torn-ApiKey', 'dummy-key-for-test');
+  req.headers.set('X-Torn-ApiKey', 'dummy-admin-key-for-test');
   assert.equal((await call(admin.POST, req)).status, 200);
   assert.deepEqual(inserted, { id: 456, name: 'Trusted Vanguard', faction_id: 53765, can_edit_guides: true });
 });
 
 test('admin does not invent an absent target and fails closed on unavailable rosters', async t => {
   t.mock.method(db, 'insert', () => { throw new Error('Must not insert'); });
-  const upstream = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ members: [] })));
+  const upstream = t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => new Response(JSON.stringify(
+    new URL(String(input)).pathname === '/v2/user' ? { profile: { id: 123 }, faction: { id: 55523 } } : { members: [] })));
   const req = await request('Leader', { userId: 456, name: 'Forged', faction_id: 55523, can_edit_guides: true });
-  req.headers.set('X-Torn-ApiKey', 'dummy-key-for-test');
+  req.headers.set('X-Torn-ApiKey', 'dummy-admin-key-for-test');
   assert.equal((await call(admin.POST, req.clone())).status, 403);
   upstream.mock.mockImplementation(async () => new Response(JSON.stringify({ error: { error: 'Unreachable' } }), { status: 503 }));
   assert.equal((await call(admin.POST, req)).status, 502);
@@ -183,7 +186,7 @@ test('live roster enrichment rejects an API key belonging to another user or fac
   forbidDatabase(t);
   t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ profile: { id: 999 }, faction: { id: 55523 } })));
   const req = await request();
-  req.headers.set('X-Torn-ApiKey', 'dummy-key-for-test');
+  req.headers.set('X-Torn-ApiKey', 'dummy-other-owner-key-for-test');
   assert.equal((await call(live.GET, req)).status, 403);
 });
 
@@ -221,7 +224,7 @@ test('leadership can save a new report and delete only within its session factio
     inserted = values;
     return { onConflictDoNothing: () => ({ returning: async () => [{ name: values.name }] }) };
   } }) as any);
-  t.mock.method(db, 'delete', () => ({ where: async (predicate: any) => { deletion = dialect.sqlToQuery(predicate); } }) as any);
+  t.mock.method(db, 'delete', () => ({ where: (predicate: any) => { deletion = dialect.sqlToQuery(predicate); return { returning: async () => [{ name: 'new-report' }] }; } }) as any);
   const source = { version: 1, from: 1, to: 2, warId: 'dummy-war', warResult: 'unknown' };
   assert.equal((await call(list.POST, await request('Co-leader', { name: 'new-report', data: { warControlsSource: source } }, 53765))).status, 200);
   assert.equal(inserted.faction_id, 53765);

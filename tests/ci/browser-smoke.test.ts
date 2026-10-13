@@ -7,11 +7,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { SignJWT } from 'jose';
 import pg from 'pg';
-import { disposableDatabaseUrl } from '../helpers/dependencies-database';
+import { disposableDatabaseUrl, disposableRuntimeDatabaseUrl } from '../helpers/dependencies-database';
 
 const secret = 'ci-only-disposable-jwt-secret-000000000000';
 const reportName = 'CI disposable chart fixture';
+const source = { version: 1, from: 1, to: 100, warId: '42', warResult: 'victory' };
 const report = {
+  warControlsSource: source,
   meta: { ourFactionId: 55523, opposingFactionName: 'Disposable opponent', factionMeanValidScore: 4,
     totalDefensiveHosps: 0, totalDefensiveRevives: 0, totalOffensiveRevives: 0 },
   attacks: { total: 8, totalValid: 8, totalInvalid: 0, inside: 8, validOutside: 0, invalidOutside: 0, uniqueAttackers: 2,
@@ -35,20 +37,33 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
   skip: process.env.CI_BROWSER_SMOKE !== '1', timeout: 90_000,
 }, async () => {
   const databaseUrl = disposableDatabaseUrl(process.env.CI_TEST_DATABASE_URL);
+  const runtimeUrl = disposableRuntimeDatabaseUrl(databaseUrl);
   const base = (process.env.BASE_PATH || '/').replace(/\/$/, '');
   assert.ok(base === '' || /^\/[\w-]+$/.test(base), 'Smoke supports root or a single safe base segment');
-  const port = Number(process.env.CI_SMOKE_PORT || '4503');
+  const port = Number(process.env.CI_SMOKE_PORT || '4514');
   assert.ok(Number.isInteger(port) && port > 1024 && port < 65536);
   const origin = `http://127.0.0.1:${port}`;
   const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 });
   let server: ReturnType<typeof spawn> | undefined;
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   let logs = '';
+  let roleCreated = false;
   try {
+    // The guarded database is disposable; the app gets DML-only privileges and a fixed long dummy password.
+    await pool.query("CREATE ROLE rosharan_ci_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'ci-runtime-only-disposable-2026'");
+    roleCreated = true;
+    await pool.query('GRANT CONNECT ON DATABASE rosharan_ci TO rosharan_ci_runtime');
+    await pool.query('GRANT USAGE ON SCHEMA public TO rosharan_ci_runtime');
+    await pool.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO rosharan_ci_runtime');
+    await pool.query('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO rosharan_ci_runtime');
+    const runtimePool = new pg.Pool({ connectionString: runtimeUrl, connectionTimeoutMillis: 5000 });
+    try {
+      await assert.rejects(runtimePool.query('CREATE TABLE must_not_create (id int)'), (error: any) => error.code === '42501');
+    } finally { await runtimePool.end(); }
     await pool.query('INSERT INTO reports (name, faction_id, created_at, data, war_result) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (name, faction_id) DO UPDATE SET data = excluded.data',
       [reportName, 55523, Date.now(), JSON.stringify(report), 'victory']);
     server = spawn(process.execPath, ['dist/server/entry.mjs'], {
-      env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), DATABASE_URL: databaseUrl, JWT_SECRET: secret,
+      env: { ...process.env, NODE_ENV: 'production', TORN_LIMIT_MODE: 'single-instance', TORN_CLIENT_IP_MODE: 'shared', HOST: '127.0.0.1', PORT: String(port), DATABASE_URL: runtimeUrl, JWT_SECRET: secret,
         SERVER_CERT_PATH: '', SERVER_KEY_PATH: '' }, stdio: ['ignore', 'pipe', 'pipe'],
     });
     server.stdout!.on('data', chunk => { logs = (logs + chunk).slice(-20_000); });
@@ -67,8 +82,8 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     // Patched Astro validates Host and falls back to the server-controlled origin.
     assert.equal(await rawRequest(port, `${base}/api/users/me`, 'localhost:invalid'), 401);
     assert.equal((await fetch(`${origin}${base}/api/users/me`)).status, 401, 'Server survives malformed Host');
-    if (base) assert.equal((await fetch(`${origin}${base}X/api/users/me`)).status, 404, 'Base-prefix lookalikes cannot route');
-    const login = await fetch(`${origin}${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    if (base) assert.equal((await fetch(`${origin}${base}X/api/users/me`, { redirect: 'manual' })).status, 404, 'Base-prefix lookalikes cannot route');
+    const login = await fetch(`${origin}${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: '{}' });
     assert.equal(login.status, 400, 'Missing credentials rejected without contacting Torn');
 
     browser = await chromium.launch();
@@ -78,11 +93,15 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    assert.equal((await page.goto(`${origin}${base}/`))?.status(), 200);
+    const privatePage = await fetch(`${origin}${base}/`, { redirect: 'manual' });
+    assert.equal(privatePage.status, 302);
+    assert.equal(privatePage.headers.get('Location'), `${base}/login`);
+    assert.equal(privatePage.headers.get('Cache-Control'), 'private, no-store');
+    assert.equal((await page.goto(`${origin}${base}/login`))?.status(), 200);
     await page.locator('#auth-gate-overlay').waitFor({ state: 'visible' });
     assert.match(await page.title(), /Rosharan Palanaeum/);
-    const links = await page.locator('aside a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
-    assert.ok(links.includes(`${base}/war`), 'Sidebar uses the configured base');
+    assert.equal(await page.locator('aside').count(), 0, 'Anonymous login does not render private navigation');
+    assert.equal(await page.locator('main').count(), 0, 'Anonymous login does not render private content');
 
     const token = await new SignJWT({ id: 100, name: 'CI Member 1', factionId: 55523, factionName: 'Rosharan Alliance', position: 'Knight' })
       .setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('5m').sign(new TextEncoder().encode(secret));
@@ -97,14 +116,40 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     assert.equal(me.status(), 200, 'Dummy signed session accepted');
     assert.equal((await me.json()).id, 100);
     assert.equal((await page.goto(`${origin}${base}/war`))?.status(), 200);
+    const links = await page.locator('aside a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+    assert.ok(links.includes(`${base}/war`), 'Sidebar uses the canonical configured base');
+    assert.ok(links.every(link => !link || !link.startsWith('//') && !link.includes('/palanaeum//')), 'No doubled base slashes');
+    const retired = await context.request.post(`${origin}${base}/api/war/init-db`, { headers: { Origin: origin, 'Content-Type': 'application/json' }, data: {} });
+    assert.equal(retired.status(), 410, 'HTTP migrations are retired');
+    assert.equal(retired.headers()['cache-control'], 'private, no-store');
     await page.getByRole('button', { name: reportName, exact: true }).click();
     await page.locator('.recharts-surface').first().waitFor({ state: 'visible' });
     assert.ok(await page.locator('.recharts-surface').count() >= 2, 'Score and loss charts render');
     assert.ok(await page.locator('.recharts-bar-rectangle').count() > 0, 'Charts render actual bars');
     assert.equal(await page.locator('#auth-gate-overlay').count(), 0, 'Signed session dismisses gate');
+    assert.equal(await page.getByLabel('War ID (optional override)').inputValue(), '42');
+    await page.getByLabel('War ID (optional override)').fill('99');
+    assert.equal(await page.getByRole('link', { name: 'Accolades' }).getAttribute('href'), `${base}/war/accolades?reportName=${encodeURIComponent(reportName)}`, 'Saved snapshot navigation survives unrelated form changes');
     assert.equal((await page.goto(`${origin}${base}/war/accolades?reportName=${encodeURIComponent(reportName)}`))?.status(), 200);
     await page.locator('svg[data-icon]').first().waitFor({ state: 'visible' });
     assert.ok(await page.locator('svg[data-icon]').count() > 0, 'astro-icon resolves bundled game icons');
+    // Exercise real login/proxy middleware throttles without any valid Torn credential or upstream traffic.
+    for (let i = 0; i < 60; i++) {
+      const rejected = await context.request.get(`${origin}${base}/api/torn/faction/55523/members`, { headers: { 'X-Torn-ApiKey': 'invalid-key!' } });
+      assert.equal(rejected.status(), 401);
+    }
+    const proxyLimited = await context.request.get(`${origin}${base}/api/torn/faction/55523/members`, { headers: { 'X-Torn-ApiKey': 'invalid-key!' } });
+    assert.equal(proxyLimited.status(), 429); assert.ok(Number(proxyLimited.headers()['retry-after']) >= 1);
+    const proxyError = await proxyLimited.json(); assert.equal(proxyError.requestId, proxyLimited.headers()['x-request-id']);
+    // One login reservation was spent above; another 299 complete the aggregate300 fixture window.
+    for (let i = 0; i < 299; i++) {
+      const rejected = await context.request.post(`${origin}${base}/api/auth/login`, { headers: { Origin: origin }, data: {} });
+      assert.equal(rejected.status(), 400);
+    }
+    const loginLimited = await context.request.post(`${origin}${base}/api/auth/login`, { headers: { Origin: origin }, data: {} });
+    assert.equal(loginLimited.status(), 429); assert.ok(Number(loginLimited.headers()['retry-after']) >= 1);
+    assert.equal(loginLimited.headers()['cache-control'], 'private, no-store');
+    const loginError = await loginLimited.json(); assert.equal(loginError.requestId, loginLimited.headers()['x-request-id']);
     assert.deepEqual(errors, [], `Browser errors: ${errors.join('; ')}`);
     await context.close();
   } finally {
@@ -116,6 +161,10 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
       if (!stopped) { server.kill('SIGKILL'); await exited; }
     }
     await pool.query('DELETE FROM reports WHERE name = $1 AND faction_id = $2', [reportName, 55523]).catch(() => {});
+    if (roleCreated) {
+      await pool.query('DROP OWNED BY rosharan_ci_runtime');
+      await pool.query('DROP ROLE rosharan_ci_runtime');
+    }
     await pool.end();
   }
 });

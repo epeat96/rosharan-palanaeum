@@ -24,6 +24,7 @@ function harness(base = '/') {
   let releaseSave: (() => void) | null = null;
   let effects: (() => void)[] = [];
   const hooks = {
+    useRef(value: any) { const index = cursor++; cells[index] ??= { current: value }; return cells[index]; },
     useState(initial: any) {
       const index = cursor++;
       cells[index] ??= { value: typeof initial === 'function' ? initial() : initial };
@@ -52,7 +53,7 @@ function harness(base = '/') {
       requests.push({ endpoint, options });
       if (holdSave && endpoint === '/api/war/reports' && options?.method === 'POST')
         await new Promise<void>(resolve => { releaseSave = resolve; });
-      const data = endpoint === '/api/users/me' ? { can_manage_reports: canManageReports }
+      const data = endpoint === '/api/users/me' ? { id: 714, can_manage_reports: canManageReports }
         : endpoint.includes('get-war-times') ? { ...warTimes, warResult: result }
         : endpoint.includes('/reports/') ? savedData : endpoint.includes('/report?') ? fixture
         : endpoint === '/api/war/reports' && !options?.method ? [{ name: 'Saved fixture', created_at: 100 }] : { inserted: 0 };

@@ -8,10 +8,16 @@ try {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   if (mode === 'smoke') env.CI_BROWSER_SMOKE = '1';
-  const result = spawnSync(process.execPath, ['--import', 'tsx', '--test',
-    mode === 'db' ? 'tests/ci/migrations.test.ts' : 'tests/ci/browser-smoke.test.ts'], { stdio: 'inherit', env });
-  if (result.error) throw result.error;
-  process.exitCode = result.status ?? 1;
+  const files = mode === 'db'
+    ? ['tests/ci/migrations.test.ts', 'tests/integration/payout-report.test.ts']
+    : ['tests/ci/browser-smoke.test.ts'];
+  // Apply migrations before route contracts; discovery alone would run these in parallel.
+  for (const file of files) {
+    const result = spawnSync(process.execPath, ['--import', 'tsx', '--test', file], { stdio: 'inherit', env });
+    if (result.error) throw result.error;
+    process.exitCode = result.status ?? 1;
+    if (process.exitCode) break;
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

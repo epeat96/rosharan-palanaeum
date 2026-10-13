@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { signJwt } from '../../src/lib/jwt';
-import { getUserAuth, getFactionId } from '../../src/lib/auth';
 
+process.env.NODE_ENV = 'development';
 process.env.JWT_SECRET = 'authorization-test-only-secret-never-use-in-production';
+const { signJwt } = await import('../../src/lib/jwt');
+const { getUserAuth, getFactionId } = await import('../../src/lib/auth');
 const identity = { id: 123, name: 'Test Archivist', factionId: 55523, position: 'Member' };
 async function requestFor(overrides = {}) {
   const token = await signJwt({ ...identity, ...overrides });

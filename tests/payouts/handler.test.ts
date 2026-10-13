@@ -28,3 +28,10 @@ test('malformed request and invalid mutation return 400; storage errors are gene
   const failure = await handler(actor, () => { throw new Error('secret connection string'); })(request(body));
   assert.equal(failure.status, 500); assert.doesNotMatch(await failure.text(), /secret/);
 });
+
+test('shared payout policy rejects malformed trusted actor records before storage', async () => {
+  for (const auth of [{ ...actor, id: 0 }, { ...actor, id: NaN }, { ...actor, name: '' }]) {
+    const response = await handler(auth, () => { assert.fail('Invalid identity must never reach storage'); })(request(body));
+    assert.equal(response.status, 403);
+  }
+});

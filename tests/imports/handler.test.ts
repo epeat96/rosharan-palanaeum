@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createImportHandler } from '../../src/lib/import-handler';
-import { verifyImportCredential } from '../../src/lib/import-credential';
+process.env.NODE_ENV = 'development';
+const { createImportHandler } = await import('../../src/lib/import-handler');
+const { verifyImportCredential } = await import('../../src/lib/import-credential');
 
 const auth = { id: 7, name: 'Fixture', factionId: 55523, position: 'Member' };
 const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
