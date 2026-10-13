@@ -1,0 +1,23 @@
+name: Production dependency audit
+
+on:
+  schedule:
+    - cron: '23 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --include=dev --no-fund --no-audit
+      # Moderate and above fail; no permanent advisory allowlist hides findings.
+      - run: npm run audit:prod

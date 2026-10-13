@@ -1,0 +1,18 @@
+import { spawnSync } from 'node:child_process';
+import { disposableDatabaseUrl } from './dependencies-database';
+
+try {
+  disposableDatabaseUrl(process.env.CI_TEST_DATABASE_URL);
+  const mode = process.argv[2];
+  if (!['db', 'smoke'].includes(mode)) throw new Error('Expected integration mode db or smoke.');
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  if (mode === 'smoke') env.CI_BROWSER_SMOKE = '1';
+  const result = spawnSync(process.execPath, ['--import', 'tsx', '--test',
+    mode === 'db' ? 'tests/ci/migrations.test.ts' : 'tests/ci/browser-smoke.test.ts'], { stdio: 'inherit', env });
+  if (result.error) throw result.error;
+  process.exitCode = result.status ?? 1;
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+}
