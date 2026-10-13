@@ -1,0 +1,484 @@
+{
+  "run": "run_1445db4005f6",
+  "baseline": "01cebd035f44531e229feb36491a5759eaacaa05",
+  "tag": "pre-audit-fixes-2026-10-13",
+  "validated_code_head": "c212ecc50c4ee1c9de442c623b674e7342bab99b",
+  "implementation_streams": [
+    {
+      "stream": "guide-discovery",
+      "task": "task_4d58e0a4dfd0",
+      "dispatch": "ctx_b21dde2ff400",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "41958d5c666a5675e9a59f94ccce9bd134cc4055",
+      "integration_commit": "fcd8e47",
+      "issues_full_candidate": [
+        35
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-guide-discovery.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "dependencies",
+      "task": "task_8eb5f0495474",
+      "dispatch": "ctx_29f11b8fd040",
+      "outcome": "succeeded",
+      "terminal": "retained",
+      "source_head": "b58e946bedf99327438c35889575c9c9f7f1b9e7",
+      "integration_commit": "66c47da4d063fdee5b38aa9259e7a3021cc8f1c9",
+      "issues_full_candidate": [
+        9
+      ],
+      "issues_partial": [
+        40
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-dependencies.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "release_receipt": {
+        "dispatchId": "ctx_29f11b8fd040",
+        "state": "retained",
+        "reason": "user_takeover",
+        "processAction": "none",
+        "archive": null,
+        "mutation": {
+          "requestId": "23f6d2e6-afd0-4f74-88cd-30df7b1980bd",
+          "replayed": false
+        }
+      },
+      "release_reason": "user_takeover"
+    },
+    {
+      "stream": "imports",
+      "task": "task_a2a5f3fd2ff4",
+      "dispatch": "ctx_4b53dc557cbb",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "237dc2b31a025f9c6da39bf4dd02bcb07199430b",
+      "integration_commit": "ebe9bcdb28639c498eac9631564a196418039c94",
+      "issues_full_candidate": [
+        23
+      ],
+      "issues_partial": [
+        13,
+        18
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-imports.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "release_reason": null
+    },
+    {
+      "stream": "roster-admin",
+      "task": "task_c49d13e3885f",
+      "dispatch": "ctx_d2c15be11abd",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "f9ef999ca4777b642523f6fc1fe7ab6feb7c49f0",
+      "integration_commit": "e7f159994ce54f2eea949aae6eb292cc3e807ece",
+      "issues_full_candidate": [
+        37
+      ],
+      "issues_partial": [],
+      "report": "docs/superpowers/progress/2026-10-13-roster-admin.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "release_reason": null
+    },
+    {
+      "stream": "exports-charts",
+      "task": "task_dafa2ccbc6a9",
+      "dispatch": "ctx_300b3582b593",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "9e7c3d6f342d5e8e65adf2f6c5ea6497b14c1354",
+      "integration_commit": "792ff817f784b53f23ab26b523e94f52b0ea3019",
+      "issues_full_candidate": [
+        26,
+        44
+      ],
+      "issues_partial": [
+        33
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-exports-charts.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "release_reason": null
+    },
+    {
+      "stream": "payouts",
+      "task": "task_c9a610dc7039",
+      "dispatch": "ctx_3bce3551c14a",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "48378e54b4fbd5e0c58099230f39c9d008e8f032",
+      "integration_commit": "364dfd4c977377e112f46b9dda211728367d2008",
+      "issues_full_candidate": [
+        20,
+        21
+      ],
+      "issues_partial": [
+        22
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-payouts.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "release_reason": null
+    },
+    {
+      "stream": "war-controls",
+      "task": "task_4cb3401caad6",
+      "dispatch": "ctx_a67a93739d74",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "643a3c0acc40e3a61e4e04fb2b5b55fa4f9ef27a",
+      "integration_commit": "88d726eaa513bec351361c9163e3f348e4370e76",
+      "issues_full_candidate": [
+        27
+      ],
+      "issues_partial": [
+        24,
+        25
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-war-controls.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "release_reason": null
+    },
+    {
+      "stream": "theme",
+      "task": "task_754e12786e44",
+      "dispatch": "ctx_f2c061b69b36",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "bc55a0612699d38a0f394fa6c9c2cc18ed35811a",
+      "integration_commit": "84b08dec399b7d222970b40dd8b0198b9af2e5ea",
+      "issues_full_candidate": [],
+      "issues_partial": [
+        32,
+        33,
+        34
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-theme.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "release_reason": null
+    },
+    {
+      "stream": "table-accessibility",
+      "task": "task_d38d30943510",
+      "dispatch": "ctx_3d8ea30a2d72",
+      "outcome": "succeeded",
+      "terminal": "release-requested",
+      "source_head": "1b6293cb2558a93ada430edd4f355e24af0c7fdf",
+      "integration_commit": "d4841b4bb59c266f6063d6cc09b612ac8b9d9ea2",
+      "issues_full_candidate": [],
+      "issues_partial": [
+        31
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-table-accessibility.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "deployment",
+      "task": "task_5c9d45d92a5d",
+      "dispatch": "ctx_050fe2dd96c5",
+      "outcome": "succeeded",
+      "terminal": "release-requested",
+      "source_head": "3f7da6a6b9f874cfa1a848989440b315417fff9c",
+      "integration_commit": "1af943bcb6254831d411512bbb051b1dc08003cf",
+      "issues_full_candidate": [
+        6,
+        41
+      ],
+      "issues_partial": [
+        42
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-deployment.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "authorization",
+      "task": "task_97750c5f0be2",
+      "dispatch": "ctx_c185a45a9007",
+      "outcome": "succeeded",
+      "terminal": "release-requested",
+      "source_head": "55731ad88ecfdef6aab429913ece571dd7af31fb",
+      "integration_commit": "228ed0f6e7759f63607ac5768d573d21e1818703",
+      "issues_full_candidate": [
+        8,
+        16
+      ],
+      "issues_partial": [
+        7,
+        10,
+        22,
+        24
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-authorization.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "upstream",
+      "task": "task_f4385f018681",
+      "dispatch": "ctx_e70a5a71fbcc",
+      "outcome": "succeeded",
+      "terminal": "release-requested",
+      "source_head": "ac8f519e6b7bb6623595debb441f552f67821a2c",
+      "integration_commit": "1dda91979a62a1ea7df42ac901317b0b020b6c9b",
+      "issues_full_candidate": [],
+      "issues_partial": [
+        14
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-upstream.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "guide-review-fixes",
+      "task": "task_cd992000c70a",
+      "dispatch": "ctx_be5e8c7ed644",
+      "outcome": "succeeded",
+      "terminal": "release-requested",
+      "source_head": "346f9f1c12d293c800e91af116548b61f8946eaf",
+      "integration_commit": "d69a52f7e340b10165cf9224b219592d8493f5cc",
+      "issues_full_candidate": [
+        35
+      ],
+      "issues_partial": [],
+      "report": "docs/superpowers/progress/2026-10-13-guide-review-fixes.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "project-readme",
+      "task": "task_8c43cbece9c6",
+      "dispatch": "ctx_0329c46ff6b3",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "cfae2b0706caac6eb6572a1efbf1f90a10ca1ca0",
+      "integration_commit": "765b49040c350d55d581ae50d0b62a5fa78f167a",
+      "issues_full_candidate": [
+        43
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-project-readme.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "base-client-review",
+      "task": "task_8c0b42303f7a",
+      "dispatch": "ctx_b28bd133d89f",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "13107b85976bc3b2757f8cb2c760c88120667b2b",
+      "integration_commit": "8767bbe",
+      "issues_full_candidate": [
+        24
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-base-client-review.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "db-transactions",
+      "task": "task_732aebeac43c",
+      "dispatch": "ctx_fa0ab07cafb7",
+      "outcome": "succeeded",
+      "terminal": "retained",
+      "release_reason": "user_takeover",
+      "source_head": "c3d9956bd86aed6be8dd257f6fdcdb3dcd6ddb36",
+      "issues_full_candidate": [],
+      "issues_partial": [
+        14,
+        22
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-db-transactions.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "integration_commit": "2dbc9d6452c8ed0e2c59e1399060084239a46b4a"
+    },
+    {
+      "stream": "payout-ui-review",
+      "task": "task_f908dfb5eb70",
+      "dispatch": "ctx_7fe5a51f9d43",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "3f539b94960f3cc4e3de40bb40f15530ee8a40c5",
+      "integration_commit": "0b9fa2c",
+      "issues_full_candidate": [],
+      "issues_partial": [
+        20,
+        21,
+        22
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-payout-ui-review.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "integration-contracts",
+      "task": "task_ca1a5a69a546",
+      "dispatch": "ctx_d860af9641c3",
+      "outcome": "succeeded",
+      "terminal": "retained",
+      "release_reason": "user_takeover",
+      "source_head": "3d74a82c29452a804026030515c31d1e06cf92e7",
+      "integration_commit": "0e35929",
+      "issues_full_candidate": [
+        7,
+        10,
+        13,
+        14,
+        18,
+        22,
+        23
+      ],
+      "issues_partial": [
+        25,
+        29,
+        40
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-integration-contracts.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "payout-uncertainty",
+      "task": "task_c74929525bdd",
+      "dispatch": "ctx_a9dffd42f34a",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "de6e8b563136d0eaaa714f1ac0dc52df04b8c40d",
+      "integration_commit": "7dd7c783bdc6c9121cc2a0b43d856c3db3c8808f",
+      "issues_full_candidate": [
+        20,
+        21,
+        22
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-payout-uncertainty.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    },
+    {
+      "stream": "ci-smoke-debug",
+      "task": "task_8b1eb5506247",
+      "dispatch": "ctx_a07c7dc1e776",
+      "outcome": "succeeded",
+      "terminal": "retained",
+      "source_head": "bc7ec13dedd9b6352cba3403988bdc046fefe594",
+      "integration_commit": "4d1f99e7beab9d1f58ec143204455b70767c68c7",
+      "issues_partial": [
+        40
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-ci-smoke-debug.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "release_reason": "user_takeover"
+    },
+    {
+      "stream": "payout-pending-barrier",
+      "task": "task_9b98d07d1aa4",
+      "dispatch": "ctx_c922b1550ffd",
+      "outcome": "succeeded",
+      "terminal": "released",
+      "source_head": "c7404a783ba32efb4a3abd45c05b075fee5e0988",
+      "integration_commit": "c212ecc50c4ee1c9de442c623b674e7342bab99b",
+      "issues_full_candidate": [
+        20,
+        21,
+        22
+      ],
+      "report": "docs/superpowers/progress/2026-10-13-payout-pending.md",
+      "combined_review": "cleared and validated at c212ecc50c4ee1c9de442c623b674e7342bab99b"
+    }
+  ],
+  "resolved_issue_criteria": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    13,
+    14,
+    16,
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    26,
+    27,
+    35,
+    37,
+    41,
+    42,
+    43,
+    44
+  ],
+  "remaining_issues": [
+    11,
+    12,
+    15,
+    17,
+    19,
+    25,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    36,
+    38,
+    39,
+    40,
+    45,
+    46
+  ],
+  "validation": {
+    "head": "c212ecc50c4ee1c9de442c623b674e7342bab99b",
+    "node": "v22.23.3",
+    "commands": [
+      {
+        "name": "test",
+        "status": 0,
+        "log": "/tmp/rosharan-orca-wave1/final-test.log"
+      },
+      {
+        "name": "check",
+        "status": 0,
+        "log": "/tmp/rosharan-orca-wave1/final-check.log"
+      },
+      {
+        "name": "build",
+        "status": 0,
+        "log": "/tmp/rosharan-orca-wave1/final-build.log"
+      }
+    ],
+    "build_mode": "production",
+    "build_environment_correction": "Development-built React failed production SSR; rebuilt same source with NODE_ENV=production before smoke."
+  },
+  "production_fixture_validation": {
+    "head": "c212ecc50c4ee1c9de442c623b674e7342bab99b",
+    "commands": [
+      {
+        "name": "database",
+        "status": 0,
+        "log": "/tmp/rosharan-orca-wave1/final-ci-database.log"
+      },
+      {
+        "name": "root-smoke",
+        "status": 0,
+        "log": "/tmp/rosharan-orca-wave1/final-ci-root-smoke.log"
+      },
+      {
+        "name": "subpath-build",
+        "status": 0,
+        "log": "/tmp/rosharan-orca-wave1/final-ci-subpath-build.log"
+      },
+      {
+        "name": "subpath-smoke",
+        "status": 0,
+        "log": "/tmp/rosharan-orca-wave1/final-ci-subpath-smoke.log"
+      }
+    ],
+    "cleanup": true
+  },
+  "independent_reviews": {
+    "backend": "2026-10-13-independent-backend-review.md",
+    "product": "2026-10-13-independent-product-review.md"
+  },
+  "runtime_image": "sha256:b9d8f349eef941a893a6b9dc3ee4f0f89f58fb8d145257da31223f77e31391d7",
+  "migration_image": "sha256:6ac8940900b07b0bc49ec1c871322f9dfe8b66db66ec4cf3bc24afd383287679",
+  "production_dependency_vulnerabilities": 0,
+  "runtime_high_critical_findings": 0,
+  "migration_high_critical_findings": 0,
+  "promotion": "Ready for main fast-forward and push; issue closure follows verified remote publication."
+}
