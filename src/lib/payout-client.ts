@@ -10,15 +10,23 @@ export interface PayoutChange {
 }
 
 export class PayoutMutationError extends Error {
-  constructor(message: string, public readonly requiresReload: boolean) { super(message); }
+  constructor(message: string, public readonly requiresReload: boolean, options?: ErrorOptions) { super(message, options); }
 }
 
 export async function submitPayoutMutation(send: (body: unknown) => Promise<Response>, body: unknown): Promise<PayoutPlan> {
-  const response = await send(body);
-  const result = await response.json().catch(() => null);
-  if (!response.ok) throw new PayoutMutationError(result?.error || `Payout request failed (${response.status}). Retry or reload the report.`, response.status === 409);
+  // A rejected request or missing acknowledgement does not prove rollback.
+  // Never retry money mutations against the previous client snapshot.
+  const unknownOutcome = (cause?: unknown) => new PayoutMutationError(
+    'Payout outcome could not be verified. Reload the saved report before continuing.', true, { cause },
+  );
+  let response: Response;
+  try { response = await send(body); } catch (cause) { throw unknownOutcome(cause); }
+  if (response.status >= 500 || response.status === 408 || response.status === 499) throw unknownOutcome();
+  let result;
+  try { result = await response.json(); } catch (cause) { throw unknownOutcome(cause); }
+  if (!response.ok) throw new PayoutMutationError(typeof result?.error === 'string' ? result.error : `Payout request refused (${response.status}).`, response.status === 409);
   const plan = result?.payout;
-  if (result?.ok !== true || !plan || !isPayoutInteger(plan.budget) || !Array.isArray(plan.distribution)) throw new PayoutMutationError('Invalid payout response. Reload the report before retrying.', true);
+  if (result?.ok !== true || !plan || !isPayoutInteger(plan.budget) || !Array.isArray(plan.distribution)) throw unknownOutcome();
   return plan;
 }
 

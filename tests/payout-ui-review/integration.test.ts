@@ -18,6 +18,7 @@ function harness() {
   let current: any, dirty = false, tree: any;
   let hold: string | undefined, release: (() => void) | undefined;
   let conflict = false;
+  let failure: '500' | 'network' | undefined, committed = true;
   const requests: any[] = [];
   const row = (amount: number, paid = false) => ({ memberId: 1, member: 'Same member', shares: 1, amount, enabled: true, paid, paymentRevision: paid ? 1 : 0 });
   const plan = (amount: number, paid = false) => ({ version: 1, budget: amount, remainder: 0, distribution: [row(amount, paid)] });
@@ -63,7 +64,9 @@ function harness() {
       const amount = body.action === 'accept' ? body.budget : reports[body.name].payout.budget;
       const payout = plan(amount, body.action === 'confirm');
       payout.distribution[0].paymentRevision = body.action === 'accept' ? 0 : reports[body.name].payout.distribution[0].paymentRevision + 1;
-      reports[body.name].payout = payout;
+      if (!failure || committed) reports[body.name].payout = payout;
+      if (failure === '500') return Response.json({ error: 'Payout could not be saved. Retry or reload the report.' }, { status: 500 });
+      if (failure === 'network') throw new TypeError('Connection lost after commit');
       return Response.json({ ok: true, payout });
     }
     throw new Error(`Unexpected HTTP ${endpoint}`);
@@ -121,8 +124,10 @@ function harness() {
     links: () => nodes(tree).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props),
     async click(label: string) { const pending = button(label).onClick(); render(); await pending; await flush(); },
     hold(action: string) { hold = action; }, release() { hold = undefined; release?.(); }, conflict() { conflict = true; },
+    fail(mode: '500' | 'network', commit = true) { failure = mode; committed = commit; }, recover() { failure = undefined; },
     draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
     input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
+    amount(value: string) { find('input', node => node.props.className?.includes('w-28')).onChange({ target: { value } }); render(); },
     budget(value: string) { find('input', node => node.props.placeholder === '0').onChange({ target: { value } }); render(); },
   };
 }
@@ -188,4 +193,80 @@ test('a rejected acceptance preserves the visible draft while locking stale paym
   h.conflict(); await h.click('✅ Accept Payout');
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '10');
   assert.ok(h.links().every(link => !link.href));
+});
+
+for (const mode of ['500', 'network'] as const) {
+  test(`committed confirmation with lost ${mode} acknowledgement locks across views until reload confirms paid`, async () => {
+    const h = harness(); await h.flush(); await h.click('A'); h.fail(mode); await h.click('Confirm paid');
+    assert.ok(h.links().every(link => !link.href && link['aria-disabled'] === true));
+    assert.equal(h.button('Confirm paid').disabled, true);
+    assert.ok(!h.text().includes('Payment status was not changed'));
+    await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
+    await h.click('A'); assert.equal(h.links().length, 0, 'authoritative reload finds committed payment');
+    assert.equal(h.button('Correct status').disabled, false);
+  });
+  test(`delayed A ${mode} outcome while unmounted never locks B and survives A remount until reload`, async () => {
+    const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm'); h.fail(mode);
+    const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush(); await h.click('B');
+    h.release(); await pending; await h.flush();
+    assert.ok(h.links().every(link => link.href?.includes('money=20')));
+    assert.ok(!h.text().includes('could not be verified'));
+    await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
+    // Cached A is deliberately hidden until its authoritative report fetch finishes.
+    await h.click('A'); assert.equal(h.links().length, 0);
+  });
+  test(`lost ${mode} result during Raw locks returning Summary until authoritative reload`, async () => {
+    const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm'); h.fail(mode);
+    const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush(); await h.click('Raw Data');
+    h.release(); await pending; await h.flush(); await h.click('Summary');
+    assert.ok(h.links().every(link => !link.href)); await h.click('A'); assert.equal(h.links().length, 0);
+  });
+  test(`uncommitted acceptance with lost ${mode} preserves draft, locks Accept, and can retry after reload`, async () => {
+    const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Recalculate');
+    h.fail(mode, false); await h.click('✅ Accept Payout');
+    assert.equal(h.find('input', node => node.props.placeholder === '0').value, '10');
+    assert.equal(h.button('Retry Accept Payout').disabled, true);
+    assert.ok(h.links().every(link => !link.href));
+    await h.click('A');
+    assert.equal(h.find('input', node => node.props.placeholder === '0').value, '10', 'same-report no-commit reload preserves draft');
+    assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '10');
+    h.recover(); await h.click('✅ Accept Payout');
+    assert.ok(h.links().every(link => link.href?.includes('money=10')));
+  });
+}
+
+for (const mode of ['500', 'network'] as const) {
+  test(`committed acceptance with lost ${mode} is frozen after authoritative reload`, async () => {
+    const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Recalculate');
+    h.fail(mode); await h.click('✅ Accept Payout');
+    assert.equal(h.button('Retry Accept Payout').disabled, true); assert.ok(h.links().every(link => !link.href));
+    await h.click('A'); assert.equal(h.button('✅ Saved').disabled, true);
+    assert.ok(h.links().every(link => link.href?.includes('money=10')));
+  });
+  test(`committed correction with lost ${mode} locks all actions until reload finds unpaid state`, async () => {
+    const h = harness(); h.paid(); await h.flush(); await h.click('A'); await h.click('Correct status');
+    h.input('payout-correction-reason', 'Transfer reversed'); h.fail(mode); await h.click('Record correction as unpaid');
+    assert.equal(h.button('Correct status').disabled, true);
+    assert.equal(h.button('Record correction as unpaid').disabled, true);
+    await h.click('Raw Data'); await h.click('Summary'); assert.equal(h.button('Correct status').disabled, true);
+    await h.click('A'); assert.ok(h.links().every(link => link.href?.includes('money=10')));
+  });
+}
+
+test('same-report reconciliation preserves manual budget/amount edits but changed eligibility resets them', async () => {
+  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
+  h.fail('network', false); await h.click('✅ Accept Payout'); await h.click('A');
+  assert.equal(h.find('input', node => node.props.placeholder === '0').value, '12');
+  assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '9');
+  h.reports.A.attacks.members[0].effectiveShares = 2; await h.click('A');
+  assert.equal(h.find('input', node => node.props.placeholder === '0').value, '');
+  assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '0');
+});
+
+test('uncertain A draft never follows a different unaccepted report identity', async () => {
+  const h = harness(); h.draft(); delete h.reports.B.payout;
+  await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
+  h.fail('network', false); await h.click('✅ Accept Payout'); await h.click('B');
+  assert.equal(h.find('input', node => node.props.placeholder === '0').value, '');
+  assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '0');
 });

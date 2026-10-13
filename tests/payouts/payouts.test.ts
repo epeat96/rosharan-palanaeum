@@ -51,11 +51,19 @@ test('duplicate/stale confirmations rejected and corrections require audited rea
 });
 test('every rejected HTTP response and malformed success remains a failure', async () => {
   assert.equal(typeof client.submitPayoutMutation, 'function');
-  for (const status of [401, 403, 404, 409, 500]) {
+  for (const status of [401, 403, 404, 409]) {
     await assert.rejects(client.submitPayoutMutation(async () => new Response(JSON.stringify({ error: 'Please retry' }), { status }), {}), /Please retry/);
   }
-  await assert.rejects(client.submitPayoutMutation(async () => { throw new Error('offline'); }, {}), /offline/);
-  await assert.rejects(client.submitPayoutMutation(async () => new Response('{}'), {}), /Invalid payout response/);
+  const unknownOutcome = (error: unknown) => {
+    assert.ok(error instanceof client.PayoutMutationError);
+    assert.equal((error as any).requiresReload, true);
+    assert.match((error as Error).message, /outcome could not be verified/i);
+    assert.doesNotMatch((error as Error).message, /Please retry|offline|not persisted/);
+    return true;
+  };
+  await assert.rejects(client.submitPayoutMutation(async () => Response.json({ error: 'Please retry' }, { status: 500 }), {}), unknownOutcome);
+  await assert.rejects(client.submitPayoutMutation(async () => { throw new Error('offline'); }, {}), unknownOutcome);
+  await assert.rejects(client.submitPayoutMutation(async () => new Response('{}'), {}), unknownOutcome);
   assert.deepEqual(await client.submitPayoutMutation(async () => new Response(JSON.stringify({ ok: true, payout: accept() })), {}), accept());
 });
 test('pending duplicate mutations share no extra request and failures permit retry', async () => {

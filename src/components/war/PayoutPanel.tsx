@@ -61,7 +61,7 @@ function FormattedNumberInput({
   );
 }
 
-export const PayoutPanel = ({ members, reportName, initialPayout, reportIdentity, payoutRequiresReload = false, onPayoutChange }: PayoutPanelProps) => {
+export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportIdentity, payoutRequiresReload = false, onPayoutChange }: PayoutPanelProps) => {
   const identity = reportIdentity ?? reportName ?? 'live';
   const view = useRef({ identity, generation: 0, mounted: true });
   if (view.current.identity !== identity) {
@@ -97,7 +97,15 @@ export const PayoutPanel = ({ members, reportName, initialPayout, reportIdentity
   }, []);
   useEffect(() => { void verifyCapability(); }, [verifyCapability]);
 
+  const draftSnapshotKey = JSON.stringify([identity, meta, members
+    .filter(member => member.effectiveShares > 0)
+    .map(member => [member.attackerId, member.member, member.effectiveShares])]);
+  const previousSnapshot = useRef<string | undefined>(undefined);
   useEffect(() => {
+    // Reload may find that an uncertain acceptance never committed. Preserve
+    // edits only for the same eligible snapshot and an unaccepted draft.
+    const preserveDraft = !initialPayout && !isSaved && previousSnapshot.current === draftSnapshotKey;
+    previousSnapshot.current = draftSnapshotKey;
     setIsSaving(false); setPendingMember(null); setSaveMsg(''); setSaveError(false);
     setCorrectionMember(null); setCorrectionReason('');
     setReloadRequired(payoutRequiresReload);
@@ -105,7 +113,7 @@ export const PayoutPanel = ({ members, reportName, initialPayout, reportIdentity
       setBudgetInput(initialPayout.budget.toString());
       setRows(initialPayout.distribution);
       setIsSaved(true);
-    } else {
+    } else if (!preserveDraft) {
       const initialRows: PayoutRow[] = members
         .filter(m => m.effectiveShares > 0)
         .map(m => ({
@@ -121,7 +129,7 @@ export const PayoutPanel = ({ members, reportName, initialPayout, reportIdentity
       setIsSaved(false);
     }
     // A parent reload lock is not a new snapshot: preserve a rejected draft.
-  }, [identity, initialPayout, members]);
+  }, [identity, initialPayout, members, draftSnapshotKey]);
 
   const recalculate = useCallback((newRows: PayoutRow[], budget: number) => {
     const totalShares = newRows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
@@ -225,7 +233,7 @@ export const PayoutPanel = ({ members, reportName, initialPayout, reportIdentity
         if (requiresReload) onPayoutChange?.({ reportIdentity: identity, reportName, requiresReload: true });
         if (!isCurrentView()) return;
         if (requiresReload) setReloadRequired(true);
-        setSaveMsg(`${error instanceof Error ? error.message : 'Payment status save failed.'} Payment status was not changed here. ${requiresReload ? 'Reload the saved report before continuing.' : 'Retry or reload the report.'}`);
+        setSaveMsg(`${error instanceof Error ? error.message : 'Payment status save failed.'} ${requiresReload ? 'The server may have recorded this change. Reload the saved report before continuing.' : 'Payment status was not changed here. Retry or reload the report.'}`);
         setSaveError(true);
       } finally { if (isCurrentView()) setPendingMember(null); }
     });
