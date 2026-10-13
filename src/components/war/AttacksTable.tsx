@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import type { MemberAttackMetrics } from './types';
 import { WAR_CONFIG } from '../../lib/warConfig';
+import { TableMobileSort, tableControlFocus } from '../../lib/table-accessibility-controls';
 
 interface AttacksTableProps {
   members: MemberAttackMetrics[];
@@ -22,9 +23,9 @@ const ALL_COLUMNS = [
   { key: 'inside', label: 'Inside', defaultVisible: true },
   { key: 'validOutside', label: 'Valid Outside', defaultVisible: true },
   { key: 'invalidOutside', label: 'Invalid Outside', defaultVisible: false },
-  { key: 'defensiveHosps', label: 'Def. Hosps', defaultVisible: true },
-  { key: 'defensiveRevives', label: 'Def. Revives', defaultVisible: true },
-  { key: 'offensiveRevives', label: 'Off. Revives', defaultVisible: true },
+  { key: 'defensiveHosps', label: 'Defensive Hospitalizations', defaultVisible: true },
+  { key: 'defensiveRevives', label: 'Defensive Revives', defaultVisible: true },
+  { key: 'offensiveRevives', label: 'Offensive Revives', defaultVisible: true },
   { key: 'validScore', label: 'Valid Score', defaultVisible: true },
   { key: 'effectiveShares', label: 'Earned Shares', defaultVisible: true },
   { key: 'losses', label: 'Hits Fed', defaultVisible: true },
@@ -44,6 +45,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
   }, []);
 
   const toggleColumn = (key: string) => {
+    if (key === 'member') return;
     setVisibleCols(prev => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
@@ -83,10 +85,12 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
           ⚔️ Member Attacks &amp; Score
         </h3>
         <button
+          type="button"
+          aria-label="Export member attacks CSV"
           onClick={onExportCsv}
-          className="btn btn-primary btn-sm shrink-0 flex items-center gap-2 self-start sm:self-auto"
+          className={`btn btn-primary btn-sm min-h-11 shrink-0 flex items-center gap-2 self-start sm:self-auto ${tableControlFocus}`}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span className="text-xs font-medium uppercase tracking-wider">Export CSV</span>
         </button>
       </div>
@@ -95,37 +99,60 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
       <details
         open={detailsOpen}
         onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
-        className="md:open collapse collapse-arrow bg-base-100 md:bg-transparent rounded border border-base-content/10 md:border-0 mb-2"
+        className="bg-base-100 rounded border border-base-content/10 mb-3"
       >
-        <summary className="collapse-title md:hidden text-xs py-1 min-h-0 font-medium">⚙️ Toggle Columns</summary>
-        <div className="collapse-content flex gap-2 text-xs flex-wrap pt-2 md:pt-0 md:p-0">
+        <summary className={`cursor-pointer text-sm p-3 min-h-11 ${tableControlFocus}`}>Toggle columns</summary>
+        <fieldset className="flex gap-2 text-xs flex-wrap p-3 pt-0">
+          <legend className="sr-only">Visible columns</legend>
           {ALL_COLUMNS.map(col => (
-            <label key={col.key} className="flex items-center gap-1.5 cursor-pointer text-xs py-1 px-1.5 rounded hover:bg-base-200">
-              <input 
-                type="checkbox" 
-                checked={visibleCols.has(col.key)} 
-                onChange={() => toggleColumn(col.key)} 
-                className="checkbox checkbox-xs checkbox-primary"
+            <label key={col.key} className="flex items-center gap-2 cursor-pointer text-xs min-h-11 px-3 rounded hover:bg-base-200">
+              <input
+                type="checkbox"
+                disabled={col.key === 'member'}
+                checked={visibleCols.has(col.key)}
+                onChange={() => toggleColumn(col.key)}
+                className={`checkbox checkbox-sm checkbox-primary ${tableControlFocus}`}
               />
-              <span>{col.label}</span>
+              <span>{col.label}{col.key === 'member' ? ' (always shown)' : ''}</span>
             </label>
           ))}
+        </fieldset>
+      </details>
+
+      <TableMobileSort columns={ALL_COLUMNS} sort={sortConfig}
+        onChange={(key, direction) => setSortConfig({ key: key as keyof MemberAttackMetrics, direction })} />
+      <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-base-content/80 mb-3">
+        {sortConfig ? `Sorted by ${ALL_COLUMNS.find(col => col.key === sortConfig.key)?.label}, ${sortConfig.direction === 'asc' ? 'ascending' : 'descending'}.` : 'Report order.'}
+        {' '}{members.length} members. {visibleCols.size} of {ALL_COLUMNS.length} columns shown.
+      </p>
+      <details className="mb-3 rounded border border-base-content/10 bg-base-100">
+        <summary className={`cursor-pointer min-h-11 p-3 text-sm ${tableControlFocus}`}>Attack metric definitions</summary>
+        <div className="p-3 pt-0 text-sm space-y-2">
+          <p>Inside counts war attacks. Valid Outside counts eligible outside attacks in a chain containing a war bonus hit; Invalid Outside counts other outside attacks. Rank (Min) shows the minimum share multiplier for that rank.</p>
+          <p>Defensive Hospitalizations counts hospitalizations of our own faction members. Defensive Revives counts successful revives within our faction; Offensive Revives counts successful revives of targets outside our faction.</p>
+          <p>Valid Score weights inside attacks × {WAR_CONFIG.weights.inside}, valid outside attacks × {WAR_CONFIG.weights.validOutside}, defensive revives × {WAR_CONFIG.weights.defensiveRevive}, offensive revives × {WAR_CONFIG.weights.offensiveRevive}, and defensive hospitalizations × {WAR_CONFIG.weights.defensiveHosp}. Earned Shares is the higher of the score-based tier multiplier and the rank minimum. Hits Fed counts incoming war attacks against the member.</p>
         </div>
       </details>
 
       {/* Desktop view */}
       <div className="hidden md:block overflow-x-auto">
         <table className="table table-sm table-zebra w-full">
+          <caption className="sr-only">Member attacks and score. Activate a column button to sort.</caption>
           <thead>
             <tr>
               {ALL_COLUMNS.filter(col => visibleCols.has(col.key)).map(col => (
                 <th
                   key={col.key}
-                  onClick={() => requestSort(col.key as keyof MemberAttackMetrics)}
-                  className={`font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary cursor-pointer select-none whitespace-nowrap ${col.key === 'member' ? 'text-left' : 'text-right'}`}
+                  scope="col"
+                  aria-sort={sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : undefined}
+                  className={`font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary whitespace-nowrap ${col.key === 'member' ? 'text-left' : 'text-right'}`}
                 >
-                  {col.label}
-                  {sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
+                  <button type="button" onClick={() => requestSort(col.key)}
+                    aria-label={`${col.label}: sort ${sortConfig?.key === col.key && sortConfig.direction === 'asc' ? 'descending' : 'ascending'}`}
+                    className={`min-h-11 min-w-11 px-2 w-full cursor-pointer text-inherit uppercase tracking-inherit ${col.key === 'member' ? 'text-left' : 'text-right'} ${tableControlFocus}`}>
+                    {col.label}
+                    <span aria-hidden="true">{sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕'}</span>
+                  </button>
                 </th>
               ))}
             </tr>
@@ -137,7 +164,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
               return (
                 <tr key={m.attackerId}>
                   {visibleCols.has('member') && (
-                    <td className="text-left font-medium whitespace-nowrap">{m.member}</td>
+                    <th scope="row" className="text-left font-medium whitespace-nowrap">{m.member}</th>
                   )}
                   {visibleCols.has('rank') && (
                     <td className="text-right whitespace-nowrap">

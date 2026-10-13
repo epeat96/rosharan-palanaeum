@@ -1,0 +1,5 @@
+@import "../../../src/styles/global.css";
+/* The standalone fixture root must scan the real components outside it. */
+@source "../../../src/components/war";
+@source "../../../src/lib/table-accessibility-controls.tsx";
+@source "./Fixture.tsx";

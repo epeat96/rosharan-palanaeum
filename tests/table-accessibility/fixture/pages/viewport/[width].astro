@@ -1,0 +1,10 @@
+---
+export function getStaticPaths() {
+  return [320, 390, 1280].map(width => ({ params: { width: String(width) } }));
+}
+const width = Number(Astro.params.width);
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Fixed viewport fixture</title></head>
+  <body style="margin:0"><iframe title="Table accessibility fixture viewport" src="/" width={width} height="1600" style="border:0"></iframe></body>
+</html>

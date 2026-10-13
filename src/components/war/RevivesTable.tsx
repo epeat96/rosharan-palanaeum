@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import type { MemberReviveMetrics } from './types';
+import { TableMobileSort, tableControlFocus } from '../../lib/table-accessibility-controls';
 
 interface RevivesTableProps {
   members: MemberReviveMetrics[];
@@ -45,34 +46,51 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
 
   return (
     <div className="flex flex-col">
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-4">
         <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary">💉 Member Revives</h3>
-        <button className="btn btn-primary btn-sm" onClick={onExportCsv}>
+        <button type="button" aria-label="Export member revives CSV" className={`btn btn-primary btn-sm min-h-11 ${tableControlFocus}`} onClick={onExportCsv}>
           Export CSV
         </button>
       </div>
 
+      <TableMobileSort columns={COLUMNS} sort={sortConfig}
+        onChange={(key, direction) => setSortConfig({ key: key as keyof MemberReviveMetrics, direction })} />
+      <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-base-content/80 mb-3">
+        {sortConfig ? `Sorted by ${COLUMNS.find(col => col.key === sortConfig.key)?.label}, ${sortConfig.direction === 'asc' ? 'ascending' : 'descending'}.` : 'Report order.'}
+        {' '}{members.length} members.
+      </p>
+      <details className="mb-3 rounded border border-base-content/10 bg-base-100">
+        <summary className={`cursor-pointer min-h-11 p-3 text-sm ${tableControlFocus}`}>Revive metric definitions</summary>
+        <p className="p-3 pt-0 text-sm">Total counts all attempts. Successful and Failed describe outcomes. Offensive counts successful revives of targets outside our faction; Defensive counts successful revives within our faction. Avg Chance % is the average reported success chance across all attempts.</p>
+      </details>
+
       {/* Desktop view */}
       <div className="hidden md:block overflow-x-auto card bg-base-300 border border-base-content/10 shadow-md">
         <table className="table table-sm table-zebra w-full">
+          <caption className="sr-only">Member revives. Activate a column button to sort.</caption>
           <thead>
             <tr>
               {COLUMNS.map(col => (
                 <th
                   key={col.key}
-                  onClick={() => requestSort(col.key as keyof MemberReviveMetrics)}
-                  className={`font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary cursor-pointer select-none whitespace-nowrap ${col.align === 'left' ? 'text-left' : 'text-right'}`}
+                  scope="col"
+                  aria-sort={sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : undefined}
+                  className={`font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary whitespace-nowrap ${col.align === 'left' ? 'text-left' : 'text-right'}`}
                 >
-                  {col.label}
-                  {sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
+                  <button type="button" onClick={() => requestSort(col.key)}
+                    aria-label={`${col.label}: sort ${sortConfig?.key === col.key && sortConfig.direction === 'asc' ? 'descending' : 'ascending'}`}
+                    className={`min-h-11 min-w-11 px-2 w-full cursor-pointer text-inherit uppercase tracking-inherit ${col.align === 'left' ? 'text-left' : 'text-right'} ${tableControlFocus}`}>
+                    {col.label}
+                    <span aria-hidden="true">{sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕'}</span>
+                  </button>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {sortedMembers.map((m) => (
-              <tr key={m.member}>
-                <td className="text-left font-medium whitespace-nowrap">{m.member}</td>
+              <tr key={m.reviverId}>
+                <th scope="row" className="text-left font-medium whitespace-nowrap">{m.member}</th>
                 <td className="text-right whitespace-nowrap">{m.total}</td>
                 <td className="text-right whitespace-nowrap">{m.successful}</td>
                 <td className="text-right whitespace-nowrap text-warning">{m.offensive}</td>
@@ -95,7 +113,7 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
       {/* Mobile view */}
       <div className="md:hidden flex flex-col gap-3">
         {sortedMembers.map((m) => (
-          <div key={m.member} className="card bg-base-300 border border-base-content/10 p-3 shadow-sm">
+          <div key={m.reviverId} className="card bg-base-300 border border-base-content/10 p-3 shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-base-content/10 mb-2">
               <span className="font-['Cinzel',serif] font-bold text-sm text-primary">
                 {m.member}
