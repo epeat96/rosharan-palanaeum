@@ -9,6 +9,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import type { MemberAttackMetrics } from './types';
+import { chartColors, chartGridColor, chartTooltipStyle, chartTooltipTextStyle } from '../../lib/chart-theme';
 
 interface LossesChartProps {
   members: MemberAttackMetrics[];
@@ -35,15 +36,28 @@ export function LossesChart({ members }: LossesChartProps) {
       <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-error uppercase tracking-wider mb-4">
         ☠️ Hits Fed to Enemy
       </h3>
+      <p className="text-sm text-base-content/80 mb-3">Number of incoming war hits received by each member, highest first. Members with zero hits are omitted.</p>
+      <div aria-hidden="true">
       <ResponsiveContainer width="100%" height={height}>
-        <BarChart layout="vertical" data={filteredMembers} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#444" horizontal={false} />
-          <XAxis type="number" stroke="#888" />
-          <YAxis dataKey="member" type="category" width={80} stroke="#888" tick={{ fontSize: 11 }} />
-          <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#374151' }} />
-          <Bar dataKey="losses" name="Hits Fed" fill="#f87171" />
+        <BarChart accessibilityLayer={false} layout="vertical" data={filteredMembers} margin={{ top: 10, right: 10, left: 0, bottom: 15 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} horizontal={false} />
+          <XAxis type="number" allowDecimals={false} stroke={chartColors.text} height={45} label={{ value: 'Hits fed (count)', position: 'insideBottom', offset: -5, fill: chartColors.text }} />
+          <YAxis dataKey="member" type="category" width={80} stroke={chartColors.text} tick={{ fontSize: 11 }} />
+          <Tooltip contentStyle={chartTooltipStyle} labelStyle={chartTooltipTextStyle} itemStyle={chartTooltipTextStyle} cursor={{ fill: chartGridColor }} />
+          <Bar dataKey="losses" name="Hits Fed" fill={chartColors.error} />
         </BarChart>
       </ResponsiveContainer>
+      </div>
+      <details className="mt-4">
+        <summary className="cursor-pointer text-primary font-semibold">View hits fed data table</summary>
+        <div className="overflow-x-auto mt-3" tabIndex={0} role="region" aria-label="Hits fed data">
+          <table className="table table-sm">
+            <caption className="text-left text-sm text-base-content/80 pb-2">Incoming war hits by member, highest first.</caption>
+            <thead><tr><th scope="col">Member</th><th scope="col">Hits fed (count)</th></tr></thead>
+            <tbody>{filteredMembers.map(m => <tr key={m.attackerId}><th scope="row">{m.member}</th><td>{m.losses}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </details>
     </div>
   );
 }

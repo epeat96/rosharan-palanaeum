@@ -1,0 +1,33 @@
+import type { ReportData } from '../components/war/types';
+import { createCsvBlob, type CsvCell } from './csv-export';
+
+export function buildWarCsvExport(
+  report: ReportData,
+  reportName: string | null,
+  kind: 'attacks' | 'revives',
+  exportedAt = new Date(),
+): { blob: Blob; filename: string } {
+  const metadataHeaders = ['Report Name', 'Our Faction ID', 'Opposing Faction', 'Exported At (UTC)', 'Export Timezone'];
+  const timestamp = exportedAt.toISOString();
+  const metadata: CsvCell[] = [reportName ?? '', report.meta.ourFactionId, report.meta.opposingFactionName, timestamp, 'UTC'];
+  // Keep one rectangular CSV with its regular header first, for easy reimport.
+  const headers = kind === 'attacks'
+    ? ['Member', 'Rank', 'Total', 'Inside', 'Valid Outside', 'Invalid Outside',
+      'Defensive Hosps', 'Defensive Revives', 'Offensive Revives', 'Valid Score',
+      'Share Tier', 'Deviation %', 'Effective Shares', 'Losses']
+    : ['Member', 'Total Revives', 'Successful Revives', 'Offensive Revives',
+      'Defensive Revives', 'Failed Revives', 'Avg Chance %'];
+  const rows: CsvCell[][] = kind === 'attacks'
+    ? report.attacks.members.map(m => [m.member, m.rank, m.total, m.inside,
+      m.validOutside, m.invalidOutside, m.defensiveHosps, m.defensiveRevives,
+      m.offensiveRevives, m.validScore, m.shareTier, m.deviationPct, m.effectiveShares, m.losses])
+    : report.revives.members.map(m => [m.member, m.total, m.successful,
+      m.offensive, m.defensive, m.failed, m.avgChancePct]);
+
+  const identity = (reportName || report.meta.opposingFactionName)
+    .normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'report';
+  return {
+    blob: createCsvBlob([[...headers, ...metadataHeaders], ...rows.map(row => [...row, ...metadata])]),
+    filename: `war_${kind}_faction-${report.meta.ourFactionId}_${identity}_${timestamp.replaceAll(/[:.]/g, '-')}.csv`,
+  };
+}

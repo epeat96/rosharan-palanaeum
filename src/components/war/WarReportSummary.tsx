@@ -6,6 +6,8 @@ import AttacksTable from './AttacksTable';
 import { PayoutPanel } from './PayoutPanel';
 import { RevivesTable } from './RevivesTable';
 import { LossesChart } from './LossesChart';
+import { downloadCsv } from '../../lib/csv-export';
+import { buildWarCsvExport } from '../../lib/csv-war-report';
 
 export interface WarReportSummaryProps {
   report: ReportData;
@@ -14,64 +16,14 @@ export interface WarReportSummaryProps {
 
 export function WarReportSummary({ report, reportName }: WarReportSummaryProps) {
   const exportAttacksCsv = useCallback(() => {
-    const headers = [
-      'Member', 'Rank', 'Total', 'Inside', 'Valid Outside', 'Invalid Outside',
-      'Defensive Hosps', 'Defensive Revives', 'Offensive Revives', 'Valid Score',
-      'Share Tier', 'Deviation %', 'Effective Shares', 'Losses'
-    ].join(',');
-
-    const rows = report.attacks.members.map(m => [
-      `"${m.member}"`,
-      `"${m.rank}"`,
-      m.total,
-      m.inside,
-      m.validOutside,
-      m.invalidOutside,
-      m.defensiveHosps,
-      m.defensiveRevives,
-      m.offensiveRevives,
-      m.validScore.toFixed(1),
-      m.shareTier,
-      m.deviationPct,
-      m.effectiveShares,
-      m.losses
-    ].join(','));
-
-    const csvContent = "data:text/csv;charset=utf-8," + [headers, ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `war_attacks_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }, [report.attacks.members]);
+    const { blob, filename } = buildWarCsvExport(report, reportName, 'attacks');
+    downloadCsv(blob, filename);
+  }, [report, reportName]);
 
   const exportRevivesCsv = useCallback(() => {
-    const headers = [
-      'Member', 'Total Revives', 'Successful Revives', 'Offensive Revives',
-      'Defensive Revives', 'Failed Revives', 'Avg Chance %'
-    ].join(',');
-
-    const rows = report.revives.members.map(m => [
-      `"${m.member}"`,
-      m.total,
-      m.successful,
-      m.offensive,
-      m.defensive,
-      m.failed,
-      m.avgChancePct
-    ].join(','));
-
-    const csvContent = "data:text/csv;charset=utf-8," + [headers, ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `war_revives_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }, [report.revives.members]);
+    const { blob, filename } = buildWarCsvExport(report, reportName, 'revives');
+    downloadCsv(blob, filename);
+  }, [report, reportName]);
 
   return (
     <div className="space-y-8">
