@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { request } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
-import { chromium } from 'playwright';
+import { chromium, type Page, type Request } from 'playwright';
 import { SignJWT } from 'jose';
 import pg from 'pg';
 import { disposableDatabaseUrl, disposableRuntimeDatabaseUrl } from '../helpers/dependencies-database';
@@ -35,7 +35,7 @@ function rawRequest(port: number, path: string, host: string): Promise<number> {
 
 test('production browser smoke: auth, base routes, icons, charts and malformed Host survive', {
   skip: process.env.CI_BROWSER_SMOKE !== '1', timeout: 90_000,
-}, async () => {
+}, async (t) => {
   const databaseUrl = disposableDatabaseUrl(process.env.CI_TEST_DATABASE_URL);
   const runtimeUrl = disposableRuntimeDatabaseUrl(databaseUrl);
   const base = (process.env.BASE_PATH || '/').replace(/\/$/, '');
@@ -48,6 +48,18 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   let logs = '';
   let roleCreated = false;
+  let page: Page | undefined;
+  const pending = new Map<Request, string>();
+  const resources: string[] = [];
+  // Never include headers, bodies, cookies, URL credentials, query strings or fragments.
+  const fixturePath = (url: string) => {
+    const parsed = new URL(url);
+    return parsed.origin === origin ? parsed.pathname : `${parsed.origin}/[external]`;
+  };
+  const recordResource = (value: string) => {
+    resources.push(value);
+    if (resources.length > 60) resources.shift();
+  };
   try {
     // The guarded database is disposable; the app gets DML-only privileges and a fixed long dummy password.
     await pool.query("CREATE ROLE rosharan_ci_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'ci-runtime-only-disposable-2026'");
@@ -90,7 +102,11 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     // Deny external browser traffic; all credentials and data are disposable fixtures.
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    const page = await context.newPage();
+    page = await context.newPage();
+    page.on('request', req => { pending.set(req, fixturePath(req.url())); });
+    page.on('requestfinished', req => { pending.delete(req); recordResource(`finished ${fixturePath(req.url())}`); });
+    page.on('requestfailed', req => { pending.delete(req); recordResource(`failed ${fixturePath(req.url())} ${req.failure()?.errorText}`); });
+    page.on('response', res => { recordResource(`${res.status()} ${fixturePath(res.url())}`); });
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     const privatePage = await fetch(`${origin}${base}/`, { redirect: 'manual' });
@@ -152,6 +168,19 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     const loginError = await loginLimited.json(); assert.equal(loginError.requestId, loginLimited.headers()['x-request-id']);
     assert.deepEqual(errors, [], `Browser errors: ${errors.join('; ')}`);
     await context.close();
+  } catch (error) {
+    const state = await Promise.race([
+      page?.evaluate(() => ({
+        readyState: document.readyState,
+        gate: !!document.querySelector('#auth-gate-overlay'),
+        input: !!document.querySelector('#auth-api-key-input'),
+        islands: Array.from(document.querySelectorAll('astro-island')).slice(0, 20)
+          .map(node => ({ ssr: node.hasAttribute('ssr') })),
+      })).catch(() => null),
+      delay(1000).then(() => 'Browser state unavailable within 1s'),
+    ]);
+    t.diagnostic(JSON.stringify({ state, pending: [...pending.values()].slice(-60), resources, serverLogs: logs.slice(-4000) }));
+    throw error;
   } finally {
     await browser?.close();
     if (server && server.exitCode === null && server.pid) {
