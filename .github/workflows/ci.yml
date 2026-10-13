@@ -23,7 +23,7 @@ jobs:
       TORN_LIMIT_MODE: single-instance
       TORN_CLIENT_IP_MODE: shared
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -65,7 +65,7 @@ jobs:
       CI_BROWSER_SMOKE: '1'
       CI_SMOKE_PORT: '4503'
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
