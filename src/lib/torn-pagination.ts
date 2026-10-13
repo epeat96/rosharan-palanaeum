@@ -13,13 +13,37 @@ export function sleep(ms: number): Promise<void> {
  * Extracts the 'next' pagination URL from the Torn API response metadata.
  */
 export function getNextUrl(data: Record<string, unknown>): string | null {
-  try {
-    const meta = data._metadata as Record<string, unknown> | undefined;
-    const links = meta?.links as Record<string, unknown> | undefined;
-    return (links?.next as string) ?? null;
-  } catch {
-    return null;
+  const meta = data._metadata as Record<string, unknown> | undefined;
+  const links = meta?.links as Record<string, unknown> | undefined;
+  const next = links?.next;
+  if (next === null || next === undefined) return null;
+  if (typeof next !== 'string' || !next.trim()) {
+    throw new Error('Invalid Torn pagination metadata');
   }
+  return next;
+}
+
+export type ImportEndpoint = 'attacks' | 'revives';
+export interface ImportRange { from: number; to: number }
+
+/** Rebuild a credential-free URL using only the documented timestamp cursor. */
+export function validatePaginationUrl(next: string, endpoint: ImportEndpoint, range: ImportRange): string {
+  const expected = `https://api.torn.com/v2/faction/${endpoint}`;
+  let url: URL;
+  try { url = new URL(next, expected); }
+  catch { throw new Error('Invalid Torn pagination URL'); }
+  if (url.origin !== 'https://api.torn.com' || url.pathname !== `/v2/faction/${endpoint}` ||
+      url.username || url.password || url.hash) {
+    throw new Error('Invalid Torn pagination origin or endpoint');
+  }
+  const cursors = url.searchParams.getAll('from');
+  const cursor = Number(cursors[0]);
+  if (cursors.length !== 1 || !/^\d+$/.test(cursors[0]) || !Number.isSafeInteger(cursor) || cursor < range.from) {
+    throw new Error('Invalid Torn pagination cursor');
+  }
+  const trusted = new URL(expected);
+  trusted.search = new URLSearchParams({ from: String(cursor), to: String(range.to), sort: 'ASC', limit: '100' }).toString();
+  return trusted.toString();
 }
 
 /**
