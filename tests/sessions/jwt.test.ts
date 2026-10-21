@@ -14,13 +14,20 @@ test('new JWTs have issuer/audience/typed session claims and exclude unknown raw
   assert.equal(claims.apiKey, undefined);
   assert.equal((await verifyJwt(token))?.sid, sid);
 });
-test('legacy/foreign/wrongly typed/expired tokens cannot establish a session', async () => {
-  for (const claims of [auth, { ...auth, sid, jti, id: '123' }, { ...auth, sid: 123, jti }, { ...auth, sid, jti, exp: 1 }]) {
-    const token = await new SignJWT(claims).setProtectedHeader({ alg: 'HS256' }).setIssuer('rosharan-palanaeum').setAudience('rosharan-web').setIssuedAt().sign(new TextEncoder().encode(process.env.JWT_SECRET));
-    assert.equal(await verifyJwt(token), null);
+test('otherwise valid signed unexpired tokens reject each malformed claim independently', async () => {
+  const now=Math.floor(Date.now()/1000);
+  const claims={...auth,sid,jti,iss:'rosharan-palanaeum',aud:'rosharan-web',iat:now,exp:now+3600};
+  const key=new TextEncoder().encode(process.env.JWT_SECRET);
+  async function signed(overrides:Record<string,unknown>={},alg='HS256') {
+    return new SignJWT({...claims,...overrides}).setProtectedHeader({alg}).sign(key);
   }
-  for (const [issuer, audience] of [['other-app','rosharan-web'],['rosharan-palanaeum','other-app']]) {
-    const token = await new SignJWT({ ...auth, sid, jti }).setProtectedHeader({ alg: 'HS256' }).setIssuer(issuer).setAudience(audience).setIssuedAt().setExpirationTime('1d').sign(new TextEncoder().encode(process.env.JWT_SECRET));
-    assert.equal(await verifyJwt(token), null);
-  }
+  assert.ok(await verifyJwt(await signed()),'control token must authenticate its claims');
+  for(const override of [
+    {id:'123'},{id:0},{id:1.5},{name:123},{name:''},{factionId:'55523'},{factionId:999},
+    {position:1},{position:''},{sid:123},{sid:'not-a-uuid'},{jti:123},{jti:'short'},
+    {iss:4},{iss:'other-app'},{aud:4},{aud:'other-app'},
+    {iat:'now'},{exp:'later'},{iat:now+20},{exp:now-1},{exp:now+604801},
+  ]) assert.equal(await verifyJwt(await signed(override)),null,JSON.stringify(override));
+  assert.equal(await verifyJwt(await signed({},'HS384')),null,'foreign signing algorithm');
+  assert.equal(await verifyJwt(await signed({sid:undefined,jti:undefined})),null,'legacy without server session claims');
 });

@@ -16,3 +16,26 @@ test('actual login success, denied and failure events are correlated and exclude
   }
   assert.doesNotMatch(lines.join(''),/synthetic-login|RAW_CREDENTIAL|PrivateFixtureName|rosharan_jwt|aaaaaaaaaaaa/);
 });
+
+test('login bounds actual streamed bytes and maps malformed/aborted input before upstream or session writes',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>{throw new Error('Must not reach Torn');});
+  t.mock.method(sessionService,'create',async()=>{throw new Error('Must not persist');});
+  const oversized=new ReadableStream<Uint8Array>({start(controller){controller.enqueue(new TextEncoder().encode('x'.repeat(4097)));controller.close();}});
+  const aborted=new AbortController();aborted.abort();
+  const fixtures:[Request,number][]=[
+    [new Request('http://localhost/api/auth/login',{method:'POST',body:'{' }),400],
+    [new Request('http://localhost/api/auth/login',{method:'POST',headers:{'Content-Length':'1'},body:oversized,duplex:'half'} as RequestInit),413],
+    [new Request('http://localhost/api/auth/login',{method:'POST',body:'{}',signal:aborted.signal}),499],
+  ];
+  for(const [request,status]of fixtures){const response=await POST({request,clientAddress:'127.0.0.63'}as any);assert.equal(response.status,status);}
+});
+
+test('replacing a credential revokes the old cookie session before creating and setting the new one',async t=>{
+  const {signJwt}=await import('../../src/lib/jwt');const order:string[]=[];
+  t.mock.method(globalThis,'fetch',async()=>Response.json({profile:{id:123,name:'Fixture'},faction:{id:55523,name:'Alliance',position:'Member'}}));
+  t.mock.method(sessionService,'revoke',async()=>{order.push('revoke');});
+  t.mock.method(sessionService,'create',async()=>{order.push('create');return{id:'4d15de23-0bd4-4a4d-981c-71f2ba45d2f2',tokenId:'b'.repeat(43),expiresAt:Date.now()+604800000};});
+  const cookie=await signJwt({id:123,name:'Fixture',factionId:55523,position:'Leader',sid:'4d15de23-0bd4-4a4d-981c-71f2ba45d2f2',jti:'a'.repeat(43)});
+  const response=await POST({request:new Request('http://localhost/api/auth/login',{method:'POST',headers:{cookie:`rosharan_jwt=${cookie}`},body:JSON.stringify({apiKey:'synthetic-replacement-key'})}),clientAddress:'127.0.0.64',cookies:{set(){order.push('cookie');}}}as any);
+  assert.equal(response.status,200);assert.deepEqual(order,['revoke','create','cookie']);
+});

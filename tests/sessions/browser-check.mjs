@@ -19,6 +19,17 @@ for(const base of ['/','/library','/library/']) {
   const astro=(...args)=>execFileSync(process.execPath,[cli,'dev',...args],{cwd:root,env,encoding:'utf8',timeout:30000});
   try {
     astro('--background','--host','127.0.0.1','--port','4601');
+    if(base==='/') {
+      const delayed=await browser.newContext();const delayedPage=await delayed.newPage();
+      let release;
+      const barrier=new Promise(resolve=>{release=resolve;});
+      await delayedPage.route('**/*AuthGate.tsx*',async route=>{await barrier;await route.continue();});
+      try {
+        await delayedPage.goto(origin+'/login',{waitUntil:'commit'});
+        await delayedPage.getByLabel('Torn API key',{exact:true}).waitFor();
+        assert.equal(await delayedPage.getByLabel('Torn API key',{exact:true}).isDisabled(),true,'credential input must not accept lost pre-hydration typing');
+      } finally {release();await delayed.close();}
+    }
     const context=await browser.newContext({viewport:{width:320,height:780}});
     await context.addInitScript(()=>{
       for(const name of ['localStorage','sessionStorage'])Object.defineProperty(window,name,{get(){throw new DOMException('Storage blocked','SecurityError');}});
@@ -58,18 +69,19 @@ for(const base of ['/','/library','/library/']) {
     assert.equal(sent.some(request=>request.headers()['x-torn-apikey']),false);assert.deepEqual(errors,[]);
     await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Leader',outage:false}});
     await context.close();
-    const normal=await browser.newContext();const normalPage=await normal.newPage();
+    const normal=await browser.newContext();await normal.addInitScript(()=>Object.defineProperty(window,'BroadcastChannel',{value:undefined}));const normalPage=await normal.newPage();
     await normalPage.goto(origin+prefix+'/login');
     await normalPage.evaluate(()=>{localStorage.setItem('rosharan_torn_api_key','OLD_PERSISTED_KEY');localStorage.setItem('rosharan_auth_verified','true');});
     await normalPage.getByLabel('Torn API key',{exact:true}).fill('0123456789abcdef');await normalPage.getByRole('button',{name:'Verify & Enter'}).click();await normalPage.waitForURL(origin+prefix+'/');await normalPage.getByText('Fixture Archivist',{exact:true}).waitFor();
     assert.equal(await normalPage.evaluate(()=>localStorage.getItem('rosharan_torn_api_key')),null);
+    const fallbackTab=await normal.newPage();await fallbackTab.goto(origin+deep);await fallbackTab.getByText('Fixture Archivist',{exact:true}).waitFor();
     await normalPage.evaluate(()=>{localStorage.setItem('rosharan_torn_api_key','OLD_PERSISTED_KEY');localStorage.setItem('rosharan-guide-draft:v1:fixture','private-draft');});
     await normalPage.route('**/api/auth/logout',route=>route.abort('failed'));
     await normalPage.getByRole('button',{name:'Leave',exact:true}).click();await normalPage.getByRole('alert').waitFor();
     assert.equal(await normalPage.evaluate(()=>localStorage.getItem('rosharan_torn_api_key')),null);
     assert.equal(await normalPage.evaluate(()=>localStorage.getItem('rosharan-guide-draft:v1:fixture')),null);
     assert.equal((await normal.request.get(origin+prefix+'/api/users/me')).status(),200);
-    await normalPage.unroute('**/api/auth/logout');await normalPage.getByRole('button',{name:'Retry sign-out'}).click();await normalPage.waitForURL(origin+prefix+'/login');await normal.close();
+    await normalPage.unroute('**/api/auth/logout');await normalPage.getByRole('button',{name:'Retry sign-out'}).click();await normalPage.waitForURL(origin+prefix+'/login');await fallbackTab.getByRole('link',{name:'Verify session'}).waitFor();await normal.close();
     console.log(`PASS base=${base}: standalone320px login/retry/deep-link; real encrypted PG session; blocked storage; 403 preserves work; failed logout truth; cross-tab logout/account switch; replay401; bounded demotion/outage; cookie-only calls`);
   } finally {try{astro('stop');}catch(error){console.error('Fixture server stop failed');throw error;}}
 }
