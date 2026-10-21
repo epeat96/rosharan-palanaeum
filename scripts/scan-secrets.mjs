@@ -10,12 +10,12 @@ export function scanSecrets(source, output) {
  const dir=mkdtempSync(resolve(tmpdir(),'palanaeum-secret-scan-'));
  try {
   const repo=resolve(dir,'repository.git'); const reports=resolve(dir,'reports'); mkdirSync(reports);
-  const clone=spawnSync('git',['clone','--bare','--no-local','--quiet','--',resolve(source),repo],{stdio:'pipe',timeout:60000});
+  const clone=spawnSync('git',['clone','--bare','--single-branch','--no-local','--quiet','--',resolve(source),repo],{stdio:'pipe',timeout:60000});
   if(clone.status!==0) throw new Error('Secret scan could not create committed-object fixture');
-  const scan=spawnSync('docker',['run','--rm','--network','none','--cap-drop','ALL','--security-opt','no-new-privileges:true','--read-only','--tmpfs','/tmp:rw,noexec,nosuid,size=32m','-v',`${repo}:/repo:ro`,'-v',`${reports}:/reports`,inputs.gitleaks,'git','/repo','--ignore-gitleaks-allow','--redact=100','--no-banner','--report-format','json','--report-path','/reports/secrets.json'],{stdio:'pipe',timeout:120000});
-  if (![0,1].includes(scan.status)) throw new Error('Secret scanner execution failed');
+  const scan=spawnSync('docker',['run','--rm','--network','none','--cap-drop','ALL','--security-opt','no-new-privileges:true','--read-only','--tmpfs','/tmp:rw,noexec,nosuid,size=32m','-v',`${repo}:/repo:ro`,'-v',`${reports}:/reports`,inputs.gitleaks,'git','/repo','--log-opts=HEAD','--ignore-gitleaks-allow','--redact=100','--exit-code=10','--no-banner','--report-format','json','--report-path','/reports/secrets.json'],{stdio:'pipe',timeout:120000});
+  if (![0,10].includes(scan.status)) throw new Error('Secret scanner execution failed');
   const findings=JSON.parse(readFileSync(resolve(reports,'secrets.json'),'utf8'));
-  if(!Array.isArray(findings)) throw new Error('Invalid secret scan output');
+  if(!Array.isArray(findings) || (scan.status===0)!==(findings.length===0)) throw new Error('Invalid secret scan output');
   // Retain only safe identity fields. No match, secret, source line, author,
   // email, commit message or scanner diagnostic can enter reports/logs.
   const baseline=JSON.parse(readFileSync(new URL('../.github/secret-scan-baseline.json',import.meta.url),'utf8'));

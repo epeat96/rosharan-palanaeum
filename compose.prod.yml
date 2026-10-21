@@ -12,7 +12,7 @@ services:
         condition: service_completed_successfully
     environment:
       NODE_ENV: production
-      # In-memory Torn limiter: one Node process and one replica only.
+      # One web process + one worker; shared DB admission bounds both processes.
       TORN_LIMIT_MODE: single-instance
       TORN_CLIENT_IP_MODE: shared
       DATABASE_URL: ${DATABASE_URL:?Provide a complete URI-encoded runtime DATABASE_URL}
@@ -63,9 +63,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Provide production JWT_SECRET}
       SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:?Provide independent session encryption key}
       SESSION_ENCRYPTION_PREVIOUS_KEYS: ${SESSION_ENCRYPTION_PREVIOUS_KEYS:-}
-    # No web healthcheck or proxy labels: this process never listens on a port.
+    # Probe runner heartbeat/DB state without starting another worker.
     healthcheck:
-      disable: true
+      test: [CMD, node, dist/import-worker/runner.mjs, --healthcheck]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

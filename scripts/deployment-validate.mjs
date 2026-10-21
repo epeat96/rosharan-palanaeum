@@ -35,7 +35,7 @@ try {
   networkStarted = true;
   docker(['run', '-d', '--name', container, '-e', 'POSTGRES_USER=rosharan', '-e', `POSTGRES_PASSWORD=${password}`,
     '-e', 'POSTGRES_DB=rosharan_db', '-e', 'POSTGRES_RUNTIME_USER=rosharan_runtime', '-e', `POSTGRES_RUNTIME_PASSWORD=${runtimePassword}`,
-    '--network', network, '--network-alias', 'db', '-p', '127.0.0.1::5432', '-v', `${resolve('scripts/deployment-init-db.sh')}:/docker-entrypoint-initdb.d/10-runtime-role.sh:ro`, 'postgres:16-alpine']);
+    '--network', network, '--network-alias', 'db', '-p', '127.0.0.1::5432', '-v', `${resolve('scripts/deployment-init-db.sh')}:/docker-entrypoint-initdb.d/10-runtime-role.sh:ro`, 'postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea']);
   started = true;
   const port = docker(['port', container, '5432/tcp']).split(':').at(-1);
   const url = (database, role = 'rosharan') => `postgresql://${role}:${encodeURIComponent(role === 'rosharan' ? password : runtimePassword)}@127.0.0.1:${port}/${database}`;

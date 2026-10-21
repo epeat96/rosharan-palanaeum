@@ -19,7 +19,6 @@ jobs:
     timeout-minutes: 15
     env:
       DATABASE_URL: postgres://rosharan_ci:ci-only@127.0.0.1:5432/rosharan_ci
-      SESSION_ENCRYPTION_KEY: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
       JWT_SECRET: ci-only-disposable-jwt-secret-000000000000
       TORN_LIMIT_MODE: single-instance
       TORN_CLIENT_IP_MODE: shared
@@ -29,6 +28,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Generate disposable session encryption material
+        run: node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"SESSION_ENCRYPTION_KEY="+require("node:crypto").randomBytes(32).toString("base64")+"\n")'
       - run: npm ci --include=dev --no-fund --no-audit
       - run: npm run audit:prod
       - run: npm run check
@@ -59,7 +60,6 @@ jobs:
     env:
       CI_TEST_DATABASE_URL: postgres://rosharan_ci:ci-only@127.0.0.1:5432/rosharan_ci
       DATABASE_URL: postgres://rosharan_ci:ci-only@127.0.0.1:5432/rosharan_ci
-      SESSION_ENCRYPTION_KEY: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
       JWT_SECRET: ci-only-disposable-jwt-secret-000000000000
       TORN_LIMIT_MODE: single-instance
       TORN_CLIENT_IP_MODE: shared
@@ -72,6 +72,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Generate disposable session encryption material
+        run: node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"SESSION_ENCRYPTION_KEY="+require("node:crypto").randomBytes(32).toString("base64")+"\n")'
       - run: npm ci --include=dev --no-fund --no-audit
       - name: Transaction rollback, locking and duplicate-count regressions
         run: DB_TRANSACTION_POSTGRES=1 node scripts/run-tests.mjs tests/db-transactions

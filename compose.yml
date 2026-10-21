@@ -21,6 +21,41 @@ services:
         condition: service_completed_successfully
     networks: [dev-network]
 
+  import-worker:
+    image: rosharan-palanaeum:runtime
+    build:
+      context: .
+      target: runtime
+    command: [node, dist/import-worker/runner.mjs]
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    environment:
+      NODE_ENV: production
+      TORN_LIMIT_MODE: single-instance
+      TORN_CLIENT_IP_MODE: shared
+      DATABASE_URL: ${DATABASE_URL:?Generate .env with node scripts/generate-env.mjs}
+      JWT_SECRET: ${JWT_SECRET:?Generate .env with node scripts/generate-env.mjs}
+      SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:?Generate independent session encryption material}
+      SESSION_ENCRYPTION_PREVIOUS_KEYS: ${SESSION_ENCRYPTION_PREVIOUS_KEYS:-}
+    healthcheck:
+      test: [CMD, node, dist/import-worker/runner.mjs, --healthcheck]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    networks: [dev-network]
+
   migrate:
     build:
       context: .

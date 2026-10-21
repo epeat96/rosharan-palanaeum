@@ -14,10 +14,12 @@ test('release identity requires a real OCI SLSA attestation bound to image diges
   const statement={_type:'https://in-toto.io/Statement/v0.1',subject:[{name:'image',digest:{sha256:image.digest.slice(7)}}],predicateType:'https://slsa.dev/provenance/v0.2',predicate:{builder:{id:'fixture'}}};
   const layer={...blob(statement),mediaType:'application/vnd.in-toto+json'};
   const attestation=blob({schemaVersion:2,layers:[layer]});
-  writeFileSync(resolve(dir,'index.json'),JSON.stringify({schemaVersion:2,manifests:[image,attestation]}));
+  const nested=blob({schemaVersion:2,manifests:[image,attestation]});
+  writeFileSync(resolve(dir,'index.json'),JSON.stringify({schemaVersion:2,manifests:[{...nested,mediaType:'application/vnd.oci.image.index.v1+json'}]}));
   const archive=resolve(dir,'image.tar');execFileSync('tar',['-cf',archive,'index.json','blobs'],{cwd:dir});
   const {readProvenance}=await import('../../scripts/release-provenance.mjs');
-  assert.deepEqual(readProvenance(archive),[statement]);
+  assert.deepEqual(readProvenance(archive,nested.digest),[statement]);
+  assert.throws(()=>readProvenance(archive,'sha256:'+'f'.repeat(64)),/identity/i);
   writeFileSync(resolve(dir,'index.json'),JSON.stringify({schemaVersion:2,manifests:[image]}));execFileSync('tar',['-cf',archive,'index.json','blobs'],{cwd:dir});
   assert.throws(()=>readProvenance(archive),/provenance/i);
  }finally{rmSync(dir,{recursive:true,force:true});}

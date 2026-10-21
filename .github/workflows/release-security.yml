@@ -20,6 +20,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
+      - run: DEPLOYMENT_RUN_DOCKER_TESTS=1 node --experimental-strip-types --test tests/deployment/context.test.ts
       - run: SECRET_SCAN_DOCKER=1 node --test tests/build-trust/secret-scan.test.mjs
       - run: node scripts/scan-secrets.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

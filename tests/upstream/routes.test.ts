@@ -1,19 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 process.env.NODE_ENV = 'development';
+process.env.DATABASE_URL='postgres://synthetic:synthetic@127.0.0.1:1/disposable';
 process.env.JWT_SECRET = 'upstream-disposable-signing-fixture-2026';
 process.env.TORN_LIMIT_MODE = 'single-instance';
 const { GET } = await import('../../src/pages/api/torn/[...path].ts');
 const { POST } = await import('../../src/pages/api/auth/login.ts');
 const { registerTornKeyOwner } = await import('../../src/lib/torn-api.ts');
-const { signJwt } = await import('../../src/lib/jwt.ts');
+const {unitSessionToken:signJwt,installUnitSessionFixture}=await import('../helpers/session-fixture');
+await installUnitSessionFixture();
 
 const payload = { id: 12345, name: 'Kaladin', factionId: 55523, factionName: 'Rosharan Alliance', position: 'Member' };
 let sequence = 0;
 // Fixture owner proofs are declared for mocked upstream keys; production registration requires Torn profile proof.
 registerTornKeyOwner('dummy-roster', 44556);
 async function proxy(path: string, query = '', member = true) {
-  const token = member ? await signJwt(payload) : '';
+  const token = member ? await signJwt(payload,'dummy-roster') : '';
   return GET({ params: { path }, clientAddress: `127.1.0.${++sequence}`,
     request: new Request(`http://localhost/api/torn/${path}${query}`, { headers: {
       'X-Torn-ApiKey': 'dummy-roster', ...(token ? { cookie: `rosharan_jwt=${token}` } : {})
@@ -62,7 +64,7 @@ test('login preserves successful payload and secure cookie contract', async () =
       cookies: { set: (...args: any[]) => { cookie = args; } } } as any);
     assert.equal(response.status, 200); assert.deepEqual(await response.json(), { success: true, ...payload });
     assert.equal(cookie[0], 'rosharan_jwt'); assert.equal(typeof cookie[1], 'string');
-    assert.deepEqual(cookie[2], { path: '/', httpOnly: true, secure: false, maxAge: 30 * 24 * 60 * 60, sameSite: 'lax' });
+    assert.deepEqual(cookie[2], { path: '/', httpOnly: true, secure: false, maxAge: 7 * 24 * 60 * 60, sameSite: 'lax' });
   } finally { globalThis.fetch = saved; }
 });
 
@@ -112,7 +114,7 @@ test('proxy user budget survives new JWTs, changed keys, and client addresses', 
   try {
     for (let i = 0; i < 61; i++) {
       registerTornKeyOwner(`dummy-session-${i}`, 200000 + i);
-      const token = await signJwt({ ...payload, id: 67890, nonce: i });
+      const token = await signJwt({ ...payload, id: 67890 },`dummy-session-${i}`);
       const response = await GET({ params: { path: 'faction/55523/members' }, clientAddress: `127.6.0.${i}`,
         request: new Request('http://localhost/api/torn/faction/55523/members', { headers: { 'X-Torn-ApiKey': `dummy-session-${i}`, cookie: `rosharan_jwt=${token}` } }) } as any);
       assert.equal(response.status, i < 60 ? 200 : 429);

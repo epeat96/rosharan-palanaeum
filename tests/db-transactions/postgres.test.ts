@@ -20,10 +20,21 @@ test('disposable Postgres transaction cleanup', { skip: !enabled, timeout: 90000
   process.env.JWT_SECRET = 'db-transaction-fixture-only-secret-at-least-32-characters';
   const { getPool } = await import('../../src/lib/db');
   const importPool = getPool();
-  const { signJwt } = await import('../../src/lib/jwt');
-  const { POST: attacksPost } = await import('../../src/pages/api/war/fetch-attacks');
-  const { POST: revivesPost } = await import('../../src/pages/api/war/fetch-revives');
-  const token = await signJwt({ id: 7, name: 'Fixture', factionId: 55523, position: 'Member' });
+  // Exercise transaction-backed import persistence directly: HTTP compatibility
+  // URLs now enqueue jobs, so these lock/cancellation tests must not depend on
+  // synchronous request lifetime or session signing.
+  const { createImportHandler } = await import('../../src/lib/import-handler');
+  const { withDbTransaction } = await import('../../src/lib/db');
+  const schema = await import('../../src/lib/schema');
+  const importPost = (endpoint: 'attacks'|'revives') => {
+    const table = schema[endpoint];
+    const handler=createImportHandler({endpoint,mapRow:(row:{id:number})=>row,
+      getAuth:async()=>({id:7,factionId:55523}),
+      insertBatch:(values,remaining)=>withDbTransaction(remaining,async tx=>tx.insert(table).values(values).onConflictDoNothing().returning({id:table.id})),
+    });
+    return ({request}:{request:Request})=>handler(request);
+  };
+  const attacksPost=importPost('attacks'), revivesPost=importPost('revives');
   const payout = { version: 1 } as any;
   const oldFetch = globalThis.fetch;
   try {
@@ -197,7 +208,7 @@ test('disposable Postgres transaction cleanup', { skip: !enabled, timeout: 90000
         ? { profile: { id: 7 }, faction: { id: 55523 } }
         : { [endpoint]: [{ id: 101 }, { id: 102 }], _metadata: { links: { next: null } } }));
       const request = () => new Request('https://app.test/import', { method: 'POST',
-        headers: { 'X-Torn-ApiKey': 'a'.repeat(32), cookie: `rosharan_jwt=${token}` }, body: JSON.stringify({ from: 1, to: 100 }) });
+        headers: { 'X-Torn-ApiKey': 'a'.repeat(32) }, body: JSON.stringify({ from: 1, to: 100 }) });
       await t.test(`${endpoint} conflicting insert cannot return a busy/open transaction to the pool`, async () => {
         const holder = await fixture.admin.connect();
         let victimPid = 0;

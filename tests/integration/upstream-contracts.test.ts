@@ -9,7 +9,8 @@ const { verifyImportCredential } = await import('../../src/lib/import-credential
 const { RequestLimitError } = await import('../../src/lib/request-limits');
 const { UpstreamError } = await import('../../src/lib/upstream-fetch');
 const { fetchTornApi } = await import('../../src/lib/torn-api');
-const { unitSessionToken: signJwt } = await import('../helpers/session-fixture');
+const { unitSessionToken: signJwt,installUnitSessionFixture } = await import('../helpers/session-fixture');
+await installUnitSessionFixture();
 const { db } = await import('../../src/lib/db');
 const live = await import('../../src/pages/api/war/report');
 const times = await import('../../src/pages/api/war/get-war-times');
@@ -100,7 +101,7 @@ test('live enrichment makes one fresh proof and one session-scoped roster reques
     const path = new URL(String(input)).pathname; paths.push(path);
     return result(path === '/v2/user' ? profile() : { members: [{ id: auth.id, name: 'Verified name', position: 'Knight' }] });
   });
-  t.mock.method(db, 'select', () => ({ from: () => ({ where: () => ({ orderBy: async () => [] }) }) }) as any);
+  t.mock.method(db, 'select', () => ({ from: () => ({ where: () => ({ orderBy: () => ({limit:async()=>[]}) }) }) }) as any);
   assert.equal((await live.GET({ request: await apiRequest('report?from=1&to=2', 'fresh-enrichment-dummy') } as any)).status, 200);
   assert.deepEqual(paths, ['/v2/user', '/v2/faction/55523/members']);
 });

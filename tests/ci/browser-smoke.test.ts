@@ -1,28 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { request } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Page, type Request } from 'playwright';
-import { SignJWT } from 'jose';
+import { databaseSessionToken } from '../helpers/session-fixture';
 import pg from 'pg';
 import { disposableDatabaseUrl, disposableRuntimeDatabaseUrl } from '../helpers/dependencies-database';
 
+const encryptionKey=randomBytes(32).toString('base64');
 const secret = 'ci-only-disposable-jwt-secret-000000000000';
 const reportName = 'CI disposable chart fixture';
 const source = { version: 1, from: 1, to: 100, warId: '42', warResult: 'victory' };
-const report = {
-  warControlsSource: source,
-  meta: { ourFactionId: 55523, opposingFactionName: 'Disposable opponent', factionMeanValidScore: 4,
-    totalDefensiveHosps: 0, totalDefensiveRevives: 0, totalOffensiveRevives: 0 },
-  attacks: { total: 8, totalValid: 8, totalInvalid: 0, inside: 8, validOutside: 0, invalidOutside: 0, uniqueAttackers: 2,
-    raw: [], members: [6, 2].map((score, index) => ({ attackerId: index + 100, member: `CI Member ${index + 1}`,
-      rank: 'Knight', total: score, totalValid: score, totalInvalid: 0, inside: score, validOutside: 0,
-      invalidOutside: 0, defensiveHosps: 0, defensiveRevives: 0, offensiveRevives: 0, validScore: score,
-      shareTier: '1.0x', deviationPct: index ? -50 : 50, effectiveShares: 1, losses: index + 1 })) },
-  revives: { total: 0, successful: 0, failed: 0, uniqueRevivers: 0, members: [], raw: [] },
-};
 
 function rawRequest(port: number, path: string, host: string): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -48,6 +39,7 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   let logs = '';
   let roleCreated = false;
+  let fixtureSessionId:string|undefined;
   let page: Page | undefined;
   const pending = new Map<Request, string>();
   const resources: string[] = [];
@@ -61,6 +53,9 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     if (resources.length > 60) resources.shift();
   };
   try {
+    await pool.query('DELETE FROM torn_shared_reservations WHERE owner_id=100');
+    await pool.query('DELETE FROM torn_shared_aliases WHERE owner_id=100');
+    await pool.query("DELETE FROM torn_shared_cooldowns WHERE identity='owner:100'");
     // The guarded database is disposable; the app gets DML-only privileges and a fixed long dummy password.
     await pool.query("CREATE ROLE rosharan_ci_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'ci-runtime-only-disposable-2026'");
     roleCreated = true;
@@ -72,10 +67,20 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     try {
       await assert.rejects(runtimePool.query('CREATE TABLE must_not_create (id int)'), (error: any) => error.code === '42501');
     } finally { await runtimePool.end(); }
-    await pool.query('INSERT INTO reports (name, faction_id, created_at, data, war_result) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (name, faction_id) DO UPDATE SET data = excluded.data',
+    const {generateSnapshot}=await import('../../src/lib/report-snapshot');
+    const fixtureAttacks=Array.from({length:8},(_,id)=>({id:id+1,started:id+1,attacker_id:id<6?100:101,
+      attacker_name:id<6?'CI Member 1':'CI Member 2',attacker_faction_id:55523,defender_id:999,
+      defender_name:'Opponent',defender_faction_id:999,defender_faction_name:'Disposable opponent',
+      mod_war:2,chain:id+1,result:'Hospitalized',respect_gain:1,mod_fair_fight:2,mod_group:1,mod_retaliation:1,mod_overseas:1,mod_chain:1}));
+    fixtureAttacks.push({...fixtureAttacks[0],id:99,attacker_id:999,attacker_faction_id:999,defender_id:100,defender_faction_id:55523});
+    const snapshot=generateSnapshot(fixtureAttacks as any,[],{factionId:55523,from:1,to:100,warId:42,outcome:'victory',outcomeSource:'leadership-override',generatedAt:Date.now(),rosterAt:Date.now(),roster:[{id:100,name:'CI Member 1',role:'Knight'},{id:101,name:'CI Member 2',role:'Knight'}],coverage:{status:'unknown',attacks:8,revives:0}});
+    const report={...snapshot,warControlsSource:source};
+    await pool.query(`INSERT INTO reports (name, faction_id, created_at, data, war_result, snapshot_trust) VALUES ($1, $2, $3, $4, $5, 'server-generated') ON CONFLICT (name, faction_id) DO UPDATE SET data = excluded.data, snapshot_trust='server-generated'`,
       [reportName, 55523, Date.now(), JSON.stringify(report), 'victory']);
-    server = spawn(process.execPath, ['dist/server/entry.mjs'], {
-      env: { ...process.env, NODE_ENV: 'production', TORN_LIMIT_MODE: 'single-instance', TORN_CLIENT_IP_MODE: 'shared', HOST: '127.0.0.1', PORT: String(port), DATABASE_URL: runtimeUrl, JWT_SECRET: secret,
+    const fixture=await databaseSessionToken(pool,{id:100,name:'CI Member 1',factionId:55523,position:'Knight'},encryptionKey,secret);
+    fixtureSessionId=fixture.id;
+    server = spawn(process.execPath, ['--import',new URL('../helpers/browser-upstream.mjs',import.meta.url).pathname,'dist/server/entry.mjs'], {
+      env: { ...process.env, NODE_ENV: 'production', TORN_LIMIT_MODE: 'single-instance', TORN_CLIENT_IP_MODE: 'shared', HOST: '127.0.0.1', PORT: String(port), DATABASE_URL: runtimeUrl, JWT_SECRET: secret, SESSION_ENCRYPTION_KEY: encryptionKey, CI_SMOKE_UPSTREAM_KEY: fixture.key,
         SERVER_CERT_PATH: '', SERVER_KEY_PATH: '' }, stdio: ['ignore', 'pipe', 'pipe'],
     });
     server.stdout!.on('data', chunk => { logs = (logs + chunk).slice(-20_000); });
@@ -111,25 +116,20 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     page.on('pageerror', error => errors.push(error.message));
     const privatePage = await fetch(`${origin}${base}/`, { redirect: 'manual' });
     assert.equal(privatePage.status, 302);
-    assert.equal(privatePage.headers.get('Location'), `${base}/login`);
+    const loginTarget=new URL(privatePage.headers.get('Location')!,origin);
+    assert.equal(loginTarget.pathname,`${base}/login`);
+    if(loginTarget.search)assert.equal(loginTarget.searchParams.get('returnTo'),`${base}/`);
     assert.equal(privatePage.headers.get('Cache-Control'), 'private, no-store');
     assert.equal((await page.goto(`${origin}${base}/login`))?.status(), 200);
-    await page.locator('#auth-gate-overlay').waitFor({ state: 'visible' });
+    await page.locator('#auth-api-key-input').waitFor({ state: 'visible' });
     assert.match(await page.title(), /Rosharan Palanaeum/);
     assert.equal(await page.locator('aside').count(), 0, 'Anonymous login does not render private navigation');
-    assert.equal(await page.locator('main').count(), 0, 'Anonymous login does not render private content');
+    assert.equal(await page.locator('main').count(),1,'Standalone login has a main landmark');
+    assert.equal(await page.getByRole('button',{name:'Load Report',exact:true}).count(),0,'Anonymous login does not render private report controls');
 
-    const token = await new SignJWT({ id: 100, name: 'CI Member 1', factionId: 55523, factionName: 'Rosharan Alliance', position: 'Knight' })
-      .setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('5m').sign(new TextEncoder().encode(secret));
-    await context.addCookies([{ name: 'rosharan_jwt', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
-    await context.addInitScript(() => {
-      localStorage.setItem('rosharan_auth_verified', 'true');
-      localStorage.setItem('rosharan_player_name', 'CI Member 1');
-      localStorage.setItem('rosharan_faction_id', '55523');
-      localStorage.setItem('rosharan_faction_position', 'Knight');
-    });
+    await context.addCookies([{ name: 'rosharan_jwt', value: fixture.token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
     const me = await context.request.get(`${origin}${base}/api/users/me`);
-    assert.equal(me.status(), 200, 'Dummy signed session accepted');
+    assert.equal(me.status(), 200, 'Persisted encrypted server session accepted');
     assert.equal((await me.json()).id, 100);
     assert.equal((await page.goto(`${origin}${base}/war`))?.status(), 200);
     const links = await page.locator('aside a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
@@ -138,25 +138,35 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     const retired = await context.request.post(`${origin}${base}/api/war/init-db`, { headers: { Origin: origin, 'Content-Type': 'application/json' }, data: {} });
     assert.equal(retired.status(), 410, 'HTTP migrations are retired');
     assert.equal(retired.headers()['cache-control'], 'private, no-store');
-    await page.getByRole('button', { name: reportName, exact: true }).click();
+    await page.getByRole('button', { name: `Open ${reportName}`, exact: true }).click();
+    await page.getByRole('button',{name:'Show charts',exact:true}).click();
     await page.locator('.recharts-surface').first().waitFor({ state: 'visible' });
     assert.ok(await page.locator('.recharts-surface').count() >= 2, 'Score and loss charts render');
     assert.ok(await page.locator('.recharts-bar-rectangle').count() > 0, 'Charts render actual bars');
     assert.equal(await page.locator('#auth-gate-overlay').count(), 0, 'Signed session dismisses gate');
     assert.equal(await page.getByLabel('War ID (optional override)').inputValue(), '42');
     await page.getByLabel('War ID (optional override)').fill('99');
-    assert.equal(await page.getByRole('link', { name: 'Accolades' }).getAttribute('href'), `${base}/war/accolades?reportName=${encodeURIComponent(reportName)}`, 'Saved snapshot navigation survives unrelated form changes');
-    assert.equal((await page.goto(`${origin}${base}/war/accolades?reportName=${encodeURIComponent(reportName)}`))?.status(), 200);
+    const accoladesHref=await page.getByRole('link',{name:'Accolades',exact:true}).getAttribute('href');
+    assert.ok(accoladesHref);const accoladesUrl=new URL(accoladesHref,origin);
+    assert.equal(accoladesUrl.pathname,`${base}/war/accolades`);
+    assert.match(accoladesUrl.searchParams.get('reportId')??'',/^[a-f0-9-]{36}$/);
+    assert.equal(accoladesUrl.searchParams.get('revision'),'1');
+    assert.equal((await page.goto(accoladesUrl.toString()))?.status(),200);
     await page.locator('svg[data-icon]').first().waitFor({ state: 'visible' });
     assert.ok(await page.locator('svg[data-icon]').count() > 0, 'astro-icon resolves bundled game icons');
-    // Exercise real login/proxy middleware throttles without any valid Torn credential or upstream traffic.
-    for (let i = 0; i < 60; i++) {
-      const rejected = await context.request.get(`${origin}${base}/api/torn/faction/55523/members`, { headers: { 'X-Torn-ApiKey': 'invalid-key!' } });
-      assert.equal(rejected.status(), 401);
+    // Actual proxy session/owner limits; the preload supplies only this key's
+    // synthetic responses. Cold owner proof consumes one of the 60 reservations.
+    let proxyLimited:import('playwright').APIResponse|undefined;
+    let successful=0;
+    for(let i=0;i<61;i++){
+      const response=await context.request.get(`${origin}${base}/api/torn/faction/55523/members`,{headers:{'X-Torn-ApiKey':'invalid-key!'}});
+      if(response.status()===429){proxyLimited=response;break;}
+      assert.equal(response.status(),200);successful++;
     }
-    const proxyLimited = await context.request.get(`${origin}${base}/api/torn/faction/55523/members`, { headers: { 'X-Torn-ApiKey': 'invalid-key!' } });
-    assert.equal(proxyLimited.status(), 429); assert.ok(Number(proxyLimited.headers()['retry-after']) >= 1);
-    const proxyError = await proxyLimited.json(); assert.equal(proxyError.requestId, proxyLimited.headers()['x-request-id']);
+    assert.ok(successful>=59&&successful<=60,'cold proof plus proxy reads retain the 60-request bound');
+    assert.ok(proxyLimited,'proxy/owner budget must reject within 61 attempts');
+    assert.ok(Number(proxyLimited.headers()['retry-after'])>=1);
+    const proxyError=await proxyLimited.json();assert.equal(proxyError.requestId,proxyLimited.headers()['x-request-id']);
     // One login reservation was spent above; another 299 complete the aggregate300 fixture window.
     for (let i = 0; i < 299; i++) {
       const rejected = await context.request.post(`${origin}${base}/api/auth/login`, { headers: { Origin: origin }, data: {} });
@@ -194,6 +204,10 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
       await pool.query('DROP OWNED BY rosharan_ci_runtime');
       await pool.query('DROP ROLE rosharan_ci_runtime');
     }
+    if(fixtureSessionId)await pool.query('DELETE FROM sessions WHERE id=$1',[fixtureSessionId]);
+    await pool.query('DELETE FROM torn_shared_reservations WHERE owner_id=100');
+    await pool.query('DELETE FROM torn_shared_aliases WHERE owner_id=100');
+    await pool.query("DELETE FROM torn_shared_cooldowns WHERE identity='owner:100'");
     await pool.end();
   }
 });

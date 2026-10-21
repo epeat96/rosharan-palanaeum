@@ -23,7 +23,9 @@ export async function disposablePostgres() {
       catch { await new Promise(resolve => setTimeout(resolve, 100)); }
     }
     if (!ready) throw new Error('Disposable Postgres did not become ready');
-    for (const migration of ['0000_overconfident_proemial_gods', '0001_adorable_malice', '0002_burly_spacker_dave', '0003_productive_slayback']) {
+    const journal=JSON.parse(await readFile(new URL('../../drizzle/meta/_journal.json',import.meta.url),'utf8'));
+    for (const {tag:migration} of journal.entries) {
+      if(!/^\d{4}_[a-z0-9_]+$/.test(migration))throw new Error('Invalid committed fixture migration tag');
       await admin.query(await readFile(new URL(`../../drizzle/${migration}.sql`, import.meta.url), 'utf8'));
     }
     const fixtureAdmin = admin;
