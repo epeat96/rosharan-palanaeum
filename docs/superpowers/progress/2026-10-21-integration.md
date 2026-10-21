@@ -94,7 +94,16 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | final deferred-updater fix/report | `83a23d1a588eefb46040903f891c64d3413adc0c` | `626d2a005af98a3505cd462c645a96999f46b29f` |
 | final deferred-updater fix/report | `e31af11c0296e6521f01ef7edcb963fd2cbc9ff3` | `dc16af99718d43227e10714a2764ae510ba3478a` |
 | final deferred-updater fix/report | `de4712fff931f56270a0e2eb8d061583c44c282b` | `92fa7c4b8f0ab632cb168415ccd69a2096539717` |
-| legacy fixture PG modernization (review pending) | `1645db37c0f80035bd946c5ae457546b9a8c052f` | `dc2b7b809d931dbbbcada73a32d75be076599f99` |
+| legacy fixture PG modernization (independently CLEAR) | `1645db37c0f80035bd946c5ae457546b9a8c052f` | `dc2b7b809d931dbbbcada73a32d75be076599f99` |
+
+| legacy fixture current PG | `5df3df7bfe6a3ea54517b12172c4451c66231e2b` | `303c942d676e82d3ee096e9ae2048de7bfa2d64f` |
+| legacy fixture browser/routes | `3f48ed448c4be7b950fedeaf25b67b55fe782657` | `c43864522c31864e33951b4c4489418f0e95d98b` |
+| legacy fixture final mapping/adapters | `f946279a5fc55fd174a72ee279d6ed9d9706364b` | `7719534b3ef48bea1eeffb8df19f6a07791e5b10` |
+| coordinator final reviews/user decision | `9b0d2a8a04f02ce3b171600377035daca4701c0e` | `1b7218962663dccba4d1c7f4043022980741b4d3` |
+| pagination RED controls | `e83bd4975ca9731564f9456375a7ca678fe9d4d8` | `0a1a56452bf450ec4b47a643c9f599140df07201` |
+| pagination source fix | `20d1b154d7b7ba1449a7a8e647c78248c2dbf358` | `59fda7dac88fdee704eef92e5ab003ecc32a9e2a` |
+| pagination owner evidence | `5a59ee971ef0952a0ac1cbeddc894d3d3c09baf8` | `425327f4410e39e00f5391c9a870c6c16178230b` |
+| coordinator pagination/fixture clearance | `811ee2e900a0ee24a4f1f04a59f235c8b4a62e86` | `099e04e7f23f318cd349dfb4dc8c811a3171f06b` |
 
 ## Checkpoints
 
@@ -191,3 +200,6 @@ Candidate must remain unaccepted until coordinator confirms track review gates a
 - User decision relayed by coordinator's durable ask reply/msg_bc6925860545: KEEP #31/#34 OPEN and MERGE ALL OTHER WORK after gates. Their native screenreader/physical-device evidence remains UNVERIFIED and is intentionally deferred, with no further manual-QA approval gate for other work. Coordinator owns publication/PR/merge; integration does not push or merge main. Preserve the separate intentional synthetic preview service.
 - Production raw/history pagination fix assigned ctx_bd91e5b4aff6; it independently reproduces original raw regression and supplies RED tests for both components plus changed-query/cancellation controls. Narrow source review and source-only immutable fix adoption still pending before one final canonical validation set/images.
 - Own disposable migration fixture now initializes its two guarded5459 roles independently and keeps setup inside finally-covered scope, so CI smoke's intentional runtime-role deletion cannot skip recreation merely because migration role already exists. This changes test lifecycle only; real partial-role/migration drill will run in final serial gates.
+
+- All final owned source/test fixes adopted through coordinator checkpoint811ee2e→099e04e. Pagination e83 RED controls and20d1 source guard plus5a59 owner evidence independently CLEARed by parent msg_ca7663f86ad6; no outstanding feature fix remains. Final canonical validation/release gates now queued, and pre-pagination screenshots will be refreshed after the final rebuilt app flows. Current clean source checkpoint is supplied directly to coordinator after this evidence/report commit.
+- Coordinator9b0d2a8→1b72189 docs adoption had one ledger conflict: retained the exact immutable coordinator ledger rather than adding integrator mappings/status. Later811ee2e→099e04e had an identical legacy-report addition already supplied by f946; content preserved mechanically. The root ledger remains coordinator-authored.
