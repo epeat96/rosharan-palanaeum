@@ -7,7 +7,7 @@ import ts from 'typescript';
 import React from 'react';
 import { setImmediate } from 'node:timers/promises';
 
-const fixture = { snapshotToken: 'trusted-fixture-token', snapshotId:'fixture-snapshot', meta: { opposingFactionName: 'Fixture' }, attacks: { raw: [{ started: 1772328600 }] }, revives: { raw: [{ timestamp: 1772335800 }] } };
+const fixture = { snapshotToken: 'trusted-fixture-token', snapshotId:'fixture-snapshot', meta: { ourFactionId:55523, opposingFactionName: 'Fixture' }, attacks: { raw: [{ started: 1772328600 }] }, revives: { raw: [{ timestamp: 1772335800 }] } };
 
 // Exercise actual event handlers and dependency reuse without a new DOM/test dependency.
 function harness(base = '/') {
@@ -49,11 +49,12 @@ function harness(base = '/') {
   const localRequire = createRequire(new URL('../../src/components/WarReport.tsx', import.meta.url));
   vm.runInNewContext(compiled, { module, exports: module.exports, URLSearchParams, Date, console, window: {location:{search:''}}, confirm: () => true, require(id: string) {
     if (id === 'react') return hooks;
+      if(id.endsWith('/client-session'))return {getSessionSnapshot:()=>({status:'loading',user:null}),subscribeSession:()=>()=>{}};
     if (id === '../lib/api-client') return { apiFetch: async (endpoint: string, options?: RequestInit) => {
       requests.push({ endpoint, options });
       if (holdSave && endpoint === '/api/war/reports' && options?.method === 'POST')
         await new Promise<void>(resolve => { releaseSave = resolve; });
-      const data = endpoint === '/api/users/me' ? { id: 714, can_manage_reports: canManageReports }
+      const data = endpoint === '/api/users/me' ? { id: 714, factionId: 55523, can_manage_reports: canManageReports }
         : endpoint.includes('get-war-times') ? { ...warTimes, warResult: result }
         : endpoint.includes('/reports/') ? {...savedData, report:{id:'saved-fixture',name:endpoint.includes('/reports/id/')?'Saved fixture':decodeURIComponent(endpoint.split('/').at(-1)!),revision:1,created_at:100,updated_at:100,archived_at:null}} : endpoint.includes('/report?') ? fixture
         : endpoint === '/api/war/reports' && !options?.method ? [{ name: 'Saved fixture', created_at: 100 }] : { inserted: 0 };
@@ -121,7 +122,7 @@ test('load does not migrate and Accolades stays within normalized base and loade
   assert.equal(h.find('a', () => true).href, href);
 });
 
-test('changing only fetched outcome refreshes the save callback', async () => {
+test('fetch-only outcome preserves snapshot; authoritative reload refreshes the save callback', async () => {
   const h = await adminHarness();
   const warInput = h.find('input', props => props.placeholder === 'e.g. 46631');
   warInput.onChange({ target: { value: '46631' } }); h.render();
@@ -129,6 +130,9 @@ test('changing only fetched outcome refreshes the save callback', async () => {
   h.find('input', props => props.placeholder === 'Report Name...').onChange({ target: { value: 'Fixture save' } }); h.render();
   h.setResult('defeat');
   await h.button('Fetch Data').onClick(); h.render();
+  assert.ok(h.find('p', props=>String(props.children).includes('Report range:')).children.includes('Outcome: victory'));
+  await h.button('Load Report').onClick(); h.render();
+  h.find('input', props=>props.placeholder==='Report Name...').onChange({target:{value:'Fixture save'}}); h.render();
   await h.button('Save As').onClick();
   const saved = h.requests.find(request => request.options?.method === 'POST' && request.endpoint === '/api/war/reports');
   assert.ok(saved);

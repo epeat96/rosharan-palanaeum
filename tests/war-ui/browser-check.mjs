@@ -96,7 +96,7 @@ try {
     let status = 200;
     let headers = { "Content-Type": "application/json" };
     const body = request.postData() ? JSON.parse(request.postData()) : null;
-    if (path === "/api/users/me") data = { id: 714, can_manage_reports: true };
+    if (path === "/api/users/me") data = { id: 714, factionId: 55523, can_manage_reports: true };
     else if (path === "/api/war/import-jobs" && request.method() === "GET") {
       data = failJobs ? {error:"Import history unavailable. Reconnect before starting an import."} : {ok:true,jobs:job?[job]:[]};
       status = failJobs ? 503 : 200;

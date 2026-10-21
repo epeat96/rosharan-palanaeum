@@ -47,6 +47,17 @@ test('fetch-only source outcome preserves loaded report and accolade snapshot pr
   h.outcome('defeat');await h.click('Fetch Data');
   assert.ok(h.text().includes('Outcome: victory'),'loaded outcome cannot change without a new report snapshot');
   assert.equal(h.summary().report.snapshotId,'snapshot-victory');
+  assert.ok(h.text().includes('Load Report to refresh its outcome and Accolades snapshot.'));
+  assert.equal(h.find('a',node=>node.props.href?.includes('snapshotId=')).href,'/war/accolades?snapshotId=snapshot-victory');
+  await h.click('Load Report');
+  assert.ok(h.text().includes('Outcome: defeat'));
+  assert.equal(h.summary().report.warResult,'defeat');
+  assert.equal(h.summary().report.snapshotId,'snapshot-defeat');
+  assert.equal(h.find('a',node=>node.props.href?.includes('snapshotId=')).href,'/war/accolades?snapshotId=snapshot-defeat');
+  h.name('Outcome reload');await h.click('Save As');
+  const saved=h.http.find(row=>row.endpoint==='/api/war/reports'&&row.options?.method==='POST');
+  assert.ok(saved);const body=JSON.parse(saved.options.body);
+  assert.equal(body.warResult,'defeat');assert.equal(body.snapshotToken,'token-defeat');
 });
 
 const source = {version:1,from:100,to:200,warId:null,warResult:'unknown'};
@@ -91,4 +102,85 @@ test('unmounted history JSON cannot publish import state or busy ACK',async()=>{
  const h=harness({importOnly:true});h.job(job());
  const release=h.holdJSON('GET /api/war/import-jobs');await h.flush();h.unmount();const busy=h.busy.length;
  release();await h.flush();assert.equal(h.busy.length,busy);assert.equal(posts(h).length,0);
+});
+
+
+test('post-await import guard reads verified identity even before a replacement render',async()=>{
+ const held=deferred<typeof source>();const h=harness({importOnly:true,resolveSource:()=>held.promise});await h.flush();
+ const pending=h.button('Fetch Data').onClick();h.actor(67890,53765);held.resolve(source);await pending;await h.flush();
+ assert.equal(posts(h).length,0,'a stale prop cannot authorize the next cookie account');
+});
+
+test('a same-faction permission outage retains pending and uncertainty across recovery',async()=>{
+ const h=harness();await h.flush();await h.click('A');h.hold('confirm');h.fail('network');
+ const pending=h.click('Confirm paid');await h.flush();
+ h.permissionsUnavailable(true);h.sessionChange('permissions');await h.flush();
+ h.permissionsUnavailable(false);await h.click('Retry permissions');
+ assert.equal(h.summary().payoutPending,true);assert.ok(h.links().every(link=>!link.href));
+ h.release();await pending;
+ assert.equal(h.summary().payoutRequiresReload,true,'unknown sent write remains a reload barrier');
+ assert.equal(h.summary().payoutPending,false);
+});
+
+test('late original-account payout uncertainty survives switching away and back until reload',async()=>{
+ const h=harness();await h.flush();await h.click('A');h.hold('confirm');h.fail('network');
+ const pending=h.click('Confirm paid');await h.flush();
+ h.actor(67890,53765);h.sessionChange('login');await h.flush();
+ h.release();await pending;
+ h.actor(12345,55523);h.sessionChange('login');await h.flush();
+ assert.ok(!h.text().includes('Viewing: A'));await h.click('A');
+ assert.equal(h.summary().report.payout.distribution[0].paid,true,'only authoritative return load reconciles sent write');
+ assert.equal(h.requests.length,1);
+});
+
+test('current payout ACK while historical JSON waits cannot change the returned historical snapshot',async()=>{
+ const h=harness();await h.flush();await h.click('A');h.hold('confirm');
+ const pending=h.click('Confirm paid');await h.flush();
+ const release=h.holdJSON('GET /api/war/reports/id/A?revision=1');const history=h.openRevision('A',1);await h.flush();
+ h.release();await pending;release();await history;
+ assert.equal(h.summary().report.payout.distribution[0].paid,false);
+ await h.click('A');assert.equal(h.summary().report.payout.distribution[0].paid,true);
+});
+
+
+test('stale import start handler cannot retry an already-sent unacknowledged write',async()=>{
+ const h=harness({importOnly:true});await h.flush();h.failImport();const stale=h.button('Fetch Data').onClick;
+ await stale();await h.flush();assert.equal(h.button('Fetch Data').disabled,true);
+ await stale();await h.flush();assert.equal(posts(h).length,1,'reconnect is required after an uncertain POST');
+});
+
+test('duplicate import clicks before render dispatch one POST',async()=>{
+ const held=deferred<typeof source>();const h=harness({importOnly:true,resolveSource:()=>held.promise});await h.flush();
+ const stale=h.button('Fetch Data').onClick;const first=stale();const second=stale();held.resolve(source);
+ await Promise.all([first,second]);await h.flush();assert.equal(posts(h).length,1);
+});
+
+test('WarReport delayed war-times JSON cannot mutate UTC inputs or start an import after session switch',async()=>{
+ const h=harness();await h.flush();h.input('war-controls-war-id','46631');
+ const before=h.find('input',node=>node.props.id==='war-controls-start-date').value;
+ const release=h.holdJSON('GET /api/war/get-war-times?warId=46631');
+ const pending=h.click('Fetch Data');await h.flush();h.actor(67890,53765);h.sessionChange('login');await h.flush();
+ release();await pending;
+ assert.equal(h.http.filter(row=>row.endpoint==='/api/war/import-jobs'&&row.options?.method==='POST').length,0);
+ assert.equal(h.find('input',node=>node.props.id==='war-controls-start-date').value,before);
+});
+
+test('same-account permission recovery retains pending payout even after an account round trip',async()=>{
+ const h=harness();await h.flush();await h.click('A');h.hold('confirm');
+ const pending=h.click('Confirm paid');await h.flush();
+ h.actor(67890,55523);h.sessionChange('login');await h.flush();await h.click('A');
+ assert.equal(h.summary().reportIdentity,'67890:55523:A');assert.equal(h.summary().payoutPending,false);
+ h.actor(12345,55523);h.sessionChange('login');await h.flush();await h.click('A');
+ assert.equal(h.summary().reportIdentity,'12345:55523:A');assert.equal(h.summary().payoutPending,true);
+ assert.ok(h.links().every(link=>!link.href));h.release();await pending;
+ assert.equal(h.summary().report.payout.distribution[0].paid,true);
+});
+
+
+test('verified session-store account change revokes the old report without a DOM login notification',async()=>{
+ const h=harness();await h.flush();await h.click('A');
+ const origin={reportIdentity:h.summary().reportIdentity,reportName:'A'};const begin=h.summary().onPayoutBegin;
+ h.actor(67890,53765);h.publishSession();
+ assert.equal(begin(origin),undefined,'subscriber revokes old action synchronously');
+ await h.flush();assert.ok(!h.text().includes('Viewing: A'));assert.equal(h.links().length,0);
 });

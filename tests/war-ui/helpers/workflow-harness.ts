@@ -15,11 +15,14 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   const root = resolve(options.importOnly?'src/components/war/ImportJobsPanel.tsx':'src/components/WarReport.tsx');
   let mounted=true;
   let importJob:any=null;
+  let importFailure=false;
   const busy:boolean[]=[];
   const listeners = new Set<(event:any)=>void>();
   let actor = {id:12345,factionId:55523};
   const holds = new Map<string, {promise:Promise<void>; release:()=>void}>();
   const http: any[] = [];
+  const sessionObservers=new Set<()=>void>();
+  let sessionSnapshot:any={status:"loading",user:null};
   let warResult = 'victory';
   const contexts = new Map<string, any>();
   const modules = new Map<string, any>();
@@ -29,7 +32,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   let refused = false, refusalStatus = 400;
   let heldReport: string | undefined, releaseReport: (() => void) | undefined;
   let summaryProps: any, historyProps: any;
-  let permissionsUnavailable=false; let sessionListener: ((event:any)=>void)|undefined;
+  let permissionsUnavailable=false;
   let hold: string | undefined, release: (() => void) | undefined;
   let conflict = false;
   let failure: '500' | 'network' | undefined, committed = true;
@@ -79,8 +82,10 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   async function respond(endpoint: string, options?: RequestInit) {
     if (endpoint === '/api/users/me') return permissionsUnavailable ? Response.json({error:'Unavailable'},{status:503}) : Response.json({ ...actor, can_manage_reports: true, can_manage_payouts: true });
     if (endpoint.includes('/get-war-times?')) return Response.json({start:1772323200,end:1772409599,warResult});
-    if(endpoint.startsWith('/api/war/report?')) return Response.json({...reports.A,snapshotToken:'token',snapshotId:'snapshot-victory',warResult:'victory'});
+    if(endpoint.startsWith('/api/war/report?')) return Response.json({...reports.A,snapshotToken:`token-${warResult}`,snapshotId:`snapshot-${warResult}`,warResult,provenance:{version:1,from:1772323200,to:1772409599,warId:'46631',factionId:actor.factionId,outcome:warResult}});
+    if(endpoint.startsWith('/api/war/import-jobs')&&options?.method==='POST'&&importFailure)return Response.json({error:'Import outcome is unconfirmed. Reconnect before retrying.'},{status:503});
     if (endpoint.startsWith('/api/war/import-jobs')) return Response.json({ok:true,jobs:importJob?[importJob]:[],job:importJob});
+    if (endpoint==='/api/war/reports' && options?.method==='POST') return Response.json({id:'A',revision:1});
     if (endpoint.startsWith('/api/war/reports?')) return Response.json(['A','B'].map((name,i)=>({id:name,name,revision:1,created_at:i+1,updated_at:i+1,archived_at:null,war_result:'unknown'})));
     if (endpoint.startsWith('/api/war/reports/')) {
       const name = decodeURIComponent(endpoint.split('?')[0].split('/').at(-1)!);
@@ -111,9 +116,10 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     const source = readFileSync(sourcePath, 'utf8').replaceAll('import.meta.env.BASE_URL', "'/'");
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
     const nativeRequire = createRequire(path);
-    vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, AbortController, setTimeout, clearTimeout, confirm: () => true, window: { location: { search:'',reload() {} }, addEventListener(name:string,listener:any){if(name==='rosharan_session_changed')listeners.add(listener);},removeEventListener(name:string,listener:any){listeners.delete(listener);} }, require(id: string) {
+    vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, AbortController, setTimeout, clearTimeout, confirm: () => true, window: { location: { search:'',reload() {} }, addEventListener(name:string,listener:any){if(name==='rosharan_session_changed')listeners.add(listener);},removeEventListener(_name:string,listener:any){listeners.delete(listener);} }, require(id: string) {
       if (id === 'react') return { ...React, ...hooks };
       if (id.endsWith('/api-client')) return { apiFetch };
+      if(id.endsWith('/client-session'))return {getSessionSnapshot:()=>sessionSnapshot,subscribeSession:(listener:()=>void)=>{sessionObservers.add(listener);return ()=>sessionObservers.delete(listener);}};
       if (/\/(KpiTile|DeviationChart|AttacksTable|RevivesTable|LossesChart|ReportCharts)$/.test(id)) return { default: () => null, [id.split('/').at(-1)!]: () => null };
       if (id.startsWith('.')) {
         const bases = [resolve(dirname(path), id), resolve(dirname(sourcePath), id)];
@@ -143,7 +149,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
         }
         return { type: node.type, props: { ...props, children: walk(props.children, path + '/children') } };
       }
-      tree = walk(mounted?React.createElement(Parent,options.importOnly?{identityKey:`${actor.id}:${actor.factionId}`,resolveSource:options.resolveSource??(async()=>({from:100,to:200})),disabled:false,onBusyChange:(value:boolean)=>{busy.push(value);}}:null):null, 'root');
+      tree = walk(mounted?React.createElement(Parent,options.importOnly?{identityKey:`${actor.id}:${actor.factionId}`,isIdentityCurrent:(key:string)=>key===`${actor.id}:${actor.factionId}`,resolveSource:options.resolveSource??(async()=>({from:100,to:200})),disabled:false,onBusyChange:(value:boolean)=>{busy.push(value);}}:null):null, 'root');
       frames.push(tree);
       for (const [key, ctx] of contexts) if (!seen.has(key)) { ctx.cells.forEach((cell: any) => cell?.cleanup?.()); contexts.delete(key); }
       for (const ctx of contexts.values()) { const effects = ctx.effects.splice(0); effects.forEach((fn: any) => fn()); }
@@ -159,9 +165,12 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   after(()=>{mounted=false;render();});
   return { reports, requests, http, busy, render,
     unmount(){mounted=false;render();},
-    job(value:any){importJob=value;}, flush, button, find,
+    job(value:any){importJob=value;},
+    failImport(){importFailure=true;}, flush, button, find,
     actor(id:number,factionId:number){actor={id,factionId};},
+    publishSession(){sessionSnapshot={status:"authenticated",user:{...actor,can_manage_reports:true}};for(const observer of [...sessionObservers])observer();render();},
     outcome(value:string){warResult=value;},
+    name(value:string){find('input',node=>node.props.placeholder==='Report Name...').onChange({target:{value}});render();},
     holdJSON(key:string){let release!:()=>void;const promise=new Promise<void>(done=>{release=done;});holds.set(key,{promise,release});return ()=>{holds.delete(key);release();};}, clearFrames: () => { frames.length = 0; },
     frameLinks: () => frames.flatMap(frame => nodes(frame).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props)), summary: () => summaryProps, text: () => text(tree),
     links: () => nodes(tree).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props),

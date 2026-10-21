@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { apiFetch } from "../lib/api-client";
+import { getSessionSnapshot, subscribeSession } from "../lib/client-session";
 import type { PayoutChange, PayoutOrigin } from "../lib/payout-client";
 import type { ReportData, PayoutPlan } from "./war/types";
 import { WarReportSummary } from "./war/WarReportSummary";
@@ -107,8 +108,12 @@ export default function WarReport() {
     "loading" | "ready" | "error"
   >("loading");
   const permissionRequest = useRef(0);
-  const [sessionUserId, setSessionUserId] = useState<number | null>(null);
-  const sessionUserIdRef = useRef<number | null>(null);
+  const [sessionIdentity, setSessionIdentity] = useState<string | null>(null);
+  const sessionIdentityRef = useRef<string | null>(null);
+  const knownAccount = useRef<string | null>(null);
+  const reportOwner = useRef<string | null>(null);
+  const identityGeneration = useRef(0);
+  const mounted = useRef(true);
   const payoutCache = useRef(
     new Map<
       string,
@@ -137,17 +142,25 @@ export default function WarReport() {
     permissionsStatus === "ready" &&
     !historicalRevision &&
     !currentSaved?.archived_at;
-  const savedIdentity = (name: string, data: ReportData): string | null => {
+  const savedIdentity = (
+    name: string,
+    data: ReportData,
+    owner = sessionIdentityRef.current,
+  ): string | null => {
     const faction = data.meta?.ourFactionId;
-    return sessionUserIdRef.current &&
+    return owner &&
       Number.isSafeInteger(faction) &&
-      faction > 0
-      ? `${sessionUserIdRef.current}:${faction}:${encodeURIComponent(name)}`
+      faction > 0 &&
+      Number(owner.split(":")[1]) === faction
+      ? `${owner}:${encodeURIComponent(name)}`
       : null;
   };
   const reportIdentity =
-    report && currentReportName && sessionUserId
-      ? savedIdentity(currentReportName, report)
+    report &&
+    currentReportName &&
+    sessionIdentity &&
+    reportOwner.current === sessionIdentity
+      ? savedIdentity(currentReportName, report, reportOwner.current)
       : null;
   visibleIdentity.current = reportIdentity;
   if (
@@ -171,7 +184,8 @@ export default function WarReport() {
       const existing = payoutCache.current.get(origin.reportIdentity);
       if (
         !visiblePayoutMutable.current ||
-        !sessionUserIdRef.current ||
+        !mounted.current ||
+        !sessionIdentityRef.current ||
         visibleIdentity.current !== origin.reportIdentity ||
         !existing ||
         existing.reportName !== origin.reportName ||
@@ -211,88 +225,149 @@ export default function WarReport() {
       revision: existing.revision + 1,
     };
     payoutCache.current.set(change.reportIdentity, entry);
+    if (!mounted.current) return;
     setReport((current) =>
-      current && visibleIdentity.current === change.reportIdentity
+      current &&
+      !visibleSavedContext.current.historical &&
+      visibleIdentity.current === change.reportIdentity
         ? { ...current, ...(entry.payout ? { payout: entry.payout } : {}) }
         : current,
     );
   }, []);
 
+  // Discard account-bound views, but keep exact-origin payout barriers and ACKs.
+  const invalidateAccountState = useCallback(() => {
+    reportRequest.current++;
+    reportOwner.current = null;
+    visibleIdentity.current = null;
+    setReport(null);
+    setReportSource(null);
+    setCurrentReportName(null);
+    setCurrentSaved(null);
+    setHistoricalRevision(null);
+    setVersionOrigin(null);
+    setSaveConflict(null);
+    setSaveNameInput("");
+    setStatusMsg("");
+    setSessionEpoch((value) => value + 1);
+    setImportBusy(false);
+    setLoadingReport(false);
+    setHistoryRefresh((value) => value + 1);
+  }, []);
   const loadPermissions = useCallback(async () => {
     const attempt = ++permissionRequest.current;
+    identityGeneration.current++;
+    reportRequest.current++;
+    visiblePayoutMutable.current = false;
+    sessionIdentityRef.current = null;
+    setSessionIdentity(null);
+    setCanManageReports(false);
     setPermissionsStatus("loading");
+    setLoadingReport(false);
     try {
       const response = await apiFetch("/api/users/me");
       const data = response.ok ? await response.json() : null;
-      if (!Number.isSafeInteger(data?.id) || data.id <= 0)
+      if (
+        !Number.isSafeInteger(data?.id) || data.id <= 0 ||
+        !Number.isSafeInteger(data?.factionId) || data.factionId <= 0
+      )
         throw new Error("Permissions unavailable");
-      if (permissionRequest.current !== attempt) return;
+      if (!mounted.current || permissionRequest.current !== attempt) return;
+      const identity = `${data.id}:${data.factionId}`;
+      if (knownAccount.current && knownAccount.current !== identity)
+        invalidateAccountState();
+      knownAccount.current = identity;
+      sessionIdentityRef.current = identity;
+      setSessionIdentity(identity);
       setCanManageReports(data.can_manage_reports === true);
-      sessionUserIdRef.current = data.id;
-      setSessionUserId(data.id);
-      // A payout ACK may have arrived while permissions hid this identity.
-      // Reconcile the retained exact-user/report cache before actions return.
+      // Reconcile only the original account's current report, never a historical snapshot.
       setReport((current) => {
         const context = visibleSavedContext.current;
-        if (!current || !context.name || context.historical) return current;
-        const identity = `${data.id}:${current.meta.ourFactionId}:${encodeURIComponent(context.name)}`;
-        const known = payoutCache.current.get(identity)?.payout;
+        if (
+          !current || reportOwner.current !== identity ||
+          !context.name || context.historical
+        ) return current;
+        const key = savedIdentity(context.name, current, identity);
+        const known = key ? payoutCache.current.get(key)?.payout : undefined;
         return known
           ? { ...current, payout: mergeConfirmedPayout(current.payout, known) }
           : current;
       });
       setPermissionsStatus("ready");
     } catch {
-      if (permissionRequest.current !== attempt) return;
-      setCanManageReports(false);
-      sessionUserIdRef.current = null;
-      setSessionUserId(null);
+      if (!mounted.current || permissionRequest.current !== attempt) return;
       setPermissionsStatus("error");
     }
-  }, []);
+  }, [invalidateAccountState]);
   useEffect(() => {
+    mounted.current = true;
     void loadPermissions();
     const onSessionChange = (event: Event) => {
       visiblePayoutMutable.current = false;
+      sessionIdentityRef.current = null;
       setCanManageReports(false);
-      if (
-        (event as CustomEvent<{ reason?: string }>).detail?.reason !==
-        "permissions"
-      ) {
-        reportRequest.current++;
-        sessionUserIdRef.current = null;
-        visibleIdentity.current = null;
-        payoutCache.current.clear();
-        setSessionUserId(null);
-        setReport(null);
-        setReportSource(null);
-        setCurrentReportName(null);
-        setCurrentSaved(null);
-        setHistoricalRevision(null);
-        setVersionOrigin(null);
-        setSessionEpoch((value) => value + 1);
-        setImportBusy(false);
-        setLoadingReport(false);
-        setHistoryRefresh((value) => value + 1);
-      }
+      if ((event as CustomEvent<{ reason?: string }>).detail?.reason !== "permissions")
+        invalidateAccountState();
       void loadPermissions();
     };
+    // Focus/timer revalidation can publish an account switch without a DOM event.
+    const unsubscribe = subscribeSession(() => {
+      const snapshot = getSessionSnapshot();
+      if (snapshot.status === "authenticated" && snapshot.user) {
+        const identity = `${snapshot.user.id}:${snapshot.user.factionId}`;
+        if (identity !== sessionIdentityRef.current) {
+          visiblePayoutMutable.current = false;
+          sessionIdentityRef.current = null;
+          if (knownAccount.current && knownAccount.current !== identity)
+            invalidateAccountState();
+          void loadPermissions();
+        } else {
+          if (!snapshot.user.can_manage_reports) visiblePayoutMutable.current = false;
+          setCanManageReports(snapshot.user.can_manage_reports === true);
+        }
+      } else {
+        permissionRequest.current++;
+        identityGeneration.current++;
+        reportRequest.current++;
+        visiblePayoutMutable.current = false;
+        sessionIdentityRef.current = null;
+        setSessionIdentity(null);
+        setCanManageReports(false);
+        setLoadingReport(false);
+        setPermissionsStatus("error");
+        if (snapshot.status === "anonymous") invalidateAccountState();
+      }
+    });
+    // Reverify missed cross-tab changes before restoring actions on return.
+    const onFocus = () => { void loadPermissions(); };
     window.addEventListener?.("rosharan_session_changed", onSessionChange);
+    window.addEventListener?.("focus", onFocus);
     return () => {
+      mounted.current = false;
+      identityGeneration.current++;
+      reportRequest.current++;
       permissionRequest.current++;
       window.removeEventListener?.("rosharan_session_changed", onSessionChange);
+      window.removeEventListener?.("focus", onFocus);
+      unsubscribe();
     };
-  }, [loadPermissions]);
+  }, [loadPermissions, invalidateAccountState]);
 
   // Resolve and validate the source before any import/report request.
   const resolveTimes = useCallback(async (): Promise<WarControlsSource> => {
     if (rangeError) throw new Error(rangeError);
+    const owner = sessionIdentityRef.current;
+    const generation = identityGeneration.current;
+    const current = () => mounted.current && owner &&
+      sessionIdentityRef.current === owner && identityGeneration.current === generation;
+    if (!current()) throw new Error("Verify your session before loading a source.");
     if (warId.trim()) {
       setStatusMsg(`Fetching war details for ID ${warId.trim()}...`);
       const res = await apiFetch(
         `/api/war/get-war-times?warId=${encodeURIComponent(warId.trim())}`,
       );
       const data = await res.json();
+      if (!current()) throw new Error("The source session changed. Load the source again.");
       if (!res.ok) throw new Error(data.error || "Failed to fetch war details");
       const { start, end, warResult: fetchedResult } = data;
       const error = validateWarControlsRange(start, end, MAX_WAR_CONTROLS_DAYS);
@@ -328,11 +403,16 @@ export default function WarReport() {
       entry: SavedReportEntry;
       source: WarControlsSource;
     }) => {
-      if (saveLock.current) return;
+      if (saveLock.current || !sessionIdentityRef.current || !mounted.current) return;
+      const owner = sessionIdentityRef.current;
+      const generation = identityGeneration.current;
       const attempt = ++reportRequest.current;
+      const current = () => mounted.current && reportRequest.current === attempt &&
+        sessionIdentityRef.current === owner && identityGeneration.current === generation;
       setLoadingReport(true);
       try {
         const source = versionFrom?.source ?? (await resolveTimes());
+        if (!current()) return;
         const params = new URLSearchParams({
           from: String(source.from),
           to: String(source.to),
@@ -341,8 +421,11 @@ export default function WarReport() {
         const response = await apiFetch(`/api/war/report?${params}`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Report unavailable");
-        if (reportRequest.current !== attempt) return;
+        if (!current()) return;
         const loadedSource = sourceFromReport(data) ?? source;
+        if (Number(owner.split(":")[1]) !== data.meta?.ourFactionId)
+          throw new Error("Report identity changed. Reload under the current faction.");
+        reportOwner.current = owner;
         setReport(data);
         setReportSource(loadedSource);
         setWarResult(loadedSource.warResult);
@@ -358,12 +441,12 @@ export default function WarReport() {
         );
         setStatusMsg("Report loaded successfully.");
       } catch (err) {
-        if (reportRequest.current === attempt)
+        if (current())
           setStatusMsg(
             `Error loading report: ${err instanceof Error ? err.message : "Try loading again."}`,
           );
       } finally {
-        if (reportRequest.current === attempt) setLoadingReport(false);
+        if (current()) setLoadingReport(false);
       }
     },
     [resolveTimes],
@@ -371,8 +454,12 @@ export default function WarReport() {
 
   const loadSavedReport = useCallback(
     async (entry: Pick<SavedReportEntry, "id">, revision?: number) => {
-      if (saveLock.current) return;
+      if (saveLock.current || !sessionIdentityRef.current || !mounted.current) return;
+      const owner = sessionIdentityRef.current;
+      const generation = identityGeneration.current;
       const attempt = ++reportRequest.current;
+      const current = () => mounted.current && reportRequest.current === attempt &&
+        sessionIdentityRef.current === owner && identityGeneration.current === generation;
       const revisions = new Map(
         [...payoutCache.current].map(([key, value]) => [key, value.revision]),
       );
@@ -386,10 +473,12 @@ export default function WarReport() {
           throw new Error(
             "Saved report unavailable. Reload history and try again.",
           );
-        if (reportRequest.current !== attempt) return;
+        if (!current()) return;
         const name = data.report.name;
         const source = sourceFromReport(data);
-        const identity = savedIdentity(name, data);
+        const identity = savedIdentity(name, data, owner);
+        if (!identity) throw new Error("Report identity changed. Reload under the current faction.");
+        reportOwner.current = owner;
         const cached = identity ? payoutCache.current.get(identity) : undefined;
         // Historical snapshots never reconcile a current payout uncertainty or pending operation.
         const payout = revision
@@ -428,12 +517,12 @@ export default function WarReport() {
           `Loaded saved report: ${name}${revision ? ` · read-only revision ${revision}` : ""}`,
         );
       } catch (err) {
-        if (reportRequest.current === attempt)
+        if (current())
           setStatusMsg(
             `Error loading saved report: ${err instanceof Error ? err.message : "Try again."}`,
           );
       } finally {
-        if (reportRequest.current === attempt) setLoadingReport(false);
+        if (current()) setLoadingReport(false);
       }
     },
     [],
@@ -460,6 +549,9 @@ export default function WarReport() {
     async (operation: "create" | "replace" | "version" = "create") => {
       if (
         !canManageReports ||
+        !mounted.current ||
+        !sessionIdentityRef.current ||
+        reportOwner.current !== sessionIdentityRef.current ||
         !report?.snapshotToken ||
         !saveNameInput.trim() ||
         saveLock.current
@@ -485,6 +577,10 @@ export default function WarReport() {
         );
         return;
       }
+      const owner = sessionIdentityRef.current;
+      const generation = identityGeneration.current;
+      const current = () => mounted.current && sessionIdentityRef.current === owner &&
+        identityGeneration.current === generation;
       saveLock.current = true;
       setIsSaving(true);
       try {
@@ -501,6 +597,7 @@ export default function WarReport() {
           }),
         });
         const data = await response.json();
+        if (!current()) return;
         if (!response.ok) {
           if (response.status === 409) {
             let existing = data.existing;
@@ -511,6 +608,7 @@ export default function WarReport() {
                 `/api/war/reports/${encodeURIComponent(saveNameInput.trim())}`,
               );
               const stored = lookup.ok ? await lookup.json() : null;
+              if (!current()) return;
               existing = stored?.report;
             }
             setSaveConflict(
@@ -543,13 +641,14 @@ export default function WarReport() {
         saveLock.current = false;
         await loadSavedReport({ id: data.id });
       } catch (err) {
+        if (!current()) return;
         setStatusMsg(
           `Save outcome is unconfirmed: ${err instanceof Error ? err.message : "Reload history before retrying."}`,
         );
         setHistoryRefresh((value) => value + 1);
       } finally {
         saveLock.current = false;
-        setIsSaving(false);
+        if (mounted.current) setIsSaving(false);
       }
     },
     [
@@ -564,17 +663,21 @@ export default function WarReport() {
     ],
   );
 
+  const isIdentityCurrent = useCallback((identity: string) =>
+    mounted.current && sessionIdentityRef.current === identity, []);
   const resolveImportSource = useCallback(async () => {
+    const owner = sessionIdentityRef.current;
+    const generation = identityGeneration.current;
     const source = await resolveTimes();
+    if (!mounted.current || owner !== sessionIdentityRef.current || generation !== identityGeneration.current)
+      throw new Error("The import session changed. Resolve the source again.");
     if (
-      !currentReportName &&
-      reportSource?.from === source.from &&
-      reportSource.to === source.to &&
-      reportSource.warId === source.warId
+      reportSource && (reportSource.from !== source.from || reportSource.to !== source.to ||
+        reportSource.warId !== source.warId || reportSource.warResult !== source.warResult)
     )
-      setWarResult(source.warResult);
+      setStatusMsg("The import source differs from the loaded report. Load Report to refresh its outcome and Accolades snapshot.");
     return source;
-  }, [resolveTimes, currentReportName, reportSource]);
+  }, [resolveTimes, reportSource]);
   const isRunning = importBusy;
   const controlsLocked = isRunning || loadingReport || isSaving;
   const payoutEntry = reportIdentity
@@ -734,6 +837,8 @@ export default function WarReport() {
       <ImportJobsPanel
         key={`imports:${sessionEpoch}`}
         resolveSource={resolveImportSource}
+        identityKey={sessionIdentity}
+        isIdentityCurrent={isIdentityCurrent}
         disabled={loadingReport || isSaving || Boolean(rangeError)}
         onBusyChange={setImportBusy}
       />

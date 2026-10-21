@@ -70,10 +70,14 @@ export function ImportJobDetails({ job }: { job: ImportJob }) {
 }
 export function ImportJobsPanel({
   resolveSource,
+  identityKey,
+  isIdentityCurrent,
   disabled,
   onBusyChange,
 }: {
   resolveSource: () => Promise<WarControlsSource>;
+  identityKey: string | null;
+  isIdentityCurrent: (identity: string) => boolean;
   disabled: boolean;
   onBusyChange: (busy: boolean) => void;
 }) {
@@ -83,19 +87,42 @@ export function ImportJobsPanel({
   const [error, setError] = useState("");
   const [reconnect, setReconnect] = useState(0);
   const alive = useRef(true);
-  const operation = useRef(false);
+  const operation = useRef(0);
+  const mutating = useRef(false);
+  const scope = useRef(identityKey);
+  scope.current = identityKey;
+  const currentJob = useRef(job);
+  currentJob.current = job;
   useEffect(() => {
     alive.current = true;
+    const revoke = () => {
+      scope.current = null;
+      operation.current++;
+      mutating.current = false;
+      setPending(false);
+      setConnected(false);
+      setJob(null);
+    };
+    window.addEventListener?.("rosharan_session_changed", revoke);
     return () => {
       alive.current = false;
+      operation.current++;
+      window.removeEventListener?.("rosharan_session_changed", revoke);
     };
   }, []);
   useEffect(() => {
-    onBusyChange(pending || active(job));
-  }, [pending, job?.status, onBusyChange]);
+    onBusyChange(Boolean(identityKey) && (pending || active(job)));
+  }, [pending, job?.status, identityKey, onBusyChange]);
   useEffect(() => {
     const controller = new AbortController();
     setConnected(false);
+    setJob(null);
+    setPending(false);
+    operation.current++;
+    mutating.current = false;
+    if (!identityKey) return () => controller.abort();
+    const current = () => alive.current && !controller.signal.aborted &&
+      scope.current === identityKey && isIdentityCurrent(identityKey);
     void apiFetch("/api/war/import-jobs", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok)
@@ -105,10 +132,12 @@ export function ImportJobsPanel({
         const data = await response.json();
         if (!Array.isArray(data.jobs))
           throw new Error("Import history unavailable.");
-        if (!controller.signal.aborted) {
+        if (current()) {
           setJob(
-            data.jobs.find((item: ImportJob) => active(item)) ??
-              data.jobs[0] ??
+            data.jobs.find((item: ImportJob) =>
+              item.factionId === Number(identityKey.split(":")[1]) && active(item)) ??
+              data.jobs.find((item: ImportJob) =>
+                item.factionId === Number(identityKey.split(":")[1])) ??
               null,
           );
           setConnected(true);
@@ -116,13 +145,15 @@ export function ImportJobsPanel({
         }
       })
       .catch((err) => {
-        if (!controller.signal.aborted) setError(err.message);
+        if (current()) setError(err.message);
       });
     return () => controller.abort();
-  }, [reconnect]);
+  }, [reconnect, identityKey]);
   useEffect(() => {
-    if (!active(job) || !connected) return;
+    if (!identityKey || !active(job) || !connected) return;
     const controller = new AbortController();
+    const current = () => alive.current && !controller.signal.aborted &&
+      scope.current === identityKey && isIdentityCurrent(identityKey);
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
@@ -133,31 +164,45 @@ export function ImportJobsPanel({
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (!data.job) throw new Error();
-        if (!controller.signal.aborted) {
+        if (current()) {
           setJob(data.job);
           setError("");
         }
       } catch {
-        if (!controller.signal.aborted)
+        if (current())
           setError(
             "Progress connection interrupted. The server job may still be running; reconnect to check it.",
           );
       }
-      if (!controller.signal.aborted) timer = setTimeout(poll, 2000);
+      if (current()) timer = setTimeout(poll, 2000);
     };
     timer = setTimeout(poll, 1000);
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [job?.id, job?.status, connected]);
+  }, [job?.id, job?.status, connected, identityKey]);
+  // A captured handler may be invoked again after an uncertain write settled.
+  // Only the render that observed the current operation may begin another one.
+  const observedOperation = operation.current;
   const mutate = async (action: "start" | "cancel" | "attacks" | "revives") => {
-    if (operation.current) return;
-    operation.current = true;
+    if (
+      !alive.current || !identityKey || scope.current !== identityKey || !isIdentityCurrent(identityKey) ||
+      disabled || operation.current !== observedOperation || mutating.current || pending || !connected ||
+      (action === "start"
+        ? active(currentJob.current)
+        : !job || currentJob.current?.id !== job.id ||
+          job.factionId !== Number(identityKey.split(":")[1]))
+    ) return;
+    mutating.current = true;
+    const attempt = ++operation.current;
+    const current = () => alive.current && scope.current === identityKey &&
+      isIdentityCurrent(identityKey) && operation.current === attempt;
     setPending(true);
     setError("");
     try {
       const source = action === "start" ? await resolveSource() : null;
+      if (!current()) return;
       const endpoint =
         action === "start"
           ? "/api/war/import-jobs"
@@ -178,12 +223,12 @@ export function ImportJobsPanel({
           data.error ||
             "Import outcome is unconfirmed. Reconnect before retrying.",
         );
-      if (alive.current) {
+      if (current()) {
         setJob(data.job);
         setConnected(true);
       }
     } catch (err) {
-      if (alive.current) {
+      if (current()) {
         setError(
           err instanceof Error
             ? err.message
@@ -192,8 +237,10 @@ export function ImportJobsPanel({
         setConnected(false);
       }
     } finally {
-      operation.current = false;
-      if (alive.current) setPending(false);
+      if (current()) {
+        mutating.current = false;
+        setPending(false);
+      }
     }
   };
   return (
@@ -211,7 +258,7 @@ export function ImportJobsPanel({
       <div className="theme-actions flex flex-wrap gap-2">
         <button
           className="btn btn-primary min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-          disabled={disabled || pending || !connected || active(job)}
+          disabled={!identityKey || disabled || mutating.current || pending || !connected || active(job)}
           onClick={() => mutate("start")}
         >
           {pending ? "Updating import…" : "Fetch Data"}

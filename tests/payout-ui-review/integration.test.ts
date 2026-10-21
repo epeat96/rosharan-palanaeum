@@ -21,7 +21,7 @@ function harness() {
   let refused = false, refusalStatus = 400;
   let heldReport: string | undefined, releaseReport: (() => void) | undefined;
   let summaryProps: any, historyProps: any;
-  let permissionsUnavailable=false; let sessionListener: ((event:any)=>void)|undefined;
+  let permissionsUnavailable=false; const sessionListeners=new Set<(event:any)=>void>();
   let hold: string | undefined, release: (() => void) | undefined;
   let conflict = false;
   let failure: '500' | 'network' | undefined, committed = true;
@@ -61,7 +61,7 @@ function harness() {
     },
   };
   async function apiFetch(endpoint: string, options?: RequestInit) {
-    if (endpoint === '/api/users/me') return permissionsUnavailable ? Response.json({error:'Unavailable'},{status:503}) : Response.json({ id: 12345, can_manage_reports: true, can_manage_payouts: true });
+    if (endpoint === '/api/users/me') return permissionsUnavailable ? Response.json({error:'Unavailable'},{status:503}) : Response.json({ id: 12345, factionId: 55523, can_manage_reports: true, can_manage_payouts: true });
     if (endpoint.startsWith('/api/war/import-jobs')) return Response.json({ok:true,jobs:[]});
     if (endpoint.startsWith('/api/war/reports?')) return Response.json(['A','B'].map((name,i)=>({id:name,name,revision:1,created_at:i+1,updated_at:i+1,archived_at:null,war_result:'unknown'})));
     if (endpoint.startsWith('/api/war/reports/')) {
@@ -93,8 +93,9 @@ function harness() {
     const source = readFileSync(sourcePath, 'utf8').replaceAll('import.meta.env.BASE_URL', "'/'");
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
     const nativeRequire = createRequire(path);
-    vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, AbortController, setTimeout, clearTimeout, confirm: () => true, window: { location: { reload() {} }, addEventListener(name:string,listener:any){if(name==='rosharan_session_changed')sessionListener=listener;},removeEventListener(){} }, require(id: string) {
+    vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, AbortController, setTimeout, clearTimeout, confirm: () => true, window: { location: { reload() {} }, addEventListener(name:string,listener:any){if(name==='rosharan_session_changed')sessionListeners.add(listener);},removeEventListener(_name:string,listener:any){sessionListeners.delete(listener);} }, require(id: string) {
       if (id === 'react') return { ...React, ...hooks };
+      if(id.endsWith('/client-session'))return {getSessionSnapshot:()=>({status:'loading',user:null}),subscribeSession:()=>()=>{}};
       if (id.endsWith('/api-client')) return { apiFetch };
       if (/\/(KpiTile|DeviationChart|AttacksTable|RevivesTable|LossesChart|ReportCharts)$/.test(id)) return { default: () => null, [id.split('/').at(-1)!]: () => null };
       if (id.startsWith('.')) {
@@ -146,7 +147,7 @@ function harness() {
     hold(action: string, afterCommit = false) { hold = action; holdAfterCommit = afterCommit; }, release() { hold = undefined; release?.(); }, conflict() { conflict = true; },
     fail(mode: '500' | 'network', commit = true) { failure = mode; committed = commit; }, recover() { failure = undefined; refused = false; conflict = false; },
     refuse(status = 400) { refused = true; refusalStatus = status; },
-    permissionsUnavailable(value:boolean){permissionsUnavailable=value;}, sessionChange(reason:string){sessionListener?.({detail:{reason}});render();},
+    permissionsUnavailable(value:boolean){permissionsUnavailable=value;}, sessionChange(reason:string){for(const listener of [...sessionListeners])listener({detail:{reason}});render();},
     holdReport(name: string) { heldReport = name; }, releaseReport() { heldReport = undefined; releaseReport?.(); },
     draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
     input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
