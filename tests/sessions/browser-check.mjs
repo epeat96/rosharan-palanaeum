@@ -1,24 +1,26 @@
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {randomBytes} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
-import {chromium} from 'playwright';
-import pg from 'pg';
-const root=fileURLToPath(new URL('./fixture/',import.meta.url));
-const cli=fileURLToPath(new URL('../../node_modules/astro/bin/astro.mjs',import.meta.url));
-const database='postgresql://postgres:sessions_fixture_password_2026@127.0.0.1:5461/sessions_fixture';
-const pool=new pg.Pool({connectionString:database});
-await pool.query('DROP TABLE IF EXISTS sessions');
-await pool.query(readFileSync(new URL('../../drizzle/pending/sessions.sql',import.meta.url),'utf8'));
-await pool.query('CREATE TABLE IF NOT EXISTS users(id bigint PRIMARY KEY,faction_id bigint,name text,can_edit_guides boolean DEFAULT false)');
-const browser=await chromium.launch({headless:true});
+import {isolatedDevServer} from '../helpers/isolated-dev-server.mjs';
+const enabled=process.env.RUN_SESSION_BROWSER==='1';
+test('isolated session browser: hydration, blocked storage, deep links, logout truth and cross-tab authority', {
+ skip:enabled?false:'Set RUN_SESSION_BROWSER=1; requires fresh Docker/Postgres and Playwright',timeout:180000,
+},async()=>{
+const {disposablePostgres}=await import('../db-transactions/disposable-postgres.ts');
+const fixture=await disposablePostgres();
+const pool=fixture.admin;
+const {chromium}=await import('playwright');
+let browser;
 try {
+browser=await chromium.launch({headless:true});
+const root=fileURLToPath(new URL('./fixture/',import.meta.url));
 for(const base of ['/','/library','/library/']) {
-  const prefix=base.replace(/\/$/,'');const origin='http://127.0.0.1:4601';
-  const env={...process.env,NODE_ENV:'development',BASE_PATH:base,DATABASE_URL:database,JWT_SECRET:'synthetic-browser-signing-key-sessions-only',TORN_LIMIT_MODE:'single-instance'};
-  const astro=(...args)=>execFileSync(process.execPath,[cli,'dev',...args],{cwd:root,env,encoding:'utf8',timeout:30000});
+  const prefix=base.replace(/\/$/,'');
+  const env={...process.env,NODE_ENV:'development',BASE_PATH:base,DATABASE_URL:fixture.url,JWT_SECRET:randomBytes(32).toString('hex'),SESSION_ENCRYPTION_KEY:randomBytes(32).toString('base64'),SESSION_ENCRYPTION_PREVIOUS_KEYS:'',TORN_LIMIT_MODE:'single-instance'};
+  const server=await isolatedDevServer(root,env);const {origin}=server;
   try {
-    astro('--background','--host','127.0.0.1','--port','4601');
+    await server.start();
     if(base==='/') {
       const delayed=await browser.newContext();const delayedPage=await delayed.newPage();
       let release;
@@ -83,6 +85,7 @@ for(const base of ['/','/library','/library/']) {
     assert.equal((await normal.request.get(origin+prefix+'/api/users/me')).status(),200);
     await normalPage.unroute('**/api/auth/logout');await normalPage.getByRole('button',{name:'Retry sign-out'}).click();await normalPage.waitForURL(origin+prefix+'/login');await fallbackTab.getByRole('link',{name:'Verify session'}).waitFor();await normal.close();
     console.log(`PASS base=${base}: standalone320px login/retry/deep-link; real encrypted PG session; blocked storage; 403 preserves work; failed logout truth; cross-tab logout/account switch; replay401; bounded demotion/outage; cookie-only calls`);
-  } finally {try{astro('stop');}catch(error){console.error('Fixture server stop failed');throw error;}}
+  } finally {await server.close();}
 }
-} finally {await browser.close();await pool.end();}
+} finally {try {await browser?.close();} finally {await fixture.close();}}
+});
