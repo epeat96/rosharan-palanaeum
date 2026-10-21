@@ -1,6 +1,6 @@
 services:
   app:
-    image: node:22-alpine
+    image: node:22-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc
     working_dir: /app
     volumes:
       - ./:/app
@@ -10,6 +10,8 @@ services:
       NODE_ENV: development
       DATABASE_URL: ${DATABASE_URL:?Generate .env with node scripts/generate-env.mjs}
       JWT_SECRET: ${JWT_SECRET:-rosharan-palanaeum-fallback-dev-secret-42}
+      SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:?Generate an independent session encryption key}
+      SESSION_ENCRYPTION_PREVIOUS_KEYS: ${SESSION_ENCRYPTION_PREVIOUS_KEYS:-}
     # Schema changes are explicit; restarting dev never generates or pushes.
     command: sh -c "npm ci --include=dev --no-fund --no-audit && npm run dev -- --background --host 0.0.0.0 && tail -f /dev/null"
     depends_on:
@@ -36,7 +38,7 @@ services:
     networks: [dev-network]
 
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
     environment:
       POSTGRES_USER: rosharan
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env with node scripts/generate-env.mjs}

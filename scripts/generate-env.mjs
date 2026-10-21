@@ -17,6 +17,7 @@ const runtimePassword = randomBytes(24).toString('hex');
 
 // 32 random bytes in hex (64 chars / 256-bit entropy) for JWT signing
 const jwtSecret = randomBytes(32).toString('hex');
+const sessionEncryptionKey = randomBytes(32).toString('base64');
 
 const envContent = `# Rosharan Palanaeum — Environment Configuration
 # Generated on: ${new Date().toISOString()}
@@ -34,6 +35,11 @@ MIGRATION_DATABASE_URL=postgresql://rosharan:${encodeURIComponent(dbPassword)}@d
 
 # Secret key for JWT signing and verification (HS256)
 JWT_SECRET=${jwtSecret}
+
+# Independent AES-256-GCM server session encryption material
+SESSION_ENCRYPTION_KEY=${sessionEncryptionKey}
+# Comma-separated old base64 keys only during bounded operator rotation
+SESSION_ENCRYPTION_PREVIOUS_KEYS=
 
 # Create a fresh htpasswd file OUTSIDE the repository and mount it in Traefik.
 # This path is inside the Traefik container, not the application container.

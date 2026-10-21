@@ -12,7 +12,7 @@ export async function disposablePostgres() {
   try {
     docker('run', '--detach', '--name', name, '--publish', '127.0.0.1::5432',
       '--env', 'POSTGRES_PASSWORD=transaction_fixture_dummy_password',
-      '--env', 'POSTGRES_DB=transaction_fixture', 'postgres:16-alpine');
+      '--env', 'POSTGRES_DB=transaction_fixture', 'postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea');
     const port = docker('port', name, '5432/tcp').match(/^127\.0\.0\.1:(\d+)$/)?.[1];
     if (!port) throw new Error('Expected an ephemeral loopback-only Postgres port');
     const url = `postgresql://postgres:transaction_fixture_dummy_password@127.0.0.1:${port}/transaction_fixture`;

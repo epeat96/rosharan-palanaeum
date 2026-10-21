@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "docker:pinDigests"],
+  "schedule": ["before 10am on monday"],
+  "automerge": false,
+  "enabledManagers": ["dockerfile", "docker-compose", "custom.regex"],
+  "customManagers": [{
+    "customType": "regex",
+    "managerFilePatterns": ["/^\\.github/build-inputs\\.json$/", "/^tests/db-transactions/disposable-postgres\\.ts$/"],
+    "matchStrings": ["[\"'](?<depName>[a-z0-9/.-]+):(?<currentValue>[a-z0-9.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})[\"']"],
+    "datasourceTemplate": "docker"
+  }]
+}

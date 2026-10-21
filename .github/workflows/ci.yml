@@ -19,12 +19,13 @@ jobs:
     timeout-minutes: 15
     env:
       DATABASE_URL: postgres://rosharan_ci:ci-only@127.0.0.1:5432/rosharan_ci
+      SESSION_ENCRYPTION_KEY: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
       JWT_SECRET: ci-only-disposable-jwt-secret-000000000000
       TORN_LIMIT_MODE: single-instance
       TORN_CLIENT_IP_MODE: shared
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
           cache: npm
@@ -44,7 +45,7 @@ jobs:
         base: ['/', '/palanaeum/']
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
         env:
           POSTGRES_USER: rosharan_ci
           POSTGRES_PASSWORD: ci-only
@@ -58,6 +59,7 @@ jobs:
     env:
       CI_TEST_DATABASE_URL: postgres://rosharan_ci:ci-only@127.0.0.1:5432/rosharan_ci
       DATABASE_URL: postgres://rosharan_ci:ci-only@127.0.0.1:5432/rosharan_ci
+      SESSION_ENCRYPTION_KEY: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
       JWT_SECRET: ci-only-disposable-jwt-secret-000000000000
       TORN_LIMIT_MODE: single-instance
       TORN_CLIENT_IP_MODE: shared
@@ -65,12 +67,14 @@ jobs:
       CI_BROWSER_SMOKE: '1'
       CI_SMOKE_PORT: '4503'
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
           cache: npm
       - run: npm ci --include=dev --no-fund --no-audit
+      - name: Transaction rollback, locking and duplicate-count regressions
+        run: DB_TRANSACTION_POSTGRES=1 node scripts/run-tests.mjs tests/db-transactions
       - run: npm run test:db
       - run: npx playwright install --with-deps chromium
       - run: npm run build
