@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 process.env.NODE_ENV='development';process.env.JWT_SECRET='synthetic-signing-credential-for-sessions-only';process.env.TORN_LIMIT_MODE='single-instance';
+const {installUnitSessionFixture}=await import('../helpers/session-fixture');
+await installUnitSessionFixture();
 const {AstroCookies}=await import(new URL('../../node_modules/astro/dist/core/cookies/index.js',import.meta.url).href);
 const {sessionService}=await import('../../src/lib/sessions');
 const {signJwt}=await import('../../src/lib/jwt');
