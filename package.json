@@ -23,12 +23,12 @@
     "db:migrate": "node scripts/deployment-migrate.mjs"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.7",
-    "@astrojs/react": "^7.0.1",
+    "@astrojs/node": "^11.1.8",
+    "@astrojs/react": "^7.1.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "astro": "^7.3.8",
+    "astro": "^7.4.0",
     "daisyui": "^5.7.37",
     "drizzle-orm": "^0.45.2",
     "jose": "^6.2.12",
