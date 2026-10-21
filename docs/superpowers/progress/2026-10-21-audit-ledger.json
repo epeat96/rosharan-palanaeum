@@ -1849,12 +1849,71 @@
   "paginationRegression": {
     "taskId": "task_92ddb301a4df",
     "dispatchId": "ctx_bd91e5b4aff6",
-    "state": "source_clear",
+    "state": "accepted_clear_released",
     "redCommit": "79c06c86b26b9897bf5da1f1b6ffd3f538b36235",
     "reason": "Actual initial search debounce can reset an already-selected page; narrow source owner and parent review.",
     "sourceCommit": "20d1b154d7b7ba1449a7a8e647c78248c2dbf358",
     "testCommit": "e83bd4975ca9731564f9456375a7ca678fe9d4d8",
     "review": "2026-10-21-pagination-review.md",
-    "independentExecution": "3/3 actual React/Chromium passed, 0skip"
+    "independentExecution": "3/3 actual React/Chromium passed, 0skip",
+    "reportCommit": "5a59ee971ef0952a0ac1cbeddc894d3d3c09baf8"
+  },
+  "publication": {
+    "pr": 61,
+    "url": "https://github.com/epeat96/rosharan-palanaeum/pull/61",
+    "publishedHead": "26c931d53424c9602338f120e8b7a45c6d217cea",
+    "state": "open_ci_validation_in_progress",
+    "closeOnMerge": [
+      11,
+      12,
+      15,
+      17,
+      19,
+      25,
+      28,
+      29,
+      30,
+      32,
+      33,
+      36,
+      38,
+      39,
+      40,
+      45,
+      46,
+      58,
+      59,
+      60
+    ],
+    "keepOpen": [
+      31,
+      34
+    ]
+  },
+  "cleanupInstruction": {
+    "instruction": "Delete idle worktrees as they finish and are merged",
+    "authorized": true,
+    "preserveWhileActive": [
+      "audit-completion",
+      "audit2-integration",
+      "audit2-linux-scanner",
+      "audit2-preview-snapshot"
+    ],
+    "candidateInventory": "/tmp/rosharan-audit-completion/worktrees-cleanup-status.json",
+    "initialCleanIdleCount": 42
+  },
+  "linuxScanner": {
+    "taskId": "task_61941e01fafe",
+    "dispatchId": "ctx_8ca5988a3fd9",
+    "state": "accepted_clear_retained_user_takeover",
+    "scope": "Linux UID/permissions only in scan-secrets and release-image with focused regression; failclosed security unchanged",
+    "remoteFirstRun": 39646137111,
+    "ownedCommits": [
+      "f75a0fbd35fc21adb86911f5b05ea72493084789",
+      "9ba778b6301dff28ac5612c47edb955315898a6a"
+    ],
+    "review": "2026-10-21-linux-scanner-review.md",
+    "independentChecks": "Gitleaks4/4 and Trivypermission1/1, zero skips; actualreleaseCIpending",
+    "cleanup": "worker-release returned retained/user_takeover; worker-show confirms user_owned terminal, no override or forced close."
   }
 }

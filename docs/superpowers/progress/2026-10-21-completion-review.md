@@ -4,7 +4,7 @@
 
 The user authorized execution through parallel Orca worktrees after the [original OWASP/UX/mobile review](../plans/2026-10-21-ux-security-mobile-review.md). Existing issues were reused; only [58](https://github.com/epeat96/rosharan-palanaeum/issues/58), [59](https://github.com/epeat96/rosharan-palanaeum/issues/59) and [60](https://github.com/epeat96/rosharan-palanaeum/issues/60) were created.
 
-Implementation branch: `epeat96/audit2-integration`. Original source `fc3a415`; accepted upstream dependency patches through `02059f1` were merged, preserving Astro7.4.0, React19.3.1, Playwright1.64.1, dotenv18.0.8 and sanitize-html2.18.1. Source clearance: `a0cdead` against `6f12a095`; later validation-only changes are separately reviewed. Exact source-to-integration mapping and execution receipts are in [the integration report](2026-10-21-integration.md) and [ledger](2026-10-21-audit-ledger.json).
+Implementation branch: `epeat96/audit2-integration`. Original source `fc3a415`; accepted upstream dependency patches through `02059f1` were merged, preserving Astro7.4.0, React19.3.1, Playwright1.64.1, dotenv18.0.8 and sanitize-html2.18.1. Source clearance: `a0cdead` against `6f12a095`; the final [pagination correction](2026-10-21-pagination-review.md), [validation adapters](2026-10-21-final-validation-adapters-review.md) and [Linux scanner execution boundaries](2026-10-21-linux-scanner-review.md) have separate independent clearance. Exact source-to-integration mapping and execution receipts are in [the integration report](2026-10-21-integration.md) and [ledger](2026-10-21-audit-ledger.json).
 
 ## What changed
 
@@ -31,16 +31,16 @@ Review also corrected delayed identity/JSON continuations, historical payout dis
 | Gate | Evidence / current status |
 | --- | --- |
 | Independent task + final source review | All required source findings clear; [final scoped report](2026-10-21-final-fix-review.md). |
-| Full discovered unit suite | At6f12a095:1011 total,922 passed,0 failed,89 explicit opt-in skips; unreachable database and no-game-network preload. Skips are not counted as passes. |
-| Real disposable CI DB |43 passed,0 skipped; migrations, payout/worker role, jobs, encrypted session fences, cross-process shared budget, runtime and reports/payouts. |
+| Full discovered unit suite | At50161f2:1016 total,924 passed,0 failed,92 explicit opt-in skips; unreachable database and no-game-network preload. Skips are not counted as passes. |
+| Real disposable CI DB |54 passed across19 serial files,0 skipped; migrations, payout/worker role, jobs, encrypted session fences, cross-process shared budget, runtime and reports/payouts. |
 | Transaction fault/locking suite |13 passed,0 skipped. |
 | Fresh/restored schema and actual runtime grants |1 integration gate passed, including a real pg_dump-restored baseline; independent migration review also cleared0004. |
-| Production browser, root and subpath | Earlier complete flows pass1/1 per base with26 layout samples; final repeats after the narrow archive-updater correction are pending recording. |
-| Automatic browser regressions | Root production smoke1, mobile7, delayed-cookie1 and permission-notification1 pass,0 skips; final subpath execution pending recording. |
+| Production browser, root and subpath | Complete populated flows after archive correction pass1/1 per base with26 layout samples; final post-pagination runs are being recorded. |
+| Automatic browser regressions | GitHub first candidate:83/83 perbase (13 transaction,54 DB,16 browser),0 skipped. Expanded automatic browser includes theme/payout, real session browser and pagination. Final Linux-scanner candidate rerun remains required. |
 | Production dependency audit | Zero known production npm advisories at the recorded check. |
 | Final runtime + migration images | Final clean-source build, identity/provenance/SBOM/scans pending recording; preliminary artifacts do not clear this gate. |
 | Exact final history/context scan | Pending recording after all fixture/documentation adoption. |
-| Remote GitHub CI | Not yet run on a published candidate. |
+| Remote GitHub CI | [PR61](https://github.com/epeat96/rosharan-palanaeum/pull/61) first candidate: root/subpath integration jobs pass; test timer typings and Linux scanner mount permissions corrected and independently reviewed. Final candidate rerun pending. |
 
 The implementation/integration checks use synthetic identities and new disposable databases. The original checkout's `.envBU` remains untouched. Existing application data was not migrated or deleted. No real Torn request, payment transfer or real alert recipient is part of the implementation acceptance.
 
@@ -80,3 +80,7 @@ This list preserves the coordinator's recorded rulings, including late-recorded 
 | Keep the implemented session policy at 7-day absolute expiry, 12-hour idle expiry and at most 5-minute read-authority refresh; sensitive writes demand fresh authority. | A concrete, bounded authority and credential lifecycle is necessary for logout, demotion and durable jobs; read caching and privileged writes have different freshness needs. | More reauthentication or upstream traffic than desired; adjusting the policy requires coordinated tests and operator documentation. |
 | Logout revokes the captured server session and deletes its encrypted credential but emits no Set-Cookie deletion. | A delayed old logout response otherwise deletes a newer login cookie before JavaScript can fence it. The residual HttpOnly bearer is inert under mandatory live DB validation. | An expired/revoked identifier remains in the browser until replacement or cookie expiry; every future authentication path must continue validating server revocation. |
 | Baseline only the six exact independently inspected historical synthetic/false-positive secret-scan fingerprints, including one public Git object reference. | Immutable source and original-file blob comparison show dummy disposable fixtures or a public commit hash, while broad exclusions would hide future credentials. | Misclassification could suppress a real historical credential finding; revoke it and remove the exact exception if contrary evidence appears. |
+
+## Worktree cleanup
+
+The user authorized deletion of idle worktrees once their work is merged.42 clean settled audit worktrees were inventoried; the active integration/coordinator and synthetic preview remain needed during validation. Orca returned `retained/user_takeover` for the settled Linux scanner terminal, with `user_owned` state; it is preserved rather than bypassing the release protection. Source/report work is accepted and this retention does not block merge.
