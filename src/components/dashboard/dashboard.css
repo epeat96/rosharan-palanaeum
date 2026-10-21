@@ -1,6 +1,6 @@
 .dashboard { display: grid; gap: 1.25rem; min-width: 0; }
 .dashboard-heading { text-align: center; }
-.dashboard-heading h2 { font-size: clamp(1.65rem, 5vw, 2.4rem); }
+.dashboard-heading h1 { font-size: clamp(1.65rem, 5vw, 2.4rem); }
 .dashboard h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: .75rem; }
 .dashboard p { margin-block: .6rem; }
 .dashboard-panel { background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: 1rem; padding: clamp(1rem, 3vw, 1.5rem); min-width: 0; overflow-wrap: anywhere; }

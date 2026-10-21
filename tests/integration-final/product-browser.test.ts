@@ -172,6 +172,27 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         const stale = await page.request.patch(`${origin}${base}/api/guides`, { data: { ...guideFields, title: 'Must not overwrite' } });
         assert.equal(stale.status(), 409);
         assert.equal((await pool.query("SELECT title FROM guides WHERE slug='integration-disposable-guide'")).rows[0].title, 'Integration edited guide');
+        await page.goto(`${origin}${base}/`);
+        await page.getByRole('link', { name: 'Add New Guide', exact: true }).waitFor();
+        await page.getByRole('link', { name: 'Edit Integration edited guide', exact: true }).waitFor({ state: 'visible' });
+        await layout(page, 'library-320');
+        for (const path of ['/roster', '/admin']) {
+            await page.goto(`${origin}${base}${path}`);
+            await layout(page, `${path.slice(1)}-320`);
+        }
+        const blocked = await browser.newContext({ viewport: { width: 320, height: 780 } });
+        await blocked.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        await blocked.addCookies(await context.cookies());
+        await blocked.addInitScript(() => {
+            for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { get() { throw new DOMException('Fixture storage blocked', 'SecurityError'); } });
+        });
+        const blockedPage = await blocked.newPage();
+        blockedPage.on('pageerror', error => errors.push(error.message));
+        await blockedPage.goto(`${origin}${base}/`);
+        await blockedPage.getByRole('link', { name: 'Add New Guide', exact: true }).waitFor();
+        await blockedPage.getByRole('link', { name: 'Edit Integration edited guide', exact: true }).waitFor({ state: 'visible' });
+        await layout(blockedPage, 'library-blocked-storage-320');
+        await blocked.close();
         for (let i = 0; i < 8; i++)
             await pool.query(`INSERT INTO attacks(id,started,attacker_id,attacker_name,attacker_faction_id,defender_id,defender_name,defender_faction_id,defender_faction_name,mod_war,chain,result,respect_gain,mod_fair_fight,mod_group,mod_retaliation,mod_overseas,mod_chain)
       VALUES($1,$2,710001,'Integration Archivist',55523,999,'Synthetic opponent',999,'Synthetic opponent',2,$3,'Hospitalized',1,2,1,1,1,1)`, [710100 + i, i + 1, i + 1]);
