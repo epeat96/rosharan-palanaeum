@@ -12,7 +12,9 @@ export function scanSecrets(source, output) {
   const repo=resolve(dir,'repository.git'); const reports=resolve(dir,'reports'); mkdirSync(reports);
   const clone=spawnSync('git',['clone','--bare','--single-branch','--no-local','--quiet','--',resolve(source),repo],{stdio:'pipe',timeout:60000});
   if(clone.status!==0) throw new Error('Secret scan could not create committed-object fixture');
-  const scan=spawnSync('docker',['run','--rm','--network','none','--cap-drop','ALL','--security-opt','no-new-privileges:true','--read-only','--tmpfs','/tmp:rw,noexec,nosuid,size=32m','-v',`${repo}:/repo:ro`,'-v',`${reports}:/reports`,inputs.gitleaks,'git','/repo','--log-opts=HEAD','--ignore-gitleaks-allow','--redact=100','--exit-code=10','--no-banner','--report-format','json','--report-path','/reports/secrets.json'],{stdio:'pipe',timeout:120000});
+  // With capabilities dropped, root cannot write Linux runner-owned mounts.
+  // Use the fixture owner's identity for both Git objects and the report directory.
+  const scan=spawnSync('docker',['run','--rm','--user',`${process.getuid()}:${process.getgid()}`,'--network','none','--cap-drop','ALL','--security-opt','no-new-privileges:true','--read-only','--tmpfs','/tmp:rw,noexec,nosuid,size=32m','-v',`${repo}:/repo:ro`,'-v',`${reports}:/reports`,inputs.gitleaks,'git','/repo','--log-opts=HEAD','--ignore-gitleaks-allow','--redact=100','--exit-code=10','--no-banner','--report-format','json','--report-path','/reports/secrets.json'],{stdio:'pipe',timeout:120000});
   if (![0,10].includes(scan.status)) throw new Error('Secret scanner execution failed');
   const findings=JSON.parse(readFileSync(resolve(reports,'secrets.json'),'utf8'));
   if(!Array.isArray(findings) || (scan.status===0)!==(findings.length===0)) throw new Error('Invalid secret scan output');
