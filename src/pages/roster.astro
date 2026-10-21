@@ -12,15 +12,15 @@ import RosterView from '../components/RosterView';
   <!-- Page header -->
   <div class="mb-8">
     <div class="divider text-xs tracking-widest uppercase font-['Cinzel',serif] text-primary mb-4">Live Data</div>
-    <h2 class="header-title text-3xl md:text-4xl font-black text-center mb-2">
+    <h1 class="header-title text-3xl md:text-4xl font-black text-center mb-2">
       Faction Roster
-    </h2>
+    </h1>
     <p class="text-center text-sm text-base-content/60 italic">
       Real-time member status pulled from the Torn API
     </p>
   </div>
 
-  <!-- React island — client-only, uses localStorage API key -->
+  <!-- React island — client-only, uses the verified server session -->
   <RosterView client:only="react" />
 
 </BaseLayout>

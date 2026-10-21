@@ -87,6 +87,8 @@ Only immutable listed owned commits are integrated, in audit → API → session
 
 ## Checkpoints
 
+- Coordinator settled final-wave ownership in msg_10050816db00: integration owns only heading adapters for war/Dashboard/roster/admin; finalfixagent owns root index heading/verified edit controls, late archive acknowledgement isolation, payout accept identity/revision and runner role validation. Promoted roster/admin existing titles to h1 preserving classes and corrected obsolete roster localStorage-key comment. Root index script and feature logic remain untouched by integration. Actual production expectations now cover all five page groups plus blocked storage.
+
 - Authorized heading adapter45d51fb promotes War/Dashboard page headings only; follow-up preserves dashboard.css's existing heading clamp rule by targeting h1. No new feature logic. Final actual-browser fixture also checks root library/roster/admin headings, verified guide-card edit affordances, and blocked local/session storage; these regressions await the coordinator-owned final product fixes rather than weakening expectations.
 - B1 integration fixture uses finalfixer contract `reportId` + `expectedReportRevision` for accept and explicitly rejects stale revision1 before accepting the current restored report; confirm/correct retain recipient `expectedRevision`. No production payout/runner edits made by integration.
 
