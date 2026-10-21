@@ -95,3 +95,15 @@ test('adapter rejects unsafe destination/protocol and invalid limits without inc
     assert.throws(() => createSecurityAlerts({ url, ...options }));
   }
 });
+
+test('destructive guide deletion and report replacement/archive use same bounded alert path', async () => {
+  const delivered: any[] = [];
+  let now = 0;
+  const record = createSecurityEventRecorder({ sink: async () => {}, alert: createSecurityAlerts({ url, cooldownMs: 1, now: () => now,
+    fetch: async (_input, init) => { delivered.push(JSON.parse(String(init?.body))); return new Response(null, { status: 204 }); } }) });
+  for (const [event, action] of [['guide', 'guide_delete'], ['report', 'report_replace'], ['report', 'report_archive']] as const) {
+    now++;
+    await record({ event, action, outcome: 'success', requestId });
+  }
+  assert.deepEqual(delivered.map(alert => alert.reason), ['destructive_operation', 'destructive_operation', 'destructive_operation']);
+});

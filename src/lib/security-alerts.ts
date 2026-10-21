@@ -8,6 +8,7 @@ interface AlertOptions {
   windowMs?: number;
   cooldownMs?: number;
   timeoutMs?: number;
+  synthetic?: boolean;
 }
 /** Generic operator-owned HTTPS JSON webhook. Only the recorder's safe schema crosses this boundary. */
 export function createSecurityAlerts(options: AlertOptions): (event: SafeSecurityEvent) => Promise<void> {
@@ -30,14 +31,15 @@ export function createSecurityAlerts(options: AlertOptions): (event: SafeSecurit
   return async (event) => {
     const now = clock();
     if (now - windowStart >= windowMs || now < windowStart) { denials = 0; windowStart = now; }
-    let reason: 'repeated_denials' | 'destructive_operation' | 'permission_change' | undefined;
+    let reason: 'repeated_denials' | 'destructive_operation' | 'permission_change' | 'synthetic_test' | undefined;
     if (event.outcome === 'denied') {
       denials = Math.min(threshold, denials + 1);
       if (denials >= threshold) reason = 'repeated_denials';
     } else if (event.outcome === 'success') {
-      if (event.event === 'purge') reason = 'destructive_operation';
+      if (event.event === 'purge' || ['guide_delete', 'report_replace', 'report_archive'].includes(event.action)) reason = 'destructive_operation';
       if (event.event === 'permission') reason = 'permission_change';
     }
+    if (options.synthetic) reason = 'synthetic_test';
     if (!reason || now < nextDeliveryAt) return;
     // Reserve synchronously before awaiting: concurrent requests cannot bypass the global cooldown.
     nextDeliveryAt = now + cooldownMs;
@@ -47,7 +49,7 @@ export function createSecurityAlerts(options: AlertOptions): (event: SafeSecurit
       ...(event.actorId !== undefined ? { actorId: event.actorId } : {}),
       ...(event.factionId !== undefined ? { factionId: event.factionId } : {}),
       ...(event.scope ? { scope: event.scope } : {}) };
-    const body = JSON.stringify({ version: 1, event: 'security_alert', reason, count, source });
+    const body = JSON.stringify({ version: 1, event: 'security_alert', reason, count, ...(options.synthetic ? { synthetic: true } : {}), source });
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {

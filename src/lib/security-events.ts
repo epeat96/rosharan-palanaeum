@@ -3,8 +3,10 @@ import { createJsonlSecuritySink } from './security-event-sink';
 import { createSecurityAlerts } from './security-alerts';
 
 export interface SecurityEvent {
-  event: 'auth' | 'permission' | 'purge';
-  action: 'login' | 'refresh' | 'revoke' | 'logout' | 'guide_edit_grant' | 'guide_edit_revoke' | 'raw_data_purge';
+  event: 'auth' | 'permission' | 'purge' | 'guide' | 'report';
+  action: 'login' | 'refresh' | 'revoke' | 'logout' | 'guide_edit_grant' | 'guide_edit_revoke' | 'raw_data_purge'
+    | 'guide_create' | 'guide_update' | 'guide_delete'
+    | 'report_create' | 'report_replace' | 'report_version' | 'report_archive' | 'report_restore';
   outcome: 'success' | 'denied' | 'failure';
   actorId?: number;
   factionId?: number;
@@ -29,6 +31,8 @@ const actions = {
   auth: ['login', 'refresh', 'revoke', 'logout'],
   permission: ['guide_edit_grant', 'guide_edit_revoke'],
   purge: ['raw_data_purge'],
+  guide: ['guide_create', 'guide_update', 'guide_delete'],
+  report: ['report_create', 'report_replace', 'report_version', 'report_archive', 'report_restore'],
 };
 const integer = (value: unknown, minimum: number): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum;
 function sanitize(event: SecurityEvent, timestamp: number): SafeSecurityEvent | null {

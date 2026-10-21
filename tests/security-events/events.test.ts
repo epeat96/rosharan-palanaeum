@@ -86,3 +86,27 @@ test('invalid audit and alert settings fail safely to stderr without exposing co
     assert.doesNotMatch(lines.join(''), /SECRET|private|http/);
   }
 });
+
+test('guide/report mutation schema strips content and rejects cross-event actions', async () => {
+  const lines: string[] = [];
+  const record = createSecurityEventRecorder({ sink: async line => { lines.push(line); }, stderr: line => { lines.push(line); } });
+  for (const [event, action] of [['guide', 'guide_create'], ['guide', 'guide_update'], ['guide', 'guide_delete'],
+    ['report', 'report_create'], ['report', 'report_replace'], ['report', 'report_version'], ['report', 'report_archive'], ['report', 'report_restore']] as const) {
+    await record({ event, action, outcome: 'success', actorId: 42, factionId: 55523, requestId,
+      name: 'SECRET_NAME', snapshot: { credential: 'SECRET_TOKEN' } } as unknown as SecurityEvent);
+  }
+  assert.deepEqual(lines.map(line => JSON.parse(line).action), ['guide_create', 'guide_update', 'guide_delete', 'report_create',
+    'report_replace', 'report_version', 'report_archive', 'report_restore']);
+  await record({ event: 'guide', action: 'report_create', outcome: 'success', requestId } as unknown as SecurityEvent);
+  assert.equal(JSON.parse(lines.at(-1)!).code, 'invalid_event');
+  assert.doesNotMatch(lines.join(''), /SECRET|credential|snapshot|name/);
+});
+
+test('default sink writes structured JSON stderr and both unavailable sinks explicitly lose only sanitized event', async () => {
+  const lines: string[] = [];
+  await createSecurityEventRecorder({ stderr: line => { lines.push(line); } })(base);
+  assert.equal(JSON.parse(lines[0]).event, 'purge');
+  let attempts = 0;
+  await createSecurityEventRecorder({ sink: async () => { throw Error('SECRET'); }, stderr: () => { attempts++; throw Error('SECRET'); } })(base);
+  assert.equal(attempts, 2);
+});
