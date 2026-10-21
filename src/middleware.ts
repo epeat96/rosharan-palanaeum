@@ -2,13 +2,15 @@ import { defineMiddleware } from 'astro:middleware';
 import { getUserAuth } from './lib/auth';
 import { apiError, isPublicRoute, jsonResponse, routePath, serverError } from './lib/permissions';
 import { randomUUID } from 'node:crypto';
+import { applyCsp } from './lib/csp-policy.mjs';
+import { safeReturnTarget } from './lib/return-target';
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   // Reject lookalikes/outside-base paths before auth redirects or private route loading.
   const outsideBase = Boolean(base) && context.url.pathname !== base && !context.url.pathname.startsWith(`${base}/`);
   const path = routePath(context.url.pathname, base);
-  const publicRoute = !outsideBase && isPublicRoute(path, import.meta.env.DEV);
+  const publicRoute = !outsideBase && (path === '/api/csp-report' || isPublicRoute(path, import.meta.env.DEV));
   const privateResponse = !publicRoute || path === '/login' || path.startsWith('/api/auth/');
   const auth = publicRoute || outsideBase ? null : await getUserAuth(context.request);
   let response: Response;
@@ -17,7 +19,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   } else if (!publicRoute && !auth) {
     response = path.startsWith('/api/')
       ? apiError('Unauthorized', 401)
-      : context.redirect(`${base}/login`, 302);
+      : context.redirect(`${base}/login?returnTo=${encodeURIComponent(safeReturnTarget(context.url.pathname + context.url.search, base))}`, 302);
   } else {
     try {
       response = await next();
@@ -102,29 +104,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     'camera=(), microphone=(), geolocation=(), payment=()'
   );
 
-  // Content-Security-Policy
-  // - default-src 'self': only same-origin by default
-  // - script-src: 'unsafe-inline' needed for Astro island hydration scripts
-  // - connect-src: allow Torn API calls from the browser (AuthGate verifies against Torn API)
-  // - font-src: allow Google Fonts CDN used by the app
-  // - style-src: same-origin + Google Fonts stylesheet + inline styles (Tailwind/theming)
-  // - img-src: same-origin + data URIs (for inline SVGs)
-  // - frame-ancestors: disallows being embedded in iframes (stronger than X-Frame-Options)
-  response.headers.set(
-    'Content-Security-Policy',
-    [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data:",
-      "connect-src 'self' https://api.torn.com",
-      "frame-src 'none'",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-    ].join('; ')
-  );
+  // Preserve Astro's per-page compiled-script/island hashes. Runtime observation
+  // moves this same policy to report-only, with no competing enforced policy.
+  applyCsp(response, { base, dev: import.meta.env.DEV });
 
   return response;
 });
