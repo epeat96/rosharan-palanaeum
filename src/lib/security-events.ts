@@ -18,7 +18,7 @@ export interface SafeSecurityEvent extends SecurityEvent {
   timestamp: string;
   requestId: string;
 }
-export type SecurityDiagnostic = 'invalid_event' | 'audit_sink_failed' | 'alert_failed' | 'audit_config_invalid' | 'alert_config_invalid' | 'audit_queue_full';
+export type SecurityDiagnostic = 'invalid_event' | 'audit_sink_failed' | 'alert_failed' | 'audit_config_invalid' | 'alert_config_invalid';
 export function securityRequestId(value?: string | null): string {
   return typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value)
     ? value.toLowerCase() : randomUUID();
@@ -36,22 +36,27 @@ const actions = {
 };
 const integer = (value: unknown, minimum: number): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum;
 function sanitize(event: SecurityEvent, timestamp: number): SafeSecurityEvent | null {
-  if (!event || typeof event !== 'object' || !Object.hasOwn(actions, event.event)
-    || !actions[event.event].includes(event.action) || !['success', 'denied', 'failure'].includes(event.outcome)) return null;
+  if (!event || typeof event !== 'object') return null;
+  // Read once: even accessor-bearing caller objects cannot change primitives after validation.
+  const { event: kind, action, outcome, requestId, actorId, factionId, scope } = event;
+  if (typeof kind !== 'string' || !Object.hasOwn(actions, kind) || !actions[kind].includes(action) || !['success', 'denied', 'failure'].includes(outcome)) return null;
   // Construct from primitives only. Never serialize caller objects, exceptions or arbitrary metadata.
-  const safe: SafeSecurityEvent = { version: 1, timestamp: new Date(timestamp).toISOString(), event: event.event,
-    action: event.action, outcome: event.outcome, requestId: securityRequestId(event.requestId) };
-  if (integer(event.actorId, 1)) safe.actorId = event.actorId;
-  if (integer(event.factionId, 1)) safe.factionId = event.factionId;
-  if (event.scope && ['session', 'faction', 'family'].includes(event.scope.type)) {
-    safe.scope = { type: event.scope.type };
+  const safe: SafeSecurityEvent = { version: 1, timestamp: new Date(timestamp).toISOString(), event: kind,
+    action, outcome, requestId: securityRequestId(requestId) };
+  if (integer(actorId, 1)) safe.actorId = actorId;
+  if (integer(factionId, 1)) safe.factionId = factionId;
+  const scopeType = scope?.type;
+  if (scope && (scopeType === 'session' || scopeType === 'faction' || scopeType === 'family')) {
+    const safeScope: NonNullable<SecurityEvent['scope']> = { type: scopeType };
     for (const key of ['from', 'to', 'targetActorId', 'attacks', 'revives'] as const) {
-      const value = event.scope[key];
-      if (integer(value, key === 'targetActorId' ? 1 : 0)) safe.scope[key] = value;
+      const value = scope[key];
+      if (integer(value, key === 'targetActorId' ? 1 : 0)) safeScope[key] = value;
     }
+    safe.scope = safeScope;
   }
   return safe;
 }
+
 interface RecorderOptions {
   sink?: (line: string) => Promise<void>;
   stderr?: (line: string) => void;

@@ -110,3 +110,45 @@ test('default sink writes structured JSON stderr and both unavailable sinks expl
   await createSecurityEventRecorder({ sink: async () => { throw Error('SECRET'); }, stderr: () => { attempts++; throw Error('SECRET'); } })(base);
   assert.equal(attempts, 2);
 });
+
+test('configured real sink daily-cap failure preserves a sanitized fallback event and exposes no path', async t => {
+  const { mkdtemp, rm, realpath } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createConfiguredSecurityRecorder } = await import('../../src/lib/security-events');
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'audit-SECRET-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const lines: string[] = [];
+  const record = createConfiguredSecurityRecorder({ SECURITY_AUDIT_DIR: join(root, 'SECRET'), SECURITY_AUDIT_MAX_BYTES: '1' },
+    { stderr: line => { lines.push(line); } });
+  await record({ ...base, body: { cookie: 'SECRET' } } as SecurityEvent);
+  assert.equal(JSON.parse(lines[0]).code, 'audit_sink_failed');
+  assert.equal(JSON.parse(lines[1]).requestId, requestId);
+  assert.doesNotMatch(lines.join(''), /SECRET|cookie|body/);
+});
+
+test('recorder reads each input primitive once so changing getters cannot bypass allowlisting', async () => {
+  const lines: string[] = [];
+  const event = { ...base } as SecurityEvent;
+  const fields = { event: 'purge', action: 'raw_data_purge', outcome: 'success', actorId: 42, factionId: 55523 };
+  for (const [key, value] of Object.entries(fields)) {
+    let reads = 0;
+    Object.defineProperty(event, key, { get: () => ++reads === 1 ? value : 'SECRET_AFTER_VALIDATION' });
+  }
+  let scopeReads = 0;
+  const scope = { get type() { return ++scopeReads === 1 ? 'faction' : 'SECRET_AFTER_VALIDATION'; }, attacks: 3 };
+  Object.defineProperty(event, 'scope', { value: scope });
+  await createSecurityEventRecorder({ sink: async line => { lines.push(line); }, stderr: line => { lines.push(line); } })(event);
+  assert.equal(JSON.parse(lines[0]).event, 'purge');
+  assert.equal(JSON.parse(lines[0]).actorId, 42);
+  assert.equal(JSON.parse(lines[0]).scope.type, 'faction');
+  assert.doesNotMatch(lines.join(''), /SECRET/);
+});
+
+test('object event names cannot coerce through enum lookup and serialize secret metadata', async () => {
+  const lines: string[] = [];
+  const record = createSecurityEventRecorder({ sink: async line => { lines.push(line); }, stderr: line => { lines.push(line); } });
+  await record({ ...base, event: { toString: () => 'purge', token: 'SECRET_TOKEN' } } as unknown as SecurityEvent);
+  assert.equal(JSON.parse(lines[0]).code, 'invalid_event');
+  assert.doesNotMatch(lines.join(''), /SECRET|token/);
+});

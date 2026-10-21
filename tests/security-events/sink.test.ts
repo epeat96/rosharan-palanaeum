@@ -68,3 +68,27 @@ test('invalid sink configuration fails without exposing configured path', () => 
     assert.throws(() => createJsonlSecuritySink(options), error => error instanceof Error && !error.message.includes('SECRET'));
   }
 });
+
+test('retention never follows an expired filename symlink to delete or alter its target', async t => {
+  const root = await fixture(t);
+  const directory = join(root, 'private');
+  const sink = createJsonlSecuritySink({ directory, now: () => Date.UTC(2026, 9, 21) });
+  await sink('first\n');
+  const target = join(root, 'operator-data');
+  await writeFile(target, 'keep', { mode: 0o600 });
+  await symlink(target, join(directory, 'security-2020-01-01.jsonl'));
+  await sink('second\n');
+  assert.equal(await readFile(target, 'utf8'), 'keep');
+});
+
+test('JSONL burst bounds pending writes while preserving accepted event order', async t => {
+  const root = await fixture(t);
+  const directory = join(root, 'private');
+  const sink = createJsonlSecuritySink({ directory, now: () => Date.UTC(2026, 9, 21) });
+  const result = await Promise.allSettled(Array.from({ length: 300 }, (_, i) => sink(`${i}\n`)));
+  assert.equal(result.filter(r => r.status === 'fulfilled').length, 256);
+  assert.equal(result.filter(r => r.status === 'rejected').length, 44);
+  const records = (await readFile(join(directory, 'security-2026-10-21.jsonl'), 'utf8')).trim().split('\n');
+  assert.equal(records[0], '0');
+  assert.equal(records.at(-1), '255');
+});
