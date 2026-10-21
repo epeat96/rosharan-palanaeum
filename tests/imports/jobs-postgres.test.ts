@@ -60,7 +60,7 @@ test('PostgreSQL jobs: idempotency, lease restart fencing, checkpoints, cancella
 test('PostgreSQL ownership: two families, selected interval, conservative legacy retention and atomic rollback', { skip: !enabled }, async () => {
   assert.equal(typeof Store,'function');
   await pool!.query('TRUNCATE import_jobs,import_ownership,import_clear_previews,import_faction_state,import_legacy_retention,attacks,revives');
-  await pool!.query('INSERT INTO attacks VALUES(900,10); INSERT INTO import_legacy_retention VALUES(\'attacks\',900)');
+  await pool!.query('INSERT INTO attacks VALUES(900,10)');
   const store = new Store(pool);
   for (const owner of [ownerA,ownerB]) {
     const {job}=await store.start(owner,{from:1,to:100}); const c=await store.claim('fixture');
@@ -133,6 +133,7 @@ test('job and clear API validate bounded bodies, authorize exact scope, and emit
   assert.equal((await (await api.list(new Request('https://app.test/jobs'))).json()).jobs[0].id,job.id);
   assert.equal((await api.get(new Request('https://app.test/jobs'), 'bad-id')).status,404);
   assert.equal((await api.retry(request({stage:'arbitrary'}),job.id)).status,400);
+  assert.equal((await api.retry(request({stage:['attacks']}),job.id)).status,400,'coercible stage arrays are invalid types');
   assert.equal((await api.cancel(request({}),job.id)).status,200);
   leader=false;assert.equal((await api.clear(request({action:'preview',from:1,to:100}))).status,403);leader=true;
   const preview=await (await api.clear(request({action:'preview',from:1,to:100}))).json();
@@ -140,4 +141,71 @@ test('job and clear API validate bounded bodies, authorize exact scope, and emit
   assert.equal((await api.clear(request({action:'clear',from:1,to:100,confirmation:preview.confirmation}))).status,200);
   assert.equal(events.at(-1).outcome,'success');assert.deepEqual(events.at(-1).scope,{type:'faction',from:1,to:100,attacks:0,revives:0});
   assert.ok(!JSON.stringify(events).includes('synthetic-route-key'));
+});
+
+test('uncertain attack-page acknowledgement cannot demote an already committed completed stage',{skip:!enabled},async()=>{
+ await pool!.query('TRUNCATE import_jobs,import_ownership,import_clear_previews,import_faction_state,import_legacy_retention,attacks,revives');
+ const store=new Store(pool),{job}=await store.start(ownerA,{from:1,to:100}),c=await store.claim('uncertain-commit');
+ await store.commitPage(c.id,c.leaseToken,'attacks',[{id:701,started:10}],null);
+ // Represents a client-side COMMIT acknowledgement error after the server committed the page.
+ await store.fail(c.id,c.leaseToken,'attacks','Import page could not be processed; committed pages are retained');
+ const result=await store.get(ownerA,job.id);assert.equal(result.stages.attacks.status,'completed');assert.equal(result.stages.attacks.checkpoint,null);
+ const resumed=await store.claim('uncertain-ack-recovery');assert.equal(resumed.id,c.id);assert.equal(resumed.stages.attacks.status,'completed');
+});
+
+test('killing a real worker process and restarting resumes its committed cursor',{skip:!enabled},async()=>{
+ const {spawn}=await import('node:child_process');
+ await pool!.query('TRUNCATE import_jobs,import_ownership,import_clear_previews,import_faction_state,import_legacy_retention,attacks,revives');
+ const store=new Store(pool),{job}=await store.start(ownerA,{from:1,to:100});
+ const start=(mode:string)=>spawn(process.execPath,['--import','tsx','tests/helpers/import-restart-process.ts',mode],{env:{...process.env,IMPORT_TEST_DATABASE_URL:enabled},stdio:['ignore','pipe','pipe']});
+ const first=start('first');
+ const firstExited=new Promise(resolve=>first.once('exit',resolve));
+ try{
+  await new Promise<void>((resolve,reject)=>{first.stdout.once('data',chunk=>String(chunk).includes('checkpoint')?resolve():reject(new Error('missing checkpoint')));first.once('error',reject);first.once('exit',()=>reject(new Error('worker exited before checkpoint')));});
+  first.kill('SIGKILL');await firstExited;
+  // Advance the lease instead of sleeping sixty seconds. This is the only simulated time component.
+  await pool!.query('UPDATE import_jobs SET lease_until=0 WHERE id=$1',[job.id]);
+  const second=start('second');let stderr='',stdout='';second.stderr.on('data',b=>stderr+=b);second.stdout.on('data',b=>stdout+=b);
+  const code=await new Promise(resolve=>second.once('exit',resolve));assert.equal(code,0,stderr);assert.match(stdout,/resumed/);
+  const result=await store.get(ownerA,job.id);assert.equal(result.status,'completed');assert.equal(result.stages.attacks.pages,2);assert.equal(result.stages.attacks.inserted,2);
+ }finally{if(first.exitCode===null&&first.signalCode===null)first.kill('SIGKILL');}
+});
+
+test('cancellation during an in-flight page retains committed pages and prevents the fetched page write',{skip:!enabled},async()=>{
+ const {runImportJob}=await import('../../src/lib/import-job-worker');
+ await pool!.query('TRUNCATE import_jobs,import_ownership,import_clear_previews,import_faction_state,import_legacy_retention,attacks,revives');
+ const store=new Store(pool),{job}=await store.start(ownerA,{from:1,to:100});let page=0;
+ await runImportJob(store,await store.claim('cancel-in-flight'),{getCredential:async()=> 'synthetic-cancel-key',delay:async()=>{},fetchApi:async url=>{
+  if(new URL(url).pathname==='/v2/user')return new Response(JSON.stringify({profile:{id:7},faction:{id:55523}}));
+  if(++page===2)await store.cancel(ownerA,job.id);
+  return new Response(JSON.stringify({attacks:[{id:900+page,started:page===1?10:40}],_metadata:{links:{next:page===1?'?from=30':null}}}));
+ }});
+ const result=await store.get(ownerA,job.id);assert.equal(result.status,'cancelled');assert.equal(result.partial,true);assert.equal(result.stages.attacks.pages,1);
+ assert.deepEqual((await pool!.query('SELECT id::integer AS id FROM attacks')).rows,[{id:901}]);
+});
+
+test('purge API emits correlated safe failure after real rollback, then success only after committed deletes',{skip:!enabled},async()=>{
+ process.env.NODE_ENV='development';
+ const {createImportJobApi}=await import('../../src/lib/import-job-api');
+ const {createSecurityEventRecorder}=await import('../../src/lib/security-events');
+ const {authRequestId}=await import('../../src/lib/auth');
+ await pool!.query('TRUNCATE import_jobs,import_ownership,import_clear_previews,import_faction_state,import_legacy_retention,attacks,revives');
+ const store=new Store(pool),lines:string[]=[];
+ const {job}=await store.start(ownerA,{from:1,to:100}),c=await store.claim('audit-fixture');
+ await store.commitPage(c.id,c.leaseToken,'attacks',[{id:1001,started:10}],null);await store.commitPage(c.id,c.leaseToken,'revives',[{id:1002,timestamp:10}],null);
+ assert.equal((await store.get(ownerA,job.id)).status,'completed');
+ const preview=await store.previewClear(ownerA,{from:1,to:100});
+ const api=createImportJobApi({getFreshAuth:async()=>({id:7,name:'private-fixture-name',factionId:55523,position:'Leader'}),getSessionId:async()=>ownerA.sessionId,getStore:()=>store,
+  recordEvent:createSecurityEventRecorder({sink:async line=>{lines.push(line);}})});
+ const req=()=>new Request('https://app.test/api/war/clear',{method:'POST',headers:{'X-Torn-ApiKey':'synthetic-forbidden-header'},body:JSON.stringify({action:'clear',from:1,to:100,confirmation:preview.confirmation})});
+ await pool!.query('CREATE TRIGGER fixture_fail BEFORE DELETE ON revives FOR EACH ROW EXECUTE FUNCTION fail_revive_delete()');
+ const failing=req(),failed=await api.clear(failing);assert.equal(failed.status,500);
+ const failure=JSON.parse(lines[0]);assert.equal(failure.outcome,'failure');assert.equal(failure.requestId,failed.headers.get('X-Request-Id'));
+ assert.equal(failure.requestId,authRequestId(failing));assert.equal(failure.scope.attacks,undefined);
+ assert.equal((await pool!.query('SELECT * FROM attacks WHERE id=1001')).rowCount,1);
+ await pool!.query('DROP TRIGGER fixture_fail ON revives');
+ const successful=req(),success=await api.clear(successful);assert.equal(success.status,200);
+ const event=JSON.parse(lines[1]);assert.equal(event.outcome,'success');assert.equal(event.requestId,success.headers.get('X-Request-Id'));assert.equal(event.requestId,authRequestId(successful));
+ assert.deepEqual(event.scope,{type:'faction',from:1,to:100,attacks:1,revives:1});
+ assert.ok(!lines.join('').includes('private-fixture-name'));assert.ok(!lines.join('').includes('synthetic-forbidden-header'));assert.ok(!lines.join('').includes(preview.confirmation));
 });

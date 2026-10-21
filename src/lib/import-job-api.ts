@@ -1,4 +1,4 @@
-import { getUserAuth, requireFreshUserAuth, getRequestSessionId, getRequestTornKey } from './auth';
+import { getUserAuth, requireFreshUserAuth, getRequestSessionId, getRequestTornKey, authRequestId } from './auth';
 import { canManageReports, isFamilyMember, jsonResponse, type UserAuth } from './permissions';
 import { readJsonBody, RequestBodyError } from './request-body';
 import { ImportError, verifyImportCredential, type ImportFetcher } from './import-credential';
@@ -6,7 +6,7 @@ import { ImportJobError, importRange, type ImportOwner, type ImportStage } from 
 import { ImportJobStore } from './import-job-store';
 import { RequestLimitError } from './request-limits';
 import { UpstreamError } from './upstream-fetch';
-import { recordSecurityEvent, securityRequestId, type SecurityEvent } from './security-events';
+import { recordSecurityEvent, type SecurityEvent } from './security-events';
 
 interface ApiDependencies {
   getAuth?:(request:Request)=>Promise<UserAuth|null>;
@@ -44,41 +44,41 @@ export function createImportJobApi(deps:ApiDependencies={}) {
     if(error instanceof RequestLimitError)response.headers.set('Retry-After',String(error.retryAfter));
     return response;
   }
-  async function route(work:(requestId:string)=>Promise<Response>) {
-    const requestId=securityRequestId();
+  async function route(request:Request,work:(requestId:string)=>Promise<Response>) {
+    const requestId=authRequestId(request);
     try{return await work(requestId);}catch(error){return failure(error,requestId);}
   }
   return {
-    list:(request:Request)=>route(async id=>{
+    list:(request:Request)=>route(request,async id=>{
       const current=await owner(request);
       return jsonResponse({ok:true,jobs:await (await getStore()).list(current.owner)},200,id);
     }),
-    start:(request:Request)=>route(async id=>{
+    start:(request:Request)=>route(request,async id=>{
       const current=await owner(request);const value=await body(request);keys(value,['from','to']);const range=importRange(value);
       const key=await getKey(request);if(!key)throw new ImportJobError('Reauthentication required',401);
       await verifyImportCredential(key,current.auth,deps.fetchApi);
       const result=await (await getStore()).start(current.owner,range);
       return jsonResponse({ok:true,...result},202,id);
     }),
-    get:(request:Request,jobId:string)=>route(async id=>{
+    get:(request:Request,jobId:string)=>route(request,async id=>{
       const current=await owner(request);if(!uuid(jobId))throw new ImportJobError('Import job not found',404);
       const job=await (await getStore()).get(current.owner,jobId);if(!job)throw new ImportJobError('Import job not found',404);
       return jsonResponse({ok:true,job},200,id);
     }),
-    cancel:(request:Request,jobId:string)=>route(async id=>{
+    cancel:(request:Request,jobId:string)=>route(request,async id=>{
       const current=await owner(request);if(!uuid(jobId))throw new ImportJobError('Import job not found',404);
       keys(await body(request),[]);
       return jsonResponse({ok:true,job:await (await getStore()).cancel(current.owner,jobId)},200,id);
     }),
-    retry:(request:Request,jobId:string)=>route(async id=>{
+    retry:(request:Request,jobId:string)=>route(request,async id=>{
       const current=await owner(request);if(!uuid(jobId))throw new ImportJobError('Import job not found',404);
       const value=await body(request);keys(value,['stage']);
-      if(!['attacks','revives'].includes(String(value.stage)))throw new ImportJobError('Expected stage attacks or revives',400);
+      if(typeof value.stage!=='string'||!['attacks','revives'].includes(value.stage))throw new ImportJobError('Expected stage attacks or revives',400);
       const key=await getKey(request);if(!key)throw new ImportJobError('Reauthentication required',401);
       await verifyImportCredential(key,current.auth,deps.fetchApi);
       return jsonResponse({ok:true,job:await (await getStore()).retry(current.owner,jobId,value.stage as ImportStage)},200,id);
     }),
-    clear:(request:Request)=>route(async id=>{
+    clear:(request:Request)=>route(request,async id=>{
       let current:Awaited<ReturnType<typeof owner>>|undefined;let range:{from:number;to:number}|undefined;
       try{
         current=await owner(request,true);
@@ -92,7 +92,7 @@ export function createImportJobApi(deps:ApiDependencies={}) {
           scope:{type:'faction',...range,...result.removed}});
         return jsonResponse({ok:true,...result},200,id);
       }catch(error){
-        const denied=error instanceof ImportJobError||error instanceof RequestBodyError;
+        const denied=(error instanceof ImportJobError||error instanceof RequestBodyError)&&error.status<500;
         await record({event:'purge',action:'raw_data_purge',outcome:denied?'denied':'failure',actorId:current?.auth.id,factionId:current?.auth.factionId,
           requestId:id,scope:current?{type:'faction',...range}:undefined});
         throw error;

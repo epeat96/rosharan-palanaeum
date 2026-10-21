@@ -89,6 +89,7 @@ export class ImportJobStore {
       const identity=(await tx.query('SELECT faction_id FROM import_jobs WHERE id=$1',[id])).rows[0];
       if(!identity)throw new ImportJobError('Import job not found',404);
       await this.lockFaction(tx,Number(identity.faction_id));
+      await tx.query("SELECT pg_advisory_xact_lock(hashtextextended('palanaeum:import-ownership:v1',0))");
       const row=await this.leased(tx,id,token);
       if(row.cancel_requested)throw new ImportJobError('Import cancellation requested');
       const progress=row.stages[stage];
@@ -99,10 +100,15 @@ export class ImportJobStore {
       if(items.some(item=>!Number.isSafeInteger(item.id)||item.id<=0||!Number.isSafeInteger(item[timeKey])||item[timeKey]<Number(row.range_from)||item[timeKey]>Number(row.range_to)))throw new ImportJobError('Invalid import row or timestamp',502);
       let inserted=0;
       if(items.length) {
-        for(const eventId of [...new Set(items.map(item=>item.id))].sort((a,b)=>a-b))
-          await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`${stage}:${eventId}`]);
         // Stage is a closed allowlist; values are always parameters. Shared event IDs do not imply shared ingestion ownership.
-        inserted=(await tx.query(`INSERT INTO ${stage} SELECT * FROM jsonb_populate_recordset(NULL::${stage},$1::jsonb) ON CONFLICT DO NOTHING RETURNING id`,[JSON.stringify(items)])).rowCount??0;
+        const fresh=await tx.query(`INSERT INTO ${stage} SELECT * FROM jsonb_populate_recordset(NULL::${stage},$1::jsonb) ON CONFLICT DO NOTHING RETURNING id`,[JSON.stringify(items)]);
+        inserted=fresh.rowCount??0;
+        const freshIds=new Set(fresh.rows.map(r=>Number(r.id)));
+        const duplicates=items.filter(item=>!freshIds.has(item.id)).map(item=>item.id);
+        // Unknown preexisting raw rows are conservatively retained even when adopted after migration.
+        if(duplicates.length)await tx.query(`INSERT INTO import_legacy_retention(kind,event_id)
+          SELECT $1,r.id FROM ${stage} r WHERE r.id=ANY($2::bigint[]) AND NOT EXISTS
+          (SELECT 1 FROM import_ownership o WHERE o.kind=$1 AND o.event_id=r.id) ON CONFLICT DO NOTHING`,[stage,duplicates]);
         await tx.query(`INSERT INTO import_ownership(kind,event_id,faction_id,event_time)
           SELECT $1,x.id,$2,x.event_time FROM jsonb_to_recordset($3::jsonb) AS x(id bigint,event_time bigint) ON CONFLICT DO NOTHING`,
           [stage,row.faction_id,JSON.stringify(items.map(item=>({id:item.id,event_time:item[timeKey]})))]);
@@ -120,6 +126,12 @@ export class ImportJobStore {
     return this.tx(async tx=>{
       const row=await this.leased(tx,id,token);
       if(row.cancel_requested)return this.finishCancelled(tx,row);
+      // COMMIT may have succeeded even when the client lost its acknowledgement.
+      // Never demote a persisted completed stage or replace its null terminal cursor.
+      if(row.stages[stage].status==='completed'){
+        await tx.query("UPDATE import_jobs SET status='queued',lease_token=NULL,lease_until=NULL,updated_at=$2 WHERE id=$1",[id,Date.now()]);
+        return;
+      }
       const now=Date.now();Object.assign(row.stages[stage],{status:'failed',error:message.slice(0,160),updatedAt:now});
       await tx.query("UPDATE import_jobs SET stages=$2,status='failed',updated_at=$3,lease_until=NULL WHERE id=$1",[id,JSON.stringify(row.stages),now]);
     });
@@ -174,16 +186,19 @@ export class ImportJobStore {
       const {state,affected}=await this.clearScope(tx,owner,range);
       const preview=(await tx.query(`SELECT * FROM import_clear_previews WHERE ${scopeSql} AND id=$4 FOR UPDATE`,[...scope(owner),confirmation])).rows[0];
       if(!preview||Number(preview.expires_at)<Date.now()||Number(preview.range_from)!==range.from||Number(preview.range_to)!==range.to||String(preview.revision)!==String(state.revision)||JSON.stringify(preview.counts)!==JSON.stringify(affected))throw new ImportJobError('Clear preview expired or changed; preview the scope again');
+      // One bounded DB lock serializes raw retention decisions across all faction writers.
+      // Counts are aggregated inside PostgreSQL; a large clear never returns event ID arrays to Node.
+      await tx.query("SELECT pg_advisory_xact_lock(hashtextextended('palanaeum:import-ownership:v1',0))");
       const deleted={attacks:0,revives:0};
       for(const kind of ['attacks','revives'] as const){
-        const removed=await tx.query('DELETE FROM import_ownership WHERE kind=$1 AND faction_id=$2 AND event_time BETWEEN $3 AND $4 RETURNING event_id',[kind,owner.factionId,range.from,range.to]);
-        if(removed.rows.length) {
-          // Serialize shared-event deletion with concurrent imports of a different faction.
-          // Raw DELETE locks the row; page inserts take the same event lock below through advisory locks.
-          const ids=removed.rows.map(r=>Number(r.event_id)).sort((a,b)=>a-b);
-          for(const eventId of ids)await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`${kind}:${eventId}`]);
-          deleted[kind]=(await tx.query(`DELETE FROM ${kind} r WHERE r.id=ANY($1::bigint[]) AND NOT EXISTS(SELECT 1 FROM import_ownership o WHERE o.kind=$2 AND o.event_id=r.id) AND NOT EXISTS(SELECT 1 FROM import_legacy_retention l WHERE l.kind=$2 AND l.event_id=r.id) RETURNING id`,[ids,kind])).rowCount??0;
-        }
+        const result=await tx.query(`WITH removed AS (
+          DELETE FROM import_ownership WHERE kind=$1 AND faction_id=$2 AND event_time BETWEEN $3 AND $4 RETURNING event_id
+        ), purged AS (
+          DELETE FROM ${kind} r WHERE r.id IN(SELECT event_id FROM removed)
+          AND NOT EXISTS(SELECT 1 FROM import_ownership o WHERE o.kind=$1 AND o.event_id=r.id AND o.faction_id<>$2)
+          AND NOT EXISTS(SELECT 1 FROM import_legacy_retention l WHERE l.kind=$1 AND l.event_id=r.id) RETURNING id
+        ) SELECT count(*)::integer AS n FROM purged`,[kind,owner.factionId,range.from,range.to]);
+        deleted[kind]=result.rows[0].n;
       }
       await tx.query('DELETE FROM import_clear_previews WHERE id=$1',[confirmation]);
       await tx.query('UPDATE import_faction_state SET revision=revision+1 WHERE faction_id=$1',[owner.factionId]);

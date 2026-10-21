@@ -219,3 +219,9 @@ test('retrying the incomplete scope completes without double-counting previously
   const replay = await (await handler(request())).json();
   assert.equal(replay.inserted, 0); assert.equal(replay.duplicates, 4);
 });
+
+test('compatibility import handler rejects an oversized body before upstream calls or writes', async()=>{
+ const f=fixture();
+ const req=new Request('https://app.test/import',{method:'POST',headers:{'X-Torn-ApiKey':'dummy-key'},body:JSON.stringify({from:1,to:100,padding:'x'.repeat(17000)})});
+ assert.equal((await f.handler(req)).status,413);assert.equal(f.rows.size,0);assert.equal(f.urls.length,0);
+});

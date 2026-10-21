@@ -7,7 +7,7 @@ await build({
   configFile: false,
   define: { 'import.meta.env.PROD': 'true', 'import.meta.env.DEV': 'false' },
   build: {
-    target: 'node22', outDir: 'dist/import-worker', emptyOutDir: true,
+    target: 'node22', outDir: process.argv[2] ?? 'dist/import-worker', emptyOutDir: true,
     lib: { entry: 'scripts/import-job-runner.ts', formats: ['es'], fileName: () => 'runner.mjs' },
     rollupOptions: { external: id => id.startsWith('node:') || builtinModules.includes(id) || Object.keys(dependencies).some(name => id === name || id.startsWith(`${name}/`)) },
     minify: false,
