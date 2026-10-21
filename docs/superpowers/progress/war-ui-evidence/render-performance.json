@@ -1,0 +1,18 @@
+{
+  "fixtureRows": 10000,
+  "before": {
+    "medianRenderMs": 646.3854580000002,
+    "markupBytes": 12098177,
+    "dataRows": 0,
+    "renderedDesktopRows": 10000,
+    "renderedHiddenMobileCards": 10000
+  },
+  "after": {
+    "medianRenderMs": 3.252124999999978,
+    "markupBytes": 7101,
+    "dataRows": 50,
+    "renderedDesktopRows": 50,
+    "renderedHiddenMobileCards": 0
+  },
+  "method": "Node React SSR renderToStaticMarkup, 3 samples; browser interaction measured separately"
+}

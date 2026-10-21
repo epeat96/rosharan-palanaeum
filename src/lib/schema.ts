@@ -36,7 +36,10 @@ export const attacks = pgTable('attacks', {
   mod_warlord: doublePrecision('mod_warlord'),
 
   finishing_hit_effects: jsonb('finishing_hit_effects').default('[]'),
-});
+}, table => [
+  index('attacks_attacker_time_id_idx').on(table.attacker_faction_id, table.started, table.id),
+  index('attacks_defender_time_id_idx').on(table.defender_faction_id, table.started, table.id),
+]);
 
 export const revives = pgTable('revives', {
   id: bigint('id', { mode: 'number' }).primaryKey(),
@@ -60,7 +63,9 @@ export const revives = pgTable('revives', {
 
   success_chance: doublePrecision('success_chance'),
   result: text('result'),
-});
+}, table => [
+  index('revives_faction_time_id_idx').on(table.reviver_faction_id, table.timestamp, table.id),
+]);
 
 import { primaryKey, index, check } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
