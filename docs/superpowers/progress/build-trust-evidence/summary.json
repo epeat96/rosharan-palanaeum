@@ -1,0 +1,148 @@
+{
+  "base": "13519c71ee07f1a414746042faf461d87af26904",
+  "ownedCodeHead": "cd9768ea73371ff4a31bcf6587c9958128fe0a08",
+  "browserComposition": "1ecd3f2130dc9d729bf9925c27ffce8ba4859b64",
+  "imageStatus": "Preliminary scoped composition before final zlib patch; final integrated release requires new images",
+  "images": {
+    "runtime": {
+      "identity": {
+        "target": "runtime",
+        "platform": "linux/amd64",
+        "source": "bf582d38bb9711a591ee60b8c2981d0c5c2902eb",
+        "imageDigest": "sha256:76df3896e7d2ceb47b476439652194cf0520a9fa6acc3e65a993243965a45eca",
+        "archiveSha256": "9c91f52908a0f464535821aabddc42327e21737e38d1e32455155e09d24b3612",
+        "inputs": {
+          "trivy": "aquasec/trivy:latest@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c",
+          "gitleaks": "zricethezav/gitleaks:latest@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f",
+          "buildkit": "moby/buildkit:buildx-stable-1@sha256:cec9f139f45e93c5c69c60f8b07cfad9f43f4ef6b6a6cd917527fea5ff2e3dea"
+        }
+      },
+      "vulnerabilities": {
+        "UNKNOWN": 0,
+        "LOW": 0,
+        "MEDIUM": 1,
+        "HIGH": 0,
+        "CRITICAL": 0
+      },
+      "policy": {
+        "image": "runtime",
+        "passed": true,
+        "threshold": [
+          "HIGH",
+          "CRITICAL"
+        ],
+        "blocked": [],
+        "exceptions": [],
+        "evaluatedAt": "2026-10-21T15:26:24.231Z"
+      },
+      "evidenceSha256": {
+        "identity.json": "de15496fe84d201b2aff97e5de1e7050c975e54ac458803a9b6f013caa0e3fe1",
+        "build-metadata.json": "d0048a843f05c99a1c20fc997854abf3927ce90867686d15d89be094a5b660a6",
+        "provenance.json": "b04672c05f16fe159b49808572af2892bb2039174622f80833dacc92212ad8c6",
+        "sbom.cdx.json": "8f8365d06d9d021a81a8ccdee54e709646da4c1a9597dbeb6d68fbb127b4b95e",
+        "vulnerabilities.json": "0dcf5e2286a8ab168dcedc66b1a7268e208c3f0b2a6e8b692a9ec9e4a6afd980",
+        "policy.json": "814924f102b27d9846b52379dc2203f3966581d02c7d729652bd0f9a7bbf736a"
+      },
+      "localOciArchive": "/tmp/build-trust-composition.WKiwvB/release-evidence/runtime/image.tar"
+    },
+    "migration": {
+      "identity": {
+        "target": "migration",
+        "platform": "linux/amd64",
+        "source": "f4c17a616befb6fcff3f23438a6f298dba8c2a01",
+        "imageDigest": "sha256:cdee9890bf4d4f727e93e812d4501d68a4fa2ec56192c9c6103c440836a37260",
+        "archiveSha256": "264bd3573d3cfd9ec4eadd9775adee19497421d6afec90b7af2e0a376f7bca2b",
+        "inputs": {
+          "trivy": "aquasec/trivy:latest@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c",
+          "gitleaks": "zricethezav/gitleaks:latest@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f",
+          "buildkit": "moby/buildkit:buildx-stable-1@sha256:cec9f139f45e93c5c69c60f8b07cfad9f43f4ef6b6a6cd917527fea5ff2e3dea"
+        }
+      },
+      "vulnerabilities": {
+        "UNKNOWN": 0,
+        "LOW": 0,
+        "MEDIUM": 1,
+        "HIGH": 0,
+        "CRITICAL": 0
+      },
+      "policy": {
+        "image": "migration",
+        "passed": true,
+        "threshold": [
+          "HIGH",
+          "CRITICAL"
+        ],
+        "blocked": [],
+        "exceptions": [],
+        "evaluatedAt": "2026-10-21T15:29:57.875Z"
+      },
+      "evidenceSha256": {
+        "identity.json": "96bb516e7f6a95ea1138e157dacf4e3b2124592193e8156454bd1425b17e811e",
+        "build-metadata.json": "e52ca340b74a82df76c244b9356a21cc0b36dc72e41ba4c6ee1e336f21de1026",
+        "provenance.json": "91c526c1c29d202cd99c63071dcb9647bcd3522541fb2770799034120861657a",
+        "sbom.cdx.json": "ce40ef778db92318622f981f1cf3b4d60cd6af47eb6f5286e4eb2942e58c2c25",
+        "vulnerabilities.json": "f61ea7450da28a47af3ee9e9ca3ce7c20c8d26849d795267bbad236488c6f160",
+        "policy.json": "fb3e72083929a605b1084d0ecacfc65dcde72429fabcf928019304aeb517cc6d"
+      },
+      "localOciArchive": "/tmp/build-trust-composition.WKiwvB/release-evidence/migration/image.tar"
+    }
+  },
+  "archiveSha256": "89638dcef087518c40317d30130d1b133872b780bd0bb09301a42aafecfc7bb0",
+  "filesModified": [
+    ".dockerignore",
+    ".github/build-inputs.json",
+    ".github/image-security-exceptions.json",
+    ".github/renovate.json",
+    ".github/secret-scan-baseline.json",
+    ".github/workflows/build-input-updates.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/dependency-audit.yml",
+    ".github/workflows/release-security.yml",
+    ".gitignore",
+    "Dockerfile",
+    "compose.prod.yml",
+    "compose.yml",
+    "docs/superpowers/plans/2026-10-21-build-trust.md",
+    "docs/superpowers/progress/2026-10-21-build-trust.md",
+    "docs/superpowers/progress/build-trust-evidence/preliminary-release-json.zip",
+    "docs/superpowers/progress/build-trust-evidence/summary.json",
+    "scripts/deployment-scan.sh",
+    "scripts/deployment-validate.mjs",
+    "scripts/generate-env.mjs",
+    "scripts/release-image.mjs",
+    "scripts/release-policy.mjs",
+    "scripts/release-provenance.mjs",
+    "scripts/scan-secrets.mjs",
+    "scripts/update-build-inputs.mjs",
+    "tests/authorization/auth.test.ts",
+    "tests/authorization/routes.test.ts",
+    "tests/build-trust/generator.test.mjs",
+    "tests/build-trust/ignore.test.mjs",
+    "tests/build-trust/metrics.test.ts",
+    "tests/build-trust/policy.test.mjs",
+    "tests/build-trust/provenance.test.mjs",
+    "tests/build-trust/secret-scan.test.mjs",
+    "tests/build-trust/session-fixture.test.ts",
+    "tests/build-trust/update-inputs.test.mjs",
+    "tests/ci/browser-smoke.test.ts",
+    "tests/db-transactions/disposable-postgres.ts",
+    "tests/db-transactions/postgres.test.ts",
+    "tests/deployment/compose.test.ts",
+    "tests/deployment/context.test.ts",
+    "tests/helpers/browser-upstream.mjs",
+    "tests/helpers/dependencies-integration.ts",
+    "tests/helpers/session-fixture.ts",
+    "tests/integration/middleware-contracts.test.ts",
+    "tests/integration/upstream-contracts.test.ts",
+    "tests/upstream/baseline.test.ts",
+    "tests/upstream/routes.test.ts"
+  ],
+  "zlibUpdate": {
+    "advisory": "CVE-2026-85091",
+    "preliminaryInstalled": "1.3.2-r0",
+    "fixedVersion": "1.3.2-r1",
+    "verifiedPrimaryIndex": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/APKINDEX.tar.gz",
+    "codeCommit": "cd9768ea73371ff4a31bcf6587c9958128fe0a08",
+    "finalImageScanPending": true
+  }
+}
