@@ -89,6 +89,7 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | final B1/B2 fix wave | `9267b3cfe89c8b02ae4a91f64d12ed0bc9f6fc86` | `dc2bd4006a50d62a119b38e6ed2048c1c40362fc` |
 | final archive/library fix wave | `6a96b62a56ee791627a813f2ee4dac3f526bffb3` | `82dfc9346eeb3f70818ea7acd3b03ecc54ff7fb2` |
 | final archive/library fix wave | `666c6579c021804f44eb4e31111d935bd42a4d27` | `ac322793481635766d208cb01bc93186d1970b9d` |
+| final fixture adapters | `bf9cbd8d383c8b1d9b3eb5812831585c33757a2a` | `a2906878061f8c765365c668702393d90cc82e84` |
 
 ## Checkpoints
 
