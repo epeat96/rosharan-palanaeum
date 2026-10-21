@@ -37,12 +37,27 @@ test('disposable PostgreSQL enforces hash lookup, revocation race, expiry purge 
     assert.equal((await newer.resolve(concurrent.id,concurrent.tokenId,true))?.auth.position,'Member');
     release(leader);assert.equal(await late,null);
     assert.equal((await repo.get(concurrent.id))?.auth.position,'Member');
+    // Request start precedes another refresh, but its DB reservation happens later.
+    let releaseBegin!:()=>void, enteredBegin!:()=>void;
+    const beginEntered=new Promise<void>(resolve=>{enteredBegin=resolve;});
+    const beginBarrier=new Promise<void>(resolve=>{releaseBegin=resolve;});
+    const delayedRepo={...postgresSessionRepository(pool),async beginRefresh(id:string,now:number){enteredBegin();await beginBarrier;return repo.beginRefresh(id,now);}};
+    const delayed=createSessionService({repository:delayedRepo,cipher:createCredentialCipher([newKey]),now:()=>at,validate:async()=>auth});
+    const fast=createSessionService({repository:postgresSessionRepository(pool),cipher:createCredentialCipher([newKey]),now:()=>at,validate:async()=>leader});
+    const reservation=await fast.create(leader,'synthetic-raw-key');
+    const delayedResult=delayed.resolve(reservation.id,reservation.tokenId,true);await beginEntered;
+    at+=100;assert.equal((await fast.resolve(reservation.id,reservation.tokenId,true))?.auth.position,'Leader');
+    at+=100;releaseBegin();assert.equal((await delayedResult)?.auth.position,'Member');
+    assert.equal((await repo.get(reservation.id))?.auth.position,'Member');
     await rotated.revoke(s.id,s.tokenId);
     assert.equal(await service.resolve(s.id,s.tokenId),null);
     assert.equal(await repo.updateLive(s.id,{lastSeenAt:at,credential:'resurrection'},at),null);
     assert.equal((await repo.get(s.id))?.credential,null);
+    const unattended=await service.create(auth,'synthetic-raw-key');
     const expired=await service.create(auth,'synthetic-raw-key'); at+=43200000;
     assert.equal(await service.resolve(expired.id,expired.tokenId),null);
     assert.equal((await repo.get(expired.id))?.credential,null);
+    assert.ok(await repo.purgeExpired(at)>0);
+    assert.equal((await repo.get(unattended.id))?.credential,null);
   } finally { await pool.end(); }
 });

@@ -26,7 +26,21 @@ const repository = {
   async updateLive(...args: Parameters<ReturnType<typeof postgresSessionRepository>['updateLive']>) { return (await repo()).updateLive(...args); },
   async revoke(...args: Parameters<ReturnType<typeof postgresSessionRepository>['revoke']>) { return (await repo()).revoke(...args); },
 };
-async function repo() { const { getPool } = await import('./db'); return postgresSessionRepository(getPool()); }
+let maintenance: ReturnType<typeof setInterval> | undefined;
+async function repo() {
+  const { getPool } = await import('./db');
+  const store = postgresSessionRepository(getPool());
+  if (!maintenance) {
+    const cleanup = async () => {
+      try { await store.purgeExpired(Date.now()); }
+      catch { console.error('Expired session credential cleanup unavailable'); }
+    };
+    maintenance = setInterval(() => { void cleanup(); }, 60000);
+    maintenance.unref();
+    void cleanup();
+  }
+  return store;
+}
 export const sessionService = createSessionService({ repository, cipher, validate, record: recordSecurityEvent });
 /** Internal worker accessor: handle is not a bearer token; exact trusted actor/faction required. */
 export async function getSessionTornKey(sessionId: string, userId: number, factionId: number): Promise<string | null> {
