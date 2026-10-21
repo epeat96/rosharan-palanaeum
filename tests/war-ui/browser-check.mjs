@@ -27,8 +27,9 @@ let forceConflict = false;
 let failRaw = false;
 let failHistory = false;
 const measurements = [];
+const reportId = (number) => `10000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const metadata = {
-  id: "report-1",
+  id: reportId(1),
   name: "Fixture war",
   revision: 2,
   created_at: 1772323200,
@@ -36,6 +37,10 @@ const metadata = {
   archived_at: null,
   war_result: "victory",
 };
+const savedMetadata = new Map(Array.from({ length: 50 }, (_, index) => {
+  const entry = index === 0 ? metadata : { ...metadata, id: reportId(index + 1), name: index === 1 ? 'W'.repeat(200) : `War ${index + 1}` };
+  return [entry.id, entry];
+}));
 const report = {
   snapshotToken: "signed-fixture-token",
   snapshotId: "snapshot-fixture",
@@ -158,24 +163,24 @@ try {
       if (forceConflict) {
         status = 409;
         data = { error: "Name exists", existing: metadata };
-      } else
-        data = { ok: true, id: "report-new", name: body.name, revision: 1 };
+      } else if (body.operation === 'replace') {
+        const entry = savedMetadata.get(body.id);
+        Object.assign(entry, { revision: body.expectedRevision + 1 });
+        data = { ok: true, ...entry };
+      } else {
+        const entry = { ...metadata, id: reportId(body.operation === 'version' ? 999 : 998), name: body.name, revision: 1, archived_at: null };
+        savedMetadata.set(entry.id, entry);
+        data = { ok: true, ...entry };
+      }
     } else if (path === "/api/war/reports" && failHistory) {
       status = 503;
       data = { error: "Temporary fixture failure" };
     } else if (path === "/api/war/reports") {
       const offset = Number(url.searchParams.get("offset") || 0);
-      data = Array.from({ length: 25 }, (_, i) => ({
-        ...metadata,
-        id: `report-${offset + i + 1}`,
-        name:
-          i === 0 && offset === 0
-            ? "Fixture war"
-            : i === 1 && offset === 0
-              ? "W".repeat(200)
-              : `War ${offset + i + 1}`,
-      }));
-      headers["X-Has-More"] = String(offset === 0);
+      const state = url.searchParams.get('archived');
+      const entries = [...savedMetadata.values()].filter(entry => state === 'all' || (state === 'archived' ? Boolean(entry.archived_at) : !entry.archived_at));
+      data = entries.slice(offset, offset + 25);
+      headers["X-Has-More"] = String(offset + 25 < entries.length);
     } else if (path.endsWith("/history")) {
       data = [{ ...metadata, revision: 1 }];
       headers["X-Has-More"] = "false";
@@ -184,10 +189,12 @@ try {
       request.method() === "PATCH"
     ) {
       archiveRequests.push(body);
-      data = { ok: true };
+      const entry = savedMetadata.get(path.split('/').at(-1));
+      Object.assign(entry, { revision: body.expectedRevision + 1, archived_at: body.operation === 'restore' ? null : Date.now() });
+      data = { ok: true, ...entry };
     } else if (path.startsWith("/api/war/reports/id/")) {
       const { snapshotToken, snapshotId, ...saved } = report;
-      data = { ...saved, report: metadata };
+      data = { ...saved, report: savedMetadata.get(path.split('/').at(-1)) };
     } else if (path === "/api/war/clear") {
       clears.push(body);
       data =
@@ -362,6 +369,15 @@ try {
     .getByRole("button", { name: "Confirm archive", exact: true })
     .click();
   assert.equal(archiveRequests[0].expectedRevision, 2);
+  await page.getByText('Report archived; it remains available in archived history.', { exact: true }).waitFor();
+  await page.getByRole('combobox', { name: 'Report state', exact: true }).selectOption('archived');
+  await page.getByRole('button', { name: 'Restore Fixture war', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm restore', exact: true }).click();
+  await page.getByText('Report restored.', { exact: true }).waitFor();
+  assert.equal(archiveRequests[1].expectedRevision, 3);
+  await page.getByRole('combobox', { name: 'Report state', exact: true }).selectOption('active');
+  await page.getByRole('button', { name: 'Open Fixture war', exact: true }).click();
+  await page.getByText('Viewing: Fixture war', { exact: false }).waitFor();
   await page.getByRole("button", { name: "Load Report", exact: true }).click();
   await page
     .getByRole("textbox", { name: "Report name", exact: true })
@@ -369,23 +385,23 @@ try {
   forceConflict = true;
   await page.getByRole("button", { name: "Save As", exact: true }).click();
   await page
-    .getByRole("button", { name: "Replace revision 2", exact: true })
+    .getByRole("button", { name: "Replace revision 4", exact: true })
     .waitFor();
   assert.equal(saves.at(-1).operation, "create");
   assert.ok(!("data" in saves.at(-1)));
   forceConflict = false;
   await page
-    .getByRole("button", { name: "Replace revision 2", exact: true })
+    .getByRole("button", { name: "Replace revision 4", exact: true })
     .click();
   await page.getByText("Viewing: Fixture war", { exact: false }).waitFor();
   assert.equal(saves.at(-1).operation, "replace");
-  assert.equal(saves.at(-1).expectedRevision, 2);
+  assert.equal(saves.at(-1).expectedRevision, 4);
   assert.equal(saves.at(-1).snapshotToken, "signed-fixture-token");
   await page.getByRole('button',{name:'Generate updated version',exact:true}).click();
   await page.getByRole('textbox',{name:'New version name',exact:true}).fill('Fixture war v3');
   await page.getByRole('button',{name:'Create version',exact:true}).click();
   await page.getByText('Viewing: Fixture war',{exact:false}).waitFor();
-  assert.equal(saves.at(-1).operation,'version');assert.equal(saves.at(-1).id,'report-1');assert.equal(saves.at(-1).expectedRevision,2);
+  assert.equal(saves.at(-1).operation,'version');assert.equal(saves.at(-1).id,reportId(1));assert.equal(saves.at(-1).expectedRevision,5);
   await page
     .getByRole("button", { name: "Preview data removal", exact: true })
     .click();
