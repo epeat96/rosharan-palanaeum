@@ -1829,9 +1829,17 @@
   "legacyFixtureAdapter": {
     "taskId": "task_de8891daabec",
     "dispatchId": "ctx_2b67be5d62b2",
-    "state": "running",
+    "state": "accepted_clear_released",
     "initialHead": "8ae7bfbc08ba82b94bb75f136025ce41d971ceb8",
-    "scope": "Named obsolete optional test fixtures only; no production code."
+    "scope": "Named obsolete optional test fixtures only; no production code.",
+    "ownedCommits": [
+      "1645db37c0f80035bd946c5ae457546b9a8c052f",
+      "5df3df7bfe6a3ea54517b12172c4451c66231e2b",
+      "3f48ed448c4be7b950fedeaf25b67b55fe782657",
+      "f946279a5fc55fd174a72ee279d6ed9d9706364b"
+    ],
+    "review": "2026-10-21-final-validation-adapters-review.md",
+    "report": "2026-10-21-legacy-fixtures.md"
   },
   "userIntegrationDecision": {
     "decision": "Merge all other work; keep #31 and #34 open for manual QA",
@@ -1841,8 +1849,12 @@
   "paginationRegression": {
     "taskId": "task_92ddb301a4df",
     "dispatchId": "ctx_bd91e5b4aff6",
-    "state": "running",
+    "state": "source_clear",
     "redCommit": "79c06c86b26b9897bf5da1f1b6ffd3f538b36235",
-    "reason": "Actual initial search debounce can reset an already-selected page; narrow source owner and parent review."
+    "reason": "Actual initial search debounce can reset an already-selected page; narrow source owner and parent review.",
+    "sourceCommit": "20d1b154d7b7ba1449a7a8e647c78248c2dbf358",
+    "testCommit": "e83bd4975ca9731564f9456375a7ca678fe9d4d8",
+    "review": "2026-10-21-pagination-review.md",
+    "independentExecution": "3/3 actual React/Chromium passed, 0skip"
   }
 }
