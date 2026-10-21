@@ -209,7 +209,9 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         assert.ok((await history.json()).length >= 3);
         const eligible = snapshot.attacks.members.find((member: any) => member.effectiveShares > 0);
         assert.ok(eligible, 'populated trusted report has a payable synthetic member');
-        const accepted = await page.request.post(`${origin}${base}/api/war/payouts`, { data: { name: create.name, action: 'accept', budget: 100, remainder: 0, distribution: [{ memberId: eligible.attackerId, amount: 100, shares: 1, enabled: true }] } });
+        const staleAccept = await page.request.post(`${origin}${base}/api/war/payouts`, { data: { name: create.name, action: 'accept', reportId, expectedReportRevision: 1, budget: 100, remainder: 0, distribution: [{ memberId: eligible.attackerId, amount: 100, shares: 1, enabled: true }] } });
+        assert.equal(staleAccept.status(), 409, 'stale viewed report cannot freeze payouts onto a newer revision');
+        const accepted = await page.request.post(`${origin}${base}/api/war/payouts`, { data: { name: create.name, action: 'accept', reportId, expectedReportRevision: restoredData.revision, budget: 100, remainder: 0, distribution: [{ memberId: eligible.attackerId, amount: 100, shares: 1, enabled: true }] } });
         assert.equal(accepted.status(), 200);
         assert.equal((await accepted.json()).payout.distribution[0].paid, false);
         assert.equal((await page.request.post(`${origin}${base}/api/war/reports`, { data: { ...create, operation: 'replace', id: reportId, expectedRevision: restoredData.revision } })).status(), 409, 'accepted payout history cannot be replaced');

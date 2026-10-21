@@ -46,7 +46,7 @@ export default function Dashboard({ base = '/' }: { base?: string }) {
   }, [session.status, session.user?.id, session.user?.factionId, session.user?.hasCredential, refresh]);
   const wait = Math.max(0, Math.ceil(((data?.roster.retryAt ?? 0) - now) / 1000));
   return <div className="dashboard" data-dashboard>
-    <header className="dashboard-heading"><h2 className="header-title">Member dashboard</h2><p>Your faction status and next actions.</p></header>
+    <header className="dashboard-heading"><h1 className="header-title">Member dashboard</h1><p>Your faction status and next actions.</p></header>
     {error && <div className="theme-status dashboard-panel" role="alert"><p>{error}</p><a className="btn dashboard-action" href={reconnect}>Sign in / reconnect</a></div>}
     {!denied && <>
       <section className="theme-panel dashboard-panel" aria-labelledby="dashboard-faction-title">
