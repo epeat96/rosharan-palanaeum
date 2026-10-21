@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-// Dependency composition supplies sessions/audit-events; default worktree tests never
-// pretend a bare identity JWT proves a live session or contact an application DB.
-const composed = process.env.API_CONTRACTS_COMPOSED === '1';
-test('actual admin route uses fresh server session, bounded body, trusted target and correlated audit event', { skip: !composed }, async t => {
+// The combined source supplies sessions/audit-events. Persistence/admission is an
+// explicit unit fixture; authority, request validation and audit code remain real.
+test('actual admin route uses fresh server session, bounded body, trusted target and correlated audit event', async t => {
   process.env.NODE_ENV = 'development';
   process.env.JWT_SECRET = 'api-contracts-composition-synthetic-jwt-key';
   process.env.SESSION_ENCRYPTION_KEY = Buffer.from(Array.from({ length: 32 }, (_, index) => index + 1)).toString('base64');
   process.env.DATABASE_URL = 'postgresql://synthetic:synthetic@127.0.0.1:1/disposable';
   process.env.TORN_LIMIT_MODE = 'single-instance';
+  const { installUnitSessionFixture } = await import('../helpers/session-fixture');
+  await installUnitSessionFixture();
   const { sessionService } = await import('../../src/lib/sessions');
   const { signJwt } = await import('../../src/lib/jwt');
   const { registerTornKeyOwner } = await import('../../src/lib/torn-api');
