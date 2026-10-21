@@ -2,10 +2,25 @@ import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { runDbTransaction, type TransactionClient } from './db-transaction';
 import { ImportJobError, initialStages, importRange, type ImportJob, type ImportOwner, type ImportStage, type ClaimedImportJob } from './import-job-types';
+import { isFamilyMember } from './permissions';
+import { AUTHORITY_REFRESH_MS, SESSION_IDLE_MS } from './session-service';
 
 export const IMPORT_LEASE_MS = 60_000;
 const active = new Set(['queued','running']);
 type Row = Record<string, any>;
+/** Ephemeral credential version: never stored in a job or exposed by the API. */
+export interface ImportSessionFence extends ImportOwner { credential:string; tokenHash:string }
+function checkSession(row:Row|undefined,owner:ImportOwner,fence:ImportSessionFence,now:number) {
+  if(!row||fence.sessionId!==owner.sessionId||fence.userId!==owner.userId||fence.factionId!==owner.factionId
+    ||row.credential!==fence.credential||row.token_hash!==fence.tokenHash||row.revoked_at!==null
+    ||Number(row.expires_at)<=now||Number(row.last_seen_at)+SESSION_IDLE_MS<=now
+    ||Number(row.verified_at)+AUTHORITY_REFRESH_MS<=now
+    ||!isFamilyMember(row.authority)||row.authority.id!==owner.userId||row.authority.factionId!==owner.factionId)
+    throw new ImportJobError('Session credential changed or expired; retry the incomplete stage',401);
+}
+async function databaseNow(tx:TransactionClient) {
+  return Number((await tx.query('SELECT extract(epoch FROM clock_timestamp())*1000 AS now')).rows[0].now);
+}
 function publicJob(row: Row): ImportJob {
   return { id:row.id,status:row.status,from:Number(row.range_from),to:Number(row.range_to),factionId:Number(row.faction_id),
     createdAt:Number(row.created_at),updatedAt:Number(row.updated_at),cancelRequested:row.cancel_requested,
@@ -22,6 +37,12 @@ const counts = async (tx: TransactionClient, factionId: number, range: {from:num
 export class ImportJobStore {
   constructor(private readonly pool: Pool) {}
   private tx<T>(work:(tx:TransactionClient)=>Promise<T>) { return runDbTransaction(this.pool,work); }
+  /** Capture before decrypting/proving the page key, so a later replacement cannot be adopted. */
+  async getSessionFence(owner:ImportOwner):Promise<ImportSessionFence> {
+    const row=(await this.pool.query('SELECT credential,token_hash FROM sessions WHERE id=$1',[owner.sessionId])).rows[0];
+    if(!row?.credential)throw new ImportJobError('Session credential unavailable; sign in before retrying',401);
+    return {sessionId:owner.sessionId,userId:owner.userId,factionId:owner.factionId,credential:row.credential,tokenHash:row.token_hash};
+  }
   private async lockFaction(tx:TransactionClient,factionId:number) {
     await tx.query('INSERT INTO import_faction_state(faction_id) VALUES($1) ON CONFLICT DO NOTHING',[factionId]);
     return (await tx.query('SELECT revision FROM import_faction_state WHERE faction_id=$1 FOR UPDATE',[factionId])).rows[0];
@@ -83,8 +104,9 @@ export class ImportJobStore {
       await tx.query('UPDATE import_jobs SET stages=$2,updated_at=$3 WHERE id=$1',[id,JSON.stringify(row.stages),Date.now()]);
     });
   }
-  async commitPage(id:string,token:string,stage:ImportStage,items:Row[],next:number|null) {
+  async commitPage(id:string,token:string,stage:ImportStage,items:Row[],next:number|null,fence:ImportSessionFence) {
     if(!['attacks','revives'].includes(stage)||!Array.isArray(items)||items.length>100)throw new ImportJobError('Invalid import page',400);
+    if(!fence?.credential||!fence.tokenHash)throw new ImportJobError('Import page requires a live session credential',401);
     return this.tx(async tx=>{
       const identity=(await tx.query('SELECT faction_id FROM import_jobs WHERE id=$1',[id])).rows[0];
       if(!identity)throw new ImportJobError('Import job not found',404);
@@ -98,6 +120,12 @@ export class ImportJobStore {
       if(next!==null && (!Number.isSafeInteger(next)||next<=progress.checkpoint||next>Number(row.range_to)))throw new ImportJobError('Invalid import checkpoint',400);
       const timeKey=stage==='attacks'?'started':'timestamp';
       if(items.some(item=>!Number.isSafeInteger(item.id)||item.id<=0||!Number.isSafeInteger(item[timeKey])||item[timeKey]<Number(row.range_from)||item[timeKey]>Number(row.range_to)))throw new ImportJobError('Invalid import row or timestamp',502);
+      const owner={sessionId:row.session_id,userId:Number(row.user_id),factionId:Number(row.faction_id)};
+      // A real row lock conflicts with ordinary session revoke/replace UPDATEs, including
+      // DML-only roles. Hold it through COMMIT; never perform network work in this transaction.
+      const session=(await tx.query('SELECT * FROM sessions WHERE id=$1 FOR UPDATE',[row.session_id])).rows[0];
+      // Read wall time only after acquiring the lock; query expressions can precede waits.
+      checkSession(session,owner,fence,await databaseNow(tx));
       let inserted=0;
       if(items.length) {
         // Stage is a closed allowlist; values are always parameters. Shared event IDs do not imply shared ingestion ownership.
@@ -119,6 +147,9 @@ export class ImportJobStore {
       const complete=row.stages.attacks.status==='completed' && row.stages.revives.status==='completed';
       await tx.query(`UPDATE import_jobs SET stages=$2,status=$3,updated_at=$4,lease_until=$5 WHERE id=$1`,[id,JSON.stringify(row.stages),complete?'completed':'running',now,complete?null:now+IMPORT_LEASE_MS]);
       await tx.query('UPDATE import_faction_state SET revision=revision+1 WHERE faction_id=$1',[row.faction_id]);
+      // Wall time can advance while writing or waiting for row locks. Expiry rolls back
+      // the entire page, including raw rows, associations, revision and checkpoint.
+      checkSession(session,owner,fence,await databaseNow(tx));
       return publicJob({...row,status:complete?'completed':'running',updated_at:now});
     });
   }

@@ -39,6 +39,7 @@ export async function runImportJob(store:ImportJobStore,job:ClaimedImportJob,opt
         if(leaseLost)return;
         if(cancelled){await store.settleCancellation(job.id,job.leaseToken);return;}
         if(options.shouldStop?.()){await store.release(job.id,job.leaseToken);return;}
+        const sessionFence=await store.getSessionFence(job);
         // Session owner decrypts only exact live actor/faction; credentials are never persisted here.
         const apiKey=await options.getCredential(job.sessionId,job.userId,job.factionId);
         if(!apiKey)throw new ImportError('Session expired, revoked or no longer authorized; sign in before retrying',401);
@@ -64,11 +65,11 @@ export async function runImportJob(store:ImportJobStore,job:ClaimedImportJob,opt
         const rows=stage==='attacks'?items.map(flattenAttackToDrizzle):items.map(flattenReviveToDrizzle);
         // Recheck revocation/expiry and upstream owner/faction immediately before the write.
         // If key rotated during the page, replay with the new verified key instead of committing old work.
+        await verifyImportCredential(apiKey,{id:job.userId,factionId:job.factionId},fetchApi);
         const currentKey=await options.getCredential(job.sessionId,job.userId,job.factionId);
         if(!currentKey||currentKey!==apiKey)throw new ImportError('Session credential changed; retry the incomplete stage',401);
-        await verifyImportCredential(apiKey,{id:job.userId,factionId:job.factionId},fetchApi);
         if(leaseLost)return;
-        await store.commitPage(job.id,job.leaseToken,stage,rows,nextCursor);
+        await store.commitPage(job.id,job.leaseToken,stage,rows,nextCursor,sessionFence);
         cursor=nextCursor;
         // Three requests per page (two identity proofs and the data request) stay below
         // the shared 60/minute owner budget during sustained imports.

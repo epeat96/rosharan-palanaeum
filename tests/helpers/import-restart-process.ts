@@ -1,8 +1,8 @@
 import pg from 'pg';
-import {ImportJobStore} from '../../src/lib/import-job-store';
+import {FixtureImportJobStore} from './import-session-fixture';
 import {runImportJob} from '../../src/lib/import-job-worker';
 const pool=new pg.Pool({connectionString:process.env.IMPORT_TEST_DATABASE_URL,options:'-c search_path=imports_test,public'});
-const store=new ImportJobStore(pool);
+const store=new FixtureImportJobStore(pool);
 try{
  const claim=await store.claim(`process-${process.argv[2]}`);if(!claim)throw new Error('fixture has no job');
  if(process.argv[2]==='first'){

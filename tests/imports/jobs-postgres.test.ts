@@ -2,20 +2,19 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
+import {FixtureImportJobStore,ownerA,ownerB,seedImportSessions} from '../helpers/import-session-fixture';
 
 const enabled = process.env.IMPORT_TEST_DATABASE_URL;
 // Explicit opt-in. This fixture drops its own isolated schema, never application tables.
 const pool = enabled ? new pg.Pool({ connectionString: enabled, options: '-c search_path=imports_test,public' }) : null;
 let Store: any;
-const ownerA = { sessionId: 'session-a', userId: 7, factionId: 55523 };
-const ownerB = { sessionId: 'session-b', userId: 8, factionId: 53765 };
 before(async () => {
   if (!pool) return;
   await pool.query('DROP SCHEMA IF EXISTS imports_test CASCADE; CREATE SCHEMA imports_test');
   await pool.query('CREATE TABLE attacks(id bigint PRIMARY KEY, started bigint); CREATE TABLE revives(id bigint PRIMARY KEY, timestamp bigint)');
-  // No undeclared imports from a not-yet-created module hide the RED assertion.
-  const module = await import('../../src/lib/import-job-store').catch(() => ({}));
-  Store = (module as any).ImportJobStore;
+  await pool.query(await readFile(new URL('../../drizzle/pending/sessions.sql',import.meta.url),'utf8'));
+  await seedImportSessions(pool);
+  Store = FixtureImportJobStore;
 });
 after(async () => { if (pool) { await pool.query('DROP SCHEMA imports_test CASCADE'); await pool.end(); } });
 
