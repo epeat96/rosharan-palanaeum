@@ -21,6 +21,6 @@ export function liveSnapshot(auth:UserAuth,key:string|null,range:LiveRange) {
  }});
 }
 
-import { getUserAuth, requireFreshUserAuth, getRequestTornKey } from './auth';
+import { getUserAuth, requireFreshUserAuth, getRequestTornKey, authRequestId } from './auth';
 import { createReportHandlers } from './report-handler';
-export const reportHandlers=createReportHandlers({auth:getUserAuth,freshAuth:requireFreshUserAuth,key:getRequestTornKey,store:reportStore,secret:snapshotSecret,live:liveSnapshot});
+export const reportHandlers=createReportHandlers({auth:getUserAuth,freshAuth:requireFreshUserAuth,key:getRequestTornKey,store:reportStore,secret:snapshotSecret,live:liveSnapshot,requestId:authRequestId});

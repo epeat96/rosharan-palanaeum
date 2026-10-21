@@ -34,7 +34,10 @@ export class ReportStore {
       }
       const inserted=await client.query("INSERT INTO reports(name,faction_id,created_at,updated_at,created_by,updated_by,data,war_result,snapshot_trust,parent_id) VALUES($1,$2,$3,$3,$4,$4,$5,$6,'server-generated',$7) ON CONFLICT(name,faction_id) DO NOTHING RETURNING *",
         [input.name,actor.factionId,now,actor.id,JSON.stringify(snapshot),snapshot.warResult,row?.id ?? null]);
-      if(!inserted.rows.length) throw new ReportError(409,'Report name already exists, including archived reports. Choose replace or a distinct version name.');
+      if(!inserted.rows.length) {
+        const existing=(await client.query('SELECT id,name,revision FROM reports WHERE name=$1 AND faction_id=$2',[input.name,actor.factionId])).rows[0];
+        throw new ReportError(409,'Report name already exists, including archived reports. Choose replace or a distinct version name.',existing);
+      }
       return metadata(inserted.rows[0]);
     });
   }

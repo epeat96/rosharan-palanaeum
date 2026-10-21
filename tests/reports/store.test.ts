@@ -18,7 +18,7 @@ test('real PG conflicts, immutable revisions, archive recovery, bounded history 
     await pool.query(await readFile(new URL('../../drizzle/pending/reports.sql',import.meta.url),'utf8'));
     const store = new ReportStore(pool);
     const created = await store.save(actor,{operation:'create',name:'War',snapshot:snapshot()});
-    await assert.rejects(store.save(actor,{operation:'create',name:'War',snapshot:snapshot()}),{status:409});
+    await assert.rejects(store.save(actor,{operation:'create',name:'War',snapshot:snapshot()}),(e:any)=>e.status===409 && e.existing.id===created.id && e.existing.revision===1);
     const results = await Promise.allSettled([1,2].map(() => store.save(actor,{operation:'replace',id:created.id,name:'War',expectedRevision:1,snapshot:snapshot()})));
     assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
     assert.equal((results.find(r=>r.status==='rejected') as PromiseRejectedResult).reason.status,409);
@@ -40,5 +40,14 @@ test('real PG conflicts, immutable revisions, archive recovery, bounded history 
     assert.equal((await store.list(actor.factionId,{limit:1,offset:0,q:'War',sort:'name',direction:'asc',archived:'all'})).hasMore,true);
     const first = await store.load(actor.factionId,created.id,1);
     assert.equal(first.payout,undefined);
+    // Hundreds of similarly named reports remain bounded and deterministically sortable.
+    await pool.query("INSERT INTO reports(name,faction_id,created_at,updated_at,data) SELECT 'History '||lpad(i::text,3,'0'),55523,100+i,100+i,'{}'::jsonb FROM generate_series(1,230) i");
+    const page=await store.list(actor.factionId,{limit:25,offset:25,q:'History',sort:'name',direction:'asc',archived:'active'});
+    assert.equal(page.rows.length,25);assert.equal(page.hasMore,true);assert.equal(page.rows[0].name,'History 026');assert.equal(typeof page.rows[0].updated_at,'number');
+    await assert.rejects(store.archive(actor,created.id,4,false),{status:409});
+    // Existing arbitrary JSON cannot grant trust, even if it spoofs the field.
+    await pool.query("INSERT INTO reports(name,faction_id,data,snapshot_trust) VALUES('Spoof',55523,$1,'legacy-unverified')",[JSON.stringify(snapshot())]);
+    await assert.rejects(updatePayoutLocked(pool,'Spoof',actor.factionId,data=>applyPayoutMutation(data,payout,actor,'now')),{status:409});
+
   } finally { await pool.end(); }
 });

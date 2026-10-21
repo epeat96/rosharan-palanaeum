@@ -4,7 +4,7 @@ import { buildWarMetrics, type RawAttack, type RawRevive, type WarMetricsResult 
 import { WAR_CONFIG } from './warConfig';
 import { assignAccolades } from './accolades';
 
-export class ReportError extends Error { constructor(public status: number, message: string) { super(message); } }
+export class ReportError extends Error { constructor(public status: number, message: string, public existing?: {id:string;name:string;revision:number}) { super(message); } }
 export type WarOutcome = 'unknown' | 'victory' | 'defeat';
 export interface SnapshotSource {
   factionId: number; from: number; to: number; warId: number | null;
@@ -34,6 +34,9 @@ function frozenAccolades(metrics: WarMetricsResult, victory: boolean) {
 export function generateSnapshot(attacks: RawAttack[], revives: RawRevive[], source: SnapshotSource): Snapshot {
   const metrics = buildWarMetrics(attacks, revives, source.factionId,
     new Map(source.roster.map(m => [m.id, m.role])), new Map(source.roster.map(m => [m.id, m.name])));
+  const rosterNames = new Map(source.roster.map(m => [m.id, m.name]));
+  for (const member of metrics.attacks.members) member.member = rosterNames.get(member.attackerId) ?? member.member;
+  for (const member of metrics.revives.members) member.member = rosterNames.get(member.reviverId) ?? member.member;
   metrics.attacks.raw = []; metrics.revives.raw = [];
   // JSON-safe -Infinity threshold is represented by null in the frozen config.
   const config = JSON.parse(JSON.stringify(WAR_CONFIG));
