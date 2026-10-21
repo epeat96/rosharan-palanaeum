@@ -14,7 +14,7 @@ test('initial raw search debounce cannot reset a page selected after the first r
    const fixture=window as any;fixture.rawRequests=[];fixture.debounces=new Map();let sequence=1000000;
    const nativeSet=window.setTimeout.bind(window),nativeClear=window.clearTimeout.bind(window);
    window.setTimeout=((fn:any,delay:number,...args:any[])=>{if(delay===300){const id=sequence++;fixture.debounces.set(id,()=>fn(...args));return id;}return nativeSet(fn,delay,...args);})as any;
-   window.clearTimeout=(id:number)=>{if(fixture.debounces.has(id))fixture.debounces.delete(id);else nativeClear(id);};
+   window.clearTimeout=(id:Parameters<typeof window.clearTimeout>[0])=>{if(fixture.debounces.has(id))fixture.debounces.delete(id);else nativeClear(id);};
    fixture.releaseDebounces=()=>{const callbacks=[...fixture.debounces.values()];fixture.debounces.clear();for(const callback of callbacks)callback();};
    window.fetch=async input=>{const url=new URL(String(input),'http://fixture.test');fixture.rawRequests.push(url.search);const next=url.searchParams.has('cursor');return Response.json({rows:[{id:next?51:1,started:150,attacker_name:'Synthetic member',result:'Hospitalized'}],nextCursor:next?null:'page-two'});};
   });
@@ -43,7 +43,7 @@ for (const component of ['raw', 'history'] as const) {
     const fixture=window as any;fixture.requests=[];fixture.debounces=new Map();let sequence=1000000;
     const nativeSet=window.setTimeout.bind(window),nativeClear=window.clearTimeout.bind(window);
     window.setTimeout=((fn:any,delay:number,...args:any[])=>{if(delay===300){const id=sequence++;fixture.debounces.set(id,()=>fn(...args));return id;}return nativeSet(fn,delay,...args);})as any;
-    window.clearTimeout=(id:number)=>{if(fixture.debounces.has(id))fixture.debounces.delete(id);else nativeClear(id);};
+    window.clearTimeout=(id:Parameters<typeof window.clearTimeout>[0])=>{if(fixture.debounces.has(id))fixture.debounces.delete(id);else nativeClear(id);};
     fixture.releaseDebounces=()=>{const callbacks=[...fixture.debounces.values()];fixture.debounces.clear();for(const callback of callbacks)callback();};
     window.fetch=async input=>{
      const url=new URL(String(input),'http://fixture.test');fixture.requests.push(url.search);
