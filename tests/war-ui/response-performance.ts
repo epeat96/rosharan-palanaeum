@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
-import pg from "pg";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { createRawEventsHandler } from "../../src/lib/raw-events-handler";
 import { jsonResponse } from "../../src/lib/permissions";
-const databaseUrl = process.env.WAR_UI_TEST_DATABASE_URL;
-assert.equal(
-  databaseUrl,
-  "postgresql://war_ui:war_ui_synthetic@127.0.0.1:5467/war_ui",
-);
-const client = new pg.Client({ connectionString: databaseUrl });
-await client.connect();
+test('bounded raw responses preserve 50-row pages on current migrated PostgreSQL', {
+  skip: process.env.RUN_WAR_RESPONSE_POSTGRES === '1' ? false : 'Set RUN_WAR_RESPONSE_POSTGRES=1 to create a fresh Docker/Postgres fixture', timeout: 60000,
+}, async () => {
+const { disposablePostgres } = await import('../db-transactions/disposable-postgres');
+const fixture = await disposablePostgres();
+const client = await fixture.admin.connect();
 try {
+  await client.query("INSERT INTO attacks(id,started,attacker_faction_id,defender_faction_id,attacker_name,defender_name,result,chain,respect_gain) SELECT i,1772323200+i,55523,42,'Attacker '||i,'Defender '||i,'Hospitalized',i,1.5 FROM generate_series(1,60)i");
+  await client.query("INSERT INTO revives(id,timestamp,reviver_faction_id,reviver_name,target_name,target_faction_name,result,success_chance) SELECT i,1772323200+i,55523,'Reviver '||i,'Target '||i,'Faction','success',95 FROM generate_series(1,60)i");
   const from = 1772323200,
     to = from + 7 * 86400;
   const queries = {
@@ -49,6 +52,7 @@ try {
     const body = await response.text();
     const data = JSON.parse(body);
     assert.equal(data.rows.length, 50);
+    assert.ok(data.nextCursor);
     pages[kind] = {
       bytes: Buffer.byteLength(body),
       rows: data.rows.length,
@@ -56,17 +60,19 @@ try {
     };
   }
   const output = {
-    before: { bytes: beforeBytes, rows: 1356 },
+    before: { bytes: beforeBytes, rows: 120 },
     after: { pages, totalBytes: pages.attacks.bytes + pages.revives.bytes },
     method:
       "Real disposable PostgreSQL; legacy raw envelope through production jsonResponse, bounded pages through production handler Response; same selected event fields, excludes summary and network transport",
   };
-  mkdirSync("docs/superpowers/progress/war-ui-evidence", { recursive: true });
+  const evidenceDir=mkdtempSync(join(tmpdir(),"legacy-war-metrics-"));
   writeFileSync(
-    "docs/superpowers/progress/war-ui-evidence/response-performance.json",
+    join(evidenceDir,"response-performance.json"),
     JSON.stringify(output, null, 2),
   );
   console.log(JSON.stringify(output, null, 2));
 } finally {
-  await client.end();
+  client.release();
+  await fixture.close();
 }
+});

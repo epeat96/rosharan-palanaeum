@@ -7,8 +7,10 @@ import { disposablePostgres } from '../db-transactions/disposable-postgres';
 
 export async function legacyRouteFixture(t: TestContext) {
   const fixture = await disposablePostgres();
-  const names = ['NODE_ENV', 'DATABASE_URL', 'JWT_SECRET', 'SESSION_ENCRYPTION_KEY'] as const;
+  const optional = ['SESSION_ENCRYPTION_PREVIOUS_KEYS', 'SECURITY_AUDIT_DIR', 'SECURITY_ALERT_WEBHOOK_URL', 'SECURITY_ALERT_WEBHOOK_TOKEN'] as const;
+  const names = ['NODE_ENV', 'DATABASE_URL', 'JWT_SECRET', 'SESSION_ENCRYPTION_KEY', ...optional] as const;
   const previous = new Map(names.map(name => [name, process.env[name]]));
+  for (const name of optional) process.env[name] = '';
   process.env.NODE_ENV = 'development';
   process.env.DATABASE_URL = fixture.url;
   process.env.JWT_SECRET = randomBytes(32).toString('hex');

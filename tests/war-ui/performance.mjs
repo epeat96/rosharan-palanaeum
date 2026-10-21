@@ -1,11 +1,15 @@
-// Disposable fixtures only. The caller must supply the exact assigned loopback URL.
+// Optional large benchmark: explicit opt-in, own migrated PG, never an external URL.
 import assert from "node:assert/strict";
-import pg from "pg";
-import { mkdirSync, writeFileSync } from "node:fs";
-const url = process.env.WAR_UI_TEST_DATABASE_URL;
-assert.equal(url, "postgresql://war_ui:war_ui_synthetic@127.0.0.1:5467/war_ui");
-const client = new pg.Client({ connectionString: url });
-await client.connect();
+import test from "node:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+test('optional large indexed-query comparison on disposable PostgreSQL', {
+  skip: process.env.RUN_WAR_QUERY_PERFORMANCE === '1' ? false : 'Set RUN_WAR_QUERY_PERFORMANCE=1; optional 240000-row benchmark, not a unit/release gate', timeout: 180000,
+}, async () => {
+const { disposablePostgres } = await import('../db-transactions/disposable-postgres.ts');
+const fixture = await disposablePostgres();
+const client = await fixture.admin.connect();
 const output = {
   fixture: { attacks: 120000, revives: 120000, factions: 60, rangeDays: 7 },
   before: {},
@@ -35,18 +39,14 @@ const queries = {
   revives: `SELECT id,timestamp,reviver_name,target_name,target_faction_name,result,success_chance FROM revives WHERE timestamp BETWEEN ${from} AND ${to} AND reviver_faction_id=55523 ORDER BY timestamp,id`,
 };
 try {
-  await client.query("DROP TABLE IF EXISTS attacks,revives");
+  // Remove only these indexes in this newly owned container for the before
+  // measurement; the after phase restores the committed index definitions.
+  for (const [name] of indexes) await client.query(`DROP INDEX ${name}`);
   await client.query(
-    "CREATE TABLE attacks (id bigint PRIMARY KEY,started bigint,attacker_faction_id bigint,defender_faction_id bigint,attacker_name text,defender_name text,result text,chain int,respect_gain double precision)",
+    `INSERT INTO attacks(id,started,attacker_faction_id,defender_faction_id,attacker_name,defender_name,result,chain,respect_gain) SELECT i,1772323200+(i*7919%2678400),55523+(i%60),55523+((i+31)%60),'Attacker '||i,'Defender '||i,'Hospitalized',i%100,1.5 FROM generate_series(1,120000)i`,
   );
   await client.query(
-    "CREATE TABLE revives (id bigint PRIMARY KEY,timestamp bigint,reviver_faction_id bigint,reviver_name text,target_name text,target_faction_name text,result text,success_chance double precision)",
-  );
-  await client.query(
-    `INSERT INTO attacks SELECT i,1772323200+(i*7919%2678400),55523+(i%60),55523+((i+31)%60),'Attacker '||i,'Defender '||i,'Hospitalized',i%100,1.5 FROM generate_series(1,120000)i`,
-  );
-  await client.query(
-    `INSERT INTO revives SELECT i,1772323200+(i*7919%2678400),55523+(i%60),'Reviver '||i,'Target '||i,'Faction','success',95 FROM generate_series(1,120000)i`,
+    `INSERT INTO revives(id,timestamp,reviver_faction_id,reviver_name,target_name,target_faction_name,result,success_chance) SELECT i,1772323200+(i*7919%2678400),55523+(i%60),'Reviver '||i,'Target '||i,'Faction','success',95 FROM generate_series(1,120000)i`,
   );
   await client.query("ANALYZE attacks");
   await client.query("ANALYZE revives");
@@ -88,9 +88,9 @@ try {
         );
     }
   }
-  mkdirSync("docs/superpowers/progress/war-ui-evidence", { recursive: true });
+  const evidenceDir=mkdtempSync(join(tmpdir(),"legacy-war-metrics-"));
   writeFileSync(
-    "docs/superpowers/progress/war-ui-evidence/query-performance.json",
+    join(evidenceDir,"query-performance.json"),
     JSON.stringify(output, null, 2),
   );
   console.log(
@@ -110,5 +110,7 @@ try {
     ),
   );
 } finally {
-  await client.end();
+  client.release();
+  await fixture.close();
 }
+});

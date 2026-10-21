@@ -2,14 +2,14 @@
 
 Run the small pure tests with `npm test -- tests/guides/drafts.test.ts tests/guides/markdown.test.ts`.
 
-Run the PostgreSQL checks **sequentially** because this track owns fixture port 5465:
+Run the focused PostgreSQL checks (each owns a fresh container and dynamic loopback port):
 
 ```sh
 RUN_GUIDES_POSTGRES=1 npm test -- tests/guides/postgres.test.ts
 RUN_GUIDES_ROUTES=1 npm test -- tests/guides/routes.test.ts
 ```
 
-Each creates and removes its own loopback-only disposable `postgres:16-alpine` container with synthetic credentials and no volume. They ignore any preexisting `DATABASE_URL`, create a minimal fixture schema and apply only the pending guide/session proposals inside that fixture. Route checks require the actual integrated session, bounded-body, validation and audit helpers; no production stubs are supplied. The route test stubs the external Torn network response, while session encryption, JWT verification, repository queries, guide handlers and guide writes remain real.
+Each uses `tests/db-transactions/disposable-postgres.ts`: a new UUID-named, pinned PostgreSQL container with synthetic credentials, no volume, a Docker-assigned loopback port, and every committed migration in `drizzle/meta/_journal.json`. They ignore preexisting database URLs and remove their container in `finally`. Route checks require the actual integrated session, bounded-body, validation and audit helpers; no production stubs are supplied. The route test uses `databaseSessionToken` from the existing session fixture and stubs only the external Torn HTTP response; session encryption, JWT verification, repository queries, shared admission, guide handlers and writes remain real. Without the flags, discovery reports explicit skips; a skip is not PG evidence.
 
 Use an **absolute** fixture root with Astro's background lifecycle (relative roots are reapplied by the background process):
 

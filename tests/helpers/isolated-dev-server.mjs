@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createServer } from 'node:net';
 
 export async function isolatedDevServer(root, env) {
+  env = { ...env, SESSION_ENCRYPTION_PREVIOUS_KEYS: '', SECURITY_AUDIT_DIR: '', SECURITY_ALERT_WEBHOOK_URL: '', SECURITY_ALERT_WEBHOOK_TOKEN: '' };
   const lock = join(root, '.astro/dev.json');
   try { await access(lock); throw new Error('Refusing an existing fixture dev-server lock'); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
