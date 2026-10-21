@@ -71,26 +71,25 @@ export class PermissionStore {
   };
 }
 
-async function permissionRequest(base: string, key: string | null, options: RequestInit, fetcher: typeof fetch) {
-  if (!key) throw new Error('No API key found. Please complete authentication.');
+async function permissionRequest(base: string, _legacyKey: string | null, options: RequestInit, fetcher: typeof fetch) {
   let response: Response;
   try {
-    response = await fetcher(`${rosterBase(base)}/api/admin/users`, { ...options, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Torn-ApiKey': key } });
+    response = await fetcher(`${rosterBase(base)}/api/admin/users`, { ...options, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } });
   } catch { throw new Error('Network error accessing permissions. Check your connection.'); }
   if (response.status === 401) throw new Error('HTTP 401: Only Leaders and Co-leaders can manage permissions.');
   return checkedRosterJson(response);
 }
 
-export async function readPermissions(base: string, key: string | null, fetcher: typeof fetch = fetch): Promise<Record<number, boolean>> {
+export async function readPermissions(base: string, key: string | null = null, fetcher: typeof fetch = fetch): Promise<Record<number, boolean>> {
   const data = await permissionRequest(base, key, { cache: 'no-store' }, fetcher);
-  if (!Array.isArray(data) || !data.every(p => p && typeof p.id === 'number' && typeof p.can_edit_guides === 'boolean')) {
+  if (!Array.isArray(data) || !data.every(p => p && Number.isSafeInteger(p.id) && p.id > 0 && typeof p.can_edit_guides === 'boolean')) {
     throw new Error('Invalid permission response. Please recheck permissions.');
   }
   return Object.fromEntries(data.map(p => [p.id, p.can_edit_guides]));
 }
 
-export async function writePermission(member: PermissionMember, checked: boolean, base: string, key: string | null, fetcher: typeof fetch = fetch): Promise<void> {
-  const data = await permissionRequest(base, key, { method: 'POST', body: JSON.stringify({ userId: member.id, name: member.name, faction_id: member.faction_id, can_edit_guides: checked }) }, fetcher);
+export async function writePermission(member: PermissionMember, checked: boolean, base: string, key: string | null = null, fetcher: typeof fetch = fetch): Promise<void> {
+  const data = await permissionRequest(base, key, { method: 'POST', body: JSON.stringify({ userId: member.id, can_edit_guides: checked }) }, fetcher);
   if (!data || typeof data !== 'object' || !('success' in data) || data.success !== true) {
     throw new Error('The server did not acknowledge the permission update.');
   }

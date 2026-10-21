@@ -1,9 +1,11 @@
 import type { PayoutPlan } from '../components/war/types';
 import { applyPayoutMutation, PayoutError, type PayoutActor } from './payout-service';
 
-import { canManagePayouts } from './permissions';
+import { apiError, canManagePayouts, jsonResponse } from './permissions';
+import { readJsonBody, RequestBodyError } from './request-body';
+import { parseReportName, record, SMALL_MUTATION_MAX_BYTES, ValidationError } from './api-validation';
 type UpdatePayout = (name: string, factionId: number, mutate: (report: unknown) => PayoutPlan) => Promise<PayoutPlan>;
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
 
 export function createPayoutHandler(
   authenticate: (request: Request) => Promise<PayoutActor | null>,
@@ -15,14 +17,13 @@ export function createPayoutHandler(
       const actor = await authenticate(request);
       if (!actor) throw new PayoutError(401, 'Sign in to manage payouts.');
       if (!canManagePayouts(actor)) throw new PayoutError(403, 'Only Rosharan faction leadership may manage payouts.');
-      let body: any;
-      try { body = await request.json(); } catch { throw new PayoutError(400, 'Invalid JSON request.'); }
-      if (!body || typeof body !== 'object' || typeof body.name !== 'string' || !body.name.trim()) throw new PayoutError(400, 'A saved report name is required.');
-      const payout = await update(body.name, actor.factionId, report => applyPayoutMutation(report, body, actor, now()));
-      return json({ ok: true, payout });
+      const body = record(await readJsonBody(request, { maxBytes: SMALL_MUTATION_MAX_BYTES, timeoutMs: 5000 }));
+      body.name = parseReportName(body.name);
+      const payout = await update(body.name as string, actor.factionId, report => applyPayoutMutation(report, body, actor, now()));
+      return jsonResponse({ ok: true, payout });
     } catch (error) {
-      if (error instanceof PayoutError) return json({ error: error.message }, error.status);
-      return json({ error: 'Payout could not be saved. Retry or reload the report.' }, 500);
+      if (error instanceof PayoutError || error instanceof RequestBodyError || error instanceof ValidationError) return apiError(error.message, error.status);
+      return apiError('Payout could not be saved. Retry or reload the report.', 500);
     }
   };
 }

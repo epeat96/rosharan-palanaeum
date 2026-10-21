@@ -127,12 +127,13 @@ test('malformed permissions cannot silently grant or revoke access, missing DB m
   assert.equal(store.getSnapshot().values[100], false);
 });
 
-test('permission API requests preserve existing headers and reconcile endpoint contract', async () => {
+test('permission API requests use the cookie and send only validated mutation fields', async () => {
   const fetcher: typeof fetch = async (url, options) => {
     assert.equal(url, '/palanaeum/api/admin/users');
-    assert.equal(new Headers(options?.headers).get('X-Torn-ApiKey'), 'dummy');
+    assert.equal(new Headers(options?.headers).get('X-Torn-ApiKey'), null);
+    assert.equal(options?.credentials, 'same-origin');
     if (options?.method === 'POST') {
-      assert.deepEqual(JSON.parse(options.body as string), { userId: 100, name: 'Kaladin', faction_id: 55523, can_edit_guides: true });
+      assert.deepEqual(JSON.parse(options.body as string), { userId: 100, can_edit_guides: true });
       return new Response('{"success":true}');
     }
     return new Response('[{"id":100,"can_edit_guides":true}]');
@@ -140,4 +141,17 @@ test('permission API requests preserve existing headers and reconcile endpoint c
   assert.deepEqual(await readPermissions('/palanaeum/', 'dummy', fetcher), { 100: true });
   await writePermission(member, true, '/palanaeum/', 'dummy', fetcher);
   await assert.rejects(writePermission(member, true, '', 'dummy', async () => new Response('{"success":true}', { status: 500 })), /HTTP 500/);
+});
+
+
+test('permission reads and writes work without a browser-readable credential', async () => {
+  const fetcher: typeof fetch = async (_url, options) => new Response(options?.method === 'POST' ? '{"success":true}' : '[{"id":100,"can_edit_guides":false}]');
+  assert.deepEqual(await readPermissions('', null, fetcher), { 100: false });
+  await writePermission(member, false, '', null, fetcher);
+});
+
+test('unsafe numeric permission IDs cannot replace a confirmed permission snapshot', async () => {
+  for (const id of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(readPermissions('', null, async () => new Response(JSON.stringify([{ id, can_edit_guides: true }]))), /Invalid permission response/);
+  }
 });

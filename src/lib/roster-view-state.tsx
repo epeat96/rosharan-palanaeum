@@ -4,7 +4,7 @@ import { FactionRosterStore, ROSTER_FACTIONS, type FactionSnapshot, type RosterF
 
 export function useFactionRoster<T>(tag: (member: T, faction: RosterFaction) => T) {
   const [store] = useState(() => new FactionRosterStore<T>(ROSTER_FACTIONS, async faction => {
-    const members = await fetchFactionMembers<T>(faction, import.meta.env.BASE_URL, localStorage.getItem('rosharan_torn_api_key'));
+    const members = await fetchFactionMembers<T>(faction, import.meta.env.BASE_URL, null);
     return members.map(member => tag(member, faction));
   }));
   const factions = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);

@@ -17,8 +17,8 @@ export default function AdminPanel() {
     ...member, faction_name: faction.name, faction_id: faction.id,
   }));
   const [permissions] = useState(() => new PermissionStore(
-    () => readPermissions(import.meta.env.BASE_URL, localStorage.getItem('rosharan_torn_api_key')),
-    (member, checked) => writePermission(member, checked, import.meta.env.BASE_URL, localStorage.getItem('rosharan_torn_api_key')),
+    () => readPermissions(import.meta.env.BASE_URL, null),
+    (member, checked) => writePermission(member, checked, import.meta.env.BASE_URL, null),
   ));
   const permissionState = useSyncExternalStore(permissions.subscribe, permissions.getSnapshot, permissions.getSnapshot);
   useEffect(() => { void permissions.reload(); }, [permissions]);
@@ -46,18 +46,18 @@ export default function AdminPanel() {
   }, {});
 
   return (
-    <div className="card bg-base-100 shadow-lg border-none p-4 sm:p-6 max-w-4xl mx-auto">
+    <div className="theme-panel p-4 sm:p-6 max-w-4xl mx-auto">
       <h3 className="text-xl font-bold mb-6 text-center font-['Cinzel',serif] text-primary tracking-wider uppercase">
         Faction Member Permissions
       </h3>
       
-      <div className="flex flex-wrap gap-2 items-center mb-4">
+      <div className="theme-actions flex flex-wrap gap-2 items-center mb-4">
         <span className="text-sm text-base-content/70">{members.length} known members</span>
         <button type="button" className="btn btn-sm btn-primary" disabled={loading || updating || permissionState.reading} onClick={() => refreshRoster()}>Refresh rosters</button>
         <button type="button" className="btn btn-sm btn-outline" disabled={updating || permissionState.reading} onClick={() => { void permissions.reload(); }}>{permissionState.reading ? 'Checking permissions…' : 'Recheck permissions'}</button>
       </div>
       <FactionRosterStatus factions={factions} retry={refreshRoster} disabled={updating || permissionState.reading} />
-      {permissionState.error && <p role="alert" className="alert alert-error mb-4">{permissionState.error} Last known permissions are shown; recheck permissions before editing.</p>}
+      {permissionState.error && <p role="alert" className="theme-status alert alert-error mb-4">{permissionState.error} Last known permissions are shown; recheck permissions before editing.</p>}
       {!permissionState.ready && !permissionState.error && <p role="status" className="text-sm text-base-content/70 mb-4">Loading permissions before editing…</p>}
       {loading && members.length === 0 && <p role="status" className="text-center font-cinzel text-sm py-8">Loading archives…</p>}
 
@@ -103,9 +103,9 @@ export default function AdminPanel() {
 
           <div className="md:hidden flex flex-col gap-2.5">
             {factionMembers.map(member => (
-              <div key={member.id} className="card bg-base-200 border-none p-3.5 shadow-sm">
-                <div className="flex justify-between items-start mb-1">
-                  <span className="font-bold text-sm">
+              <div key={member.id} className="theme-panel-raised p-3.5">
+                <div className="flex flex-wrap justify-between items-start gap-2 min-w-0 mb-1">
+                  <span className="font-bold text-sm min-w-0 [overflow-wrap:anywhere]">
                     {member.name} <span className="text-xs text-base-content/70 font-mono font-normal">[{member.id}]</span>
                   </span>
                   <span className="badge badge-sm badge-neutral">{member.position}</span>

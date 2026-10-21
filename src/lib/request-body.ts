@@ -37,22 +37,27 @@ export async function readJsonBody(request: Request, options: { maxBytes: number
       onAbort = () => reject(new RequestBodyError(499));
       request.signal.addEventListener('abort', onAbort, { once: true });
     });
-    // A fixed byte buffer avoids per-chunk allocation growth for hostile tiny chunks.
-    const buffer = new Uint8Array(maxBytes);
-    let used = 0;
-    while (true) {
-      const { done, value } = await Promise.race([reader.read(), interrupted]);
-      if (request.signal.aborted) throw new RequestBodyError(499);
+    // Race once for the entire operation; racing each tiny chunk would accumulate
+    // pending reactions on the deadline promise until the body finished.
+    const consume = async () => {
+      const buffer = new Uint8Array(maxBytes);
+      let used = 0;
+      while (true) {
+        const { done, value } = await reader!.read();
+        if (request.signal.aborted) throw new RequestBodyError(499);
+        if (performance.now() >= deadline) throw new RequestBodyError(408);
+        if (done) break;
+        if (!(value instanceof Uint8Array)) throw new RequestBodyError(400);
+        if (value.byteLength > maxBytes - used) throw new RequestBodyError(413);
+        buffer.set(value, used);
+        used += value.byteLength;
+      }
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, used));
+      const result: unknown = JSON.parse(text);
       if (performance.now() >= deadline) throw new RequestBodyError(408);
-      if (done) break;
-      if (!(value instanceof Uint8Array)) throw new RequestBodyError(400);
-      if (value.byteLength > maxBytes - used) throw new RequestBodyError(413);
-      buffer.set(value, used);
-      used += value.byteLength;
-    }
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, used));
-    const result: unknown = JSON.parse(text);
-    if (performance.now() >= deadline) throw new RequestBodyError(408);
+      return result;
+    };
+    const result = await Promise.race([consume(), interrupted]);
     complete = true;
     return result;
   } catch (error) {

@@ -99,12 +99,55 @@ test('malformed or missing member lists are errors rather than complete empty ro
   assert.deepEqual(await fetchFactionMembers(factions[0], '', 'dummy', responseFetch(new Response('{"members":[]}'))), []);
 });
 
-test('member requests preserve the stored-key header and credential contract under a base path', async () => {
+test('member requests use the cookie credential contract under a base path', async () => {
   const fetcher: typeof fetch = async (url, options) => {
     assert.equal(url, '/palanaeum/api/torn/faction/1/members');
-    assert.equal(new Headers(options?.headers).get('X-Torn-ApiKey'), 'dummy');
+    assert.equal(new Headers(options?.headers).get('X-Torn-ApiKey'), null);
     assert.equal(options?.credentials, 'same-origin');
     return new Response(JSON.stringify({ members: [member] }));
   };
   assert.deepEqual(await fetchFactionMembers(factions[0], '/palanaeum/', 'dummy', fetcher), [member]);
+});
+
+for (const field of ['description', 'relative']) {
+  for (const bad of [undefined, null, 7, {}]) {
+    test(`rejects malformed rendered ${field} before replacing faction data (${String(bad)})`, async () => {
+      const malformed = structuredClone(member) as any;
+      if (field === 'description') malformed.status.description = bad;
+      else malformed.last_action.relative = bad;
+      let refresh = false;
+      const store = new FactionRosterStore<typeof member>(factions, faction => fetchFactionMembers(faction, '', 'dummy',
+        responseFetch(new Response(JSON.stringify({ members: [refresh && faction.id === 1 ? malformed : { ...member, id: faction.id, name: faction.name }] })))));
+      await store.refresh();
+      const first = store.getSnapshot()[0];
+      refresh = true;
+      await store.refresh();
+      assert.equal(store.getSnapshot()[0].members, first.members);
+      assert.equal(store.getSnapshot()[0].updatedAt, first.updatedAt);
+      assert.match(store.getSnapshot()[0].error!, /Invalid roster response.*retry/);
+      assert.equal(store.getSnapshot()[1].error, null);
+      assert.equal(store.getSnapshot()[1].members[0].name, 'Vanguard');
+    });
+  }
+}
+
+test('roster boundary rejects unsafe rendered IDs, numerics, grouping keys and flags', async () => {
+  for (const patch of [{ id: NaN }, { id: 0 }, { id: 1.5 }, { id: Number.MAX_SAFE_INTEGER + 1 },
+    { level: -1 }, { level: Infinity }, { days_in_faction: -1 }, { name: '' }, { position: '__proto__' },
+    { position: 'constructor' }, { is_on_wall: 'false' }, { is_in_oc: {} },
+    { last_action: { ...member.last_action, timestamp: -1 } }]) {
+    await assert.rejects(fetchFactionMembers(factions[0], '', 'dummy', responseFetch(new Response(JSON.stringify({ members: [{ ...member, ...patch }] })))), /Invalid roster response/);
+  }
+});
+
+test('cookie-authenticated roster reads work without a browser-readable key', async () => {
+  let called = false;
+  const fetcher: typeof fetch = async (_url, options) => {
+    called = true;
+    assert.equal(options?.credentials, 'same-origin');
+    assert.equal(new Headers(options?.headers).get('X-Torn-ApiKey'), null);
+    return new Response(JSON.stringify({ members: [member] }));
+  };
+  assert.deepEqual(await fetchFactionMembers(factions[0], '/', null, fetcher), [member]);
+  assert.equal(called, true);
 });

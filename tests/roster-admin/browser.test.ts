@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SignJWT } from 'jose';
 
-// Opt in with BROWSER_BASE_URL after starting Astro with the dummy JWT secret below.
+// Opt in with BROWSER_BASE_URL pointing to tests/contracts/roster-fixture.
+// This renders the real components without inventing authenticated server sessions.
 // The dependencies stream supplies Playwright; PLAYWRIGHT_MODULE can point to its installed module.
 const base = process.env.BROWSER_BASE_URL;
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
-const dummySecret = 'roster-browser-dummy-secret-32-characters';
 const members = [
   { id: 100, name: 'Kaladin', level: 50, position: 'Knight', days_in_faction: 20,
     status: { state: 'Okay', description: 'Okay', color: 'green' }, last_action: { status: 'Online', relative: 'Now', timestamp: 1 },
@@ -24,10 +23,7 @@ async function openFixture(viewport: { width: number; height: number }) {
   const { chromium } = await import(playwrightModule);
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport });
-  const token = await new SignJWT({ id: 999, name: 'Fixture leader', factionId: 55523, position: 'Leader' })
-    .setProtectedHeader({ alg: 'HS256' }).setExpirationTime('1h').sign(new TextEncoder().encode(dummySecret));
-  await context.addCookies([{ name: 'rosharan_jwt', value: token, url: base! }]);
-  await context.addInitScript(() => { localStorage.setItem('rosharan_torn_api_key', 'dummy-fixture-key'); });
+  await context.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage blocked'); } }); });
   // No outside requests or real credentials/database traffic are needed.
   await context.route('**/*', async (route: any) => {
     if (new URL(route.request().url()).origin !== new URL(base!).origin) return route.abort();
@@ -49,7 +45,7 @@ for (const viewport of [{ width: 1280, height: 1000 }, { width: 390, height: 844
       await context.route('**/api/**', async (route: any) => {
         const match = route.request().url().match(/faction\/(\d+)\/members/);
         if (!match) return route.fulfill({ json: { id: 999, name: 'Fixture leader', can_edit_guides: true } });
-        assert.equal(route.request().headers()['x-torn-apikey'], 'dummy-fixture-key');
+        assert.equal(route.request().headers()['x-torn-apikey'], undefined);
         const id = Number(match[1]);
         calls.push(id);
         if (id === 55523 && phase === 'refresh') {
@@ -105,7 +101,7 @@ for (const viewport of [{ width: 1280, height: 1000 }, { width: 390, height: 844
       await context.route('**/api/**', async (route: any) => {
         const request = route.request();
         if (request.url().endsWith('/api/admin/users')) {
-          assert.equal(request.headers()['x-torn-apikey'], 'dummy-fixture-key');
+          assert.equal(request.headers()['x-torn-apikey'], undefined);
           if (request.method() === 'POST') {
             postCount++;
             assert.equal(request.postDataJSON().userId, 100);
