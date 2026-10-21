@@ -1,6 +1,6 @@
 # Local completion review — 2026-10-21
 
-**Status:** Production changes and the combined final fixes have independent source clearance. Canonical validation/release gates are being completed. The user explicitly authorized merging all other work on2026-10-21. Final checks are in progress; no main merge, deployment or issue closure has occurred. Issues **31** and **34** require the hands-on acceptance below and must remain open until that evidence exists.
+**Status:** All application source fixes have independent clearance. Root/subpath production, database and browser gates pass. GitHub runtime and migration images have complete verified provenance/SBOM/vulnerability evidence. The final reviewed synthetic-history baseline and evidence checkpoint passes the committed-history scan; final CI and the authorized merge follow. #31 and #34 remain open by the user's explicit choice for hands-on acceptance. No deployment or live-data migration occurred.
 
 The user authorized execution through parallel Orca worktrees after the [original OWASP/UX/mobile review](../plans/2026-10-21-ux-security-mobile-review.md). Existing issues were reused; only [58](https://github.com/epeat96/rosharan-palanaeum/issues/58), [59](https://github.com/epeat96/rosharan-palanaeum/issues/59) and [60](https://github.com/epeat96/rosharan-palanaeum/issues/60) were created.
 
@@ -31,16 +31,16 @@ Review also corrected delayed identity/JSON continuations, historical payout dis
 | Gate | Evidence / current status |
 | --- | --- |
 | Independent task + final source review | All required source findings clear; [final scoped report](2026-10-21-final-fix-review.md). |
-| Full discovered unit suite | At50161f2:1016 total,924 passed,0 failed,92 explicit opt-in skips; unreachable database and no-game-network preload. Skips are not counted as passes. |
+| Full discovered unit suite | Remote0545449:1018 total,924 passed,0 failed,94 explicit opt-in skips; unreachable database and no-game-network preload. Skips are not counted as passes. |
 | Real disposable CI DB |54 passed across19 serial files,0 skipped; migrations, payout/worker role, jobs, encrypted session fences, cross-process shared budget, runtime and reports/payouts. |
 | Transaction fault/locking suite |13 passed,0 skipped. |
 | Fresh/restored schema and actual runtime grants |1 integration gate passed, including a real pg_dump-restored baseline; independent migration review also cleared0004. |
-| Production browser, root and subpath | Complete populated flows after archive correction pass1/1 per base with26 layout samples; final post-pagination runs are being recorded. |
-| Automatic browser regressions | GitHub first candidate:83/83 perbase (13 transaction,54 DB,16 browser),0 skipped. Expanded automatic browser includes theme/payout, real session browser and pagination. Final Linux-scanner candidate rerun remains required. |
+| Production browser, root and subpath | Final rebuilt populated flows pass1/1 perbase after pagination correction (18.7s root,20.4s subpath);26 layouts each one main/h1, no overflow or browser/CSP errors. |
+| Automatic browser regressions | GitHub root/subpath gates:83/83 perbase (13 transaction,54 DB,16 browser),0 skipped. Expanded browser checks include theme/payout, real session browser at three base forms, and all three pagination regressions. |
 | Production dependency audit | Zero known production npm advisories at the recorded check. |
-| Final runtime + migration images | Final clean-source build, identity/provenance/SBOM/scans pending recording; preliminary artifacts do not clear this gate. |
-| Exact final history/context scan | Pending recording after all fixture/documentation adoption. |
-| Remote GitHub CI | [PR61](https://github.com/epeat96/rosharan-palanaeum/pull/61) first candidate: root/subpath integration jobs pass; test timer typings and Linux scanner mount permissions corrected and independently reviewed. Final candidate rerun pending. |
+| Final runtime + migration images | Official Linuxamd64 builds at tested merge ff633c1: runtime332 and migration340 SBOM components, bound provenance/image IDs, complete Alpine+Node inventories, zero findings at every severity, no exceptions. Full JSON evidence is retained in [the verified archive](integration-evidence/official-054-release-json.zip). |
+| Exact final history/context scan | Pinned scanner execution and Linux permission regressions5/5 passed remotely.20 historical matches:18 prior reviewed baseline plus2 independently verified relocations; Final committed checkpoint b95bfb3 independently passes with0 unreviewed findings. Context exclusions and backup/restore tests pass. |
+| Remote GitHub CI | [PR61](https://github.com/epeat96/rosharan-palanaeum/pull/61) at0545449: all three [CI jobs](https://github.com/epeat96/rosharan-palanaeum/actions/runs/39648372783) pass and both [image jobs](https://github.com/epeat96/rosharan-palanaeum/actions/runs/39648373120) pass. The reviewed final baseline passes locally; final checkpoint CI must pass before merge. |
 
 The implementation/integration checks use synthetic identities and new disposable databases. The original checkout's `.envBU` remains untouched. Existing application data was not migrated or deleted. No real Torn request, payment transfer or real alert recipient is part of the implementation acceptance.
 

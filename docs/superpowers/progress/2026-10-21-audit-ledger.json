@@ -1917,7 +1917,7 @@
     "cleanup": "worker-release returned retained/user_takeover; worker-show confirms user_owned terminal, no override or forced close."
   },
   "finalHistoryReview": {
-    "state": "two_exact_relocations_independently_approved_pending_final_scan",
+    "state": "exact_fingerprints_applied_independent_full_history_pass",
     "review": "2026-10-21-secret-findings-review.md",
     "fingerprints": [
       {
@@ -1935,6 +1935,52 @@
         "reason": "Independently reviewed public ascending 16-hex sentinel already baselined at8767bbe;3420848 only moves it into VM storage and mocked login assertion. All fixture HTTP transport is synthetic; no live credential."
       }
     ],
-    "sourceEvidence": "Immutable3420848 lines15/73 match already-reviewed original8767bbe ascending synthetic sentinel at16/79; VM mocks all HTTP."
+    "sourceEvidence": "Immutable3420848 lines15/73 match already-reviewed original8767bbe ascending synthetic sentinel at16/79; VM mocks all HTTP.",
+    "verifiedAtCommit": "b95bfb30bd924230cf5bac05fa3fc028cd474205",
+    "unreviewedFindings": 0
+  },
+  "verifiedReleaseEvidence": {
+    "head": "0545449bca7f3567c9a23bb1cb546fdc1991076a",
+    "testedMerge": "ff633c175ad875b964af90c22aebced75cf66236",
+    "ciRun": 39648372783,
+    "releaseRun": 39648373120,
+    "runtime": {
+      "artifactId": 12368332768,
+      "imageDigest": "sha256:47f941837c842d17c8679ee7c7a7e2e2d1fb9a0b83e8ec421a6c7f2a9fdb735a",
+      "artifactZipDigest": "sha256:9b4cac73633d9443cebbf69d627f4610eb55c2037b8eb47bd5e9657f9f68b430",
+      "highCritical": 0
+    },
+    "migration": {
+      "artifactId": 12367698428,
+      "imageDigest": "sha256:836f8c1277f34db05391c33a4e00bd117f75450b875e6eb9a24becd6d3682f83",
+      "artifactZipDigest": "sha256:821ba68309da1eee4001d77e64c0efb73b89a12c0e6d44a7ecde84027870d59d",
+      "highCritical": 0
+    },
+    "secretRun": "5/5 regressions pass; actual20matches18baseline2reviewedrelocations pendingfinalbaseline",
+    "archiveVerification": "Official artifact ZIP digests, OCI archive identities, graph-bound provenance, SBOM image binding and complete package inventories verified by integrator; durable compact JSON archive retained."
+  },
+  "finalChecks": {
+    "applicationSource": "independent_clear",
+    "fullDiscoveredUnit": {
+      "total": 1018,
+      "passed": 924,
+      "failed": 0,
+      "explicitOptInSkips": 94
+    },
+    "eachBaseIntegration": {
+      "transactions": 13,
+      "database": 54,
+      "browser": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "populatedProductionFlow": {
+      "root": "1/1 passed",
+      "subpath": "1/1 passed",
+      "layoutSamples": 26,
+      "browserErrors": 0
+    },
+    "images": "both_official_linux_amd64_pass_no_findings_no_exceptions",
+    "remaining": "Final checkpoint CI, authorized merge and requested idle-worktree cleanup."
   }
 }

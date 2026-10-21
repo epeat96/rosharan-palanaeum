@@ -1,8 +1,8 @@
 # Disposable audit candidate integration
 
-Status: **NOT ACCEPTED**; independent task and whole-branch review gates remain coordinator-owned.
+Status: **READY FOR COORDINATOR MERGE**. Assigned integration work and independently reviewed source/artifact gates are complete; final remote CI, merge and issue state remain coordinator-owned. Issues31/34 stay open by explicit user decision.
 
-Initial clean base: `1abc95a973a9cba2168609d67ecf69af34340fd2`. Application/release source head: `0545449bca7f3567c9a23bb1cb546fdc1991076a`; tested GitHub merge/image source: `ff633c175ad875b964af90c22aebced75cf66236`. Final evidence/baseline checkpoint is recorded after the committed-history check below.
+Initial clean base: `1abc95a973a9cba2168609d67ecf69af34340fd2`. Application/release source head: `0545449bca7f3567c9a23bb1cb546fdc1991076a`; tested GitHub merge/image source: `ff633c175ad875b964af90c22aebced75cf66236`. Final validated implementation/evidence/baseline head: `b95bfb30bd924230cf5bac05fa3fc028cd474205`. The later delivery commit contains only this final receipt, retained logs and the coordinator-authored final handoff/ledger; its exact SHA is sent in live worker_done.
 
 ## Constraints and scope
 
@@ -248,3 +248,13 @@ Full original JSONs are retained in [official-054-release-json.zip](integration-
 Coordinator independently classified only the two relocated `generic-api-key` fingerprints at `3420848f35a12ba7cb53617262fb83db53143a70:tests/base-client-review/client.test.ts`, lines15/73, as the unchanged public synthetic sentinel already reviewed in8767bbe. Added only those exact identities, with reasons; no file/value/rule exclusion or threshold waiver. The first six integration fingerprint dispositions are also preserved in the restored immutable secret-findings review.
 
 Restored exactly25 coordinator-listed missing independent review/native-QA/classification reports plus the authoritative ledger and completion handout from immutable `85df30e14f9ac954c27238396a1a4cf1b4724e64`. Source contents came only from `git show`; no whole historical branch/cherry-pick or feature file was imported. This preserves all reviews before authorized later worktree cleanup. Final committed-history execution and own resource cleanup receipts follow in the final report-only checkpoint.
+
+## Final committed-history and cleanup receipt
+
+- Exact committed candidate `b95bfb30bd924230cf5bac05fa3fc028cd474205`: `node scripts/scan-secrets.mjs . /tmp/audit2-final-secrets.json` exits0;20committed matches,20independently reviewed synthetic fingerprints,0unreviewed. Coordinator independently reproduced PASS0 at this exact head and reviewed the final docs/baseline-only diff. Existing baseline records and all security thresholds remain intact.
+- Current official GitHub054 verification counts, confirmed by coordinator: Astro407files/0errors/0warnings;1018discovered tests/924passed/0failed/94explicit opt-in skips; production npm audit0. The local501 counts above remain accurately attributed to their earlier exact helper boundary. The two extra default skips are the explicitly executed Linux scanner regressions, whose combined remote opt-in run passes5/5.
+- Final own resource cleanup exits0: all seven absolute fixture roots report no running Astro dev server after stop/status; production servers/workers already stopped in test finally blocks. Removed only builder `audit2-integration-33758696` and reserved disposable PG container `audit2-integration-pg-33758696` with its disposable volume. Deleted own temporary official ZIP/OCI downloads after preserving and verifying full JSON evidence. Per-test private container cleanup was awaited by passing fixtures.
+- Intentional synthetic preview and user-owned Linux worktree/resources were preserved. No user environment, .envBU, existing user database, parent main, push, PR publication, issue closure, deployment or real Torn transfer was performed by this worker. Coordinator owns publication, final remote CI/merge and subsequent authorized idle-worktree cleanup.
+- The coordinator applied its approved final handout/ledger snapshot7a5ba2a plus the independently observed b95 historyPASS directly during cleanup, without changing HEAD/index. Those two root-owned files are included unchanged in this receipt commit per latest instruction; this worker did not rewrite them. No source, feature or security-policy work remains assigned here.
+
+Complete passed local command outputs, final value-free history identities, fixture launchers and cleanup receipt are retained in [final-verification-logs.zip](integration-evidence/final-verification-logs.zip), SHA256 `c7058dd06a35d042adffa16c545e15e0e3e8f1389a0d192538a87350b6336b87`. The final delivery commit makes no executable or policy change beyond validatedb95.
