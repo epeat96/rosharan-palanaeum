@@ -1,18 +1,27 @@
 import type { Pool } from 'pg';
+import type { ExpiredSessionSweep } from './session-cleanup';
 import type { SessionRecord, SessionRepository } from './session-service';
 import { SESSION_IDLE_MS } from './session-service';
 const columns = `id, refresh_version::float8 AS "refreshVersion", token_hash AS "tokenHash", authority AS auth, credential,
  created_at::float8 AS "createdAt", expires_at::float8 AS "expiresAt", last_seen_at::float8 AS "lastSeenAt",
  verified_at::float8 AS "verifiedAt", revoked_at::float8 AS "revokedAt"`;
-export function postgresSessionRepository(pool: Pick<Pool, 'query'>): SessionRepository & { purgeExpired(now: number): Promise<number> } {
+export function postgresSessionRepository(pool: Pick<Pool, 'query'>): SessionRepository & { purgeExpired(now: number): Promise<ExpiredSessionSweep> } {
   return {
     async purgeExpired(now) {
       // Bounded batches prevent abandoned/expired credentials lingering until a cookie is replayed.
-      const result=await pool.query(`UPDATE sessions SET credential=NULL,revoked_at=COALESCE(revoked_at,$1)
-        WHERE id IN (SELECT id FROM sessions WHERE credential IS NOT NULL
-          AND (expires_at<=$1 OR last_seen_at<=$1-$2 OR revoked_at IS NOT NULL)
-          ORDER BY expires_at LIMIT 1000 FOR UPDATE SKIP LOCKED)`, [now,SESSION_IDLE_MS]);
-      return result.rowCount ?? 0;
+      const result = await pool.query(`WITH candidates AS MATERIALIZED (
+          SELECT id, revoked_at IS NULL AS newly_revoked,
+            authority->'id' AS actor_id, authority->'factionId' AS faction_id
+          FROM sessions WHERE credential IS NOT NULL
+            AND (expires_at<=$1 OR last_seen_at<=$1-$2 OR revoked_at IS NOT NULL)
+          ORDER BY expires_at LIMIT 1000 FOR UPDATE SKIP LOCKED
+        ) UPDATE sessions s SET credential=NULL,revoked_at=COALESCE(s.revoked_at,$1)
+        FROM candidates c WHERE s.id=c.id
+        RETURNING c.newly_revoked, c.actor_id, c.faction_id`, [now,SESSION_IDLE_MS]);
+      const primitiveId = (value: unknown): number | undefined =>
+        typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+      return { cleaned: result.rowCount ?? 0, revoked: result.rows.filter(row => row.newly_revoked === true)
+        .map(row => ({ actorId: primitiveId(row.actor_id), factionId: primitiveId(row.faction_id) })) };
     },
     async insert(row) {
       await pool.query(`INSERT INTO sessions (id,token_hash,authority,credential,created_at,expires_at,last_seen_at,verified_at,revoked_at)

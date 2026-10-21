@@ -119,3 +119,5 @@ export const guides = pgTable('guides', {
 });
 
 export { sessions } from "./session-schema";
+export { importJobs, importFactionState, importOwnership, importLegacyRetention, importClearPreviews } from './import-schema';
+export { tornSharedReservations, tornSharedAliases, tornSharedCooldowns } from './shared-torn-schema';

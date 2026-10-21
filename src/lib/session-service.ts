@@ -47,7 +47,8 @@ export function createSessionService(deps: { repository: SessionRepository; ciph
     const refreshing = fresh || row.verifiedAt + AUTHORITY_REFRESH_MS <= at;
     let refreshVersion: number | undefined;
     if (refreshing) {
-      row = await repository.beginRefresh(id, now());
+      try { row = await repository.beginRefresh(id, now()); }
+      catch (error) { await event(row, 'refresh', 'failure', requestId); throw error; }
       if (!row) return null;
       refreshVersion = row.refreshVersion;
       let auth: UserAuth | null;

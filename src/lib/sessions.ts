@@ -1,4 +1,5 @@
 import { recordSecurityEvent } from './security-events';
+import { runSessionExpiryCleanup } from './session-cleanup';
 import { sessionEncryptionKeys } from '../../scripts/deployment-config.mjs';
 import { createCredentialCipher } from './session-credentials';
 import { createSessionService } from './session-service';
@@ -32,7 +33,7 @@ async function repo() {
   const store = postgresSessionRepository(getPool());
   if (!maintenance) {
     const cleanup = async () => {
-      try { await store.purgeExpired(Date.now()); }
+      try { await runSessionExpiryCleanup(store, Date.now()); }
       catch { console.error('Expired session credential cleanup unavailable'); }
     };
     maintenance = setInterval(() => { void cleanup(); }, 60000);

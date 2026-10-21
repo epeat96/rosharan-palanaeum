@@ -75,11 +75,27 @@ Only immutable listed owned commits are integrated, in audit → API → session
 
 ## Schema DDL/DML review
 
-Pending merged schema exports, one consolidated generated migration, and comparison against every owner pending proposal. No migration applied.
+Generated `0004_audit_completion.sql` once from merged exports: all 14 tables. Removed implicit dotenv loading from generation config; credentials require explicit environment. No migration applied yet.
+
+| Pending proposal | Reviewed preservation |
+| --- | --- |
+| sessions.sql | sessions table, hashed token uniqueness, refresh_version default 0, expiry index |
+| imports.sql | all five job/ownership/retention/preview tables, range/status/kind checks, partial active-session uniqueness, claim/owner/scope indexes; both legacy raw-row retention INSERTs explicitly appended |
+| shared-torn-budget.sql | reservation/alias/cooldown tables and time/owner/key indexes |
+| reports.sql | all UUID/revision/history/trust fields, constraints/defaults and indexes; timestamp and object-only provenance backfills explicitly appended |
+| guides.sql | revision default 1 and nullable update metadata; original author/publication untouched |
+| war-ui.sql | three participant/time/id pagination indexes |
+
+Report backfill changes only the provenance member in object snapshots. All accepted payout distribution, acknowledgement, uncertain-outcome and revision JSON fields remain byte-equivalent as JSON values; restoration tests pending. Generated unique constraint for reports.id is equivalent to proposed unique index. Descending nullable indexes explicitly use NULLS LAST to match final exported schema. No new ownership or editors are invented.
 
 ## Validation and resources
 
-Not yet run; no database, browser, or production server started.
+Clean local `npm ci --include=dev --no-fund --no-audit`: 415 packages, exit 0; only inherited esbuild-kit deprecations.
+
+- Schema export regression: RED omitted eight durable tables; GREEN 1/1 after exports.
+- Refresh reservation failure actual service/cipher/recorder: RED zero events, GREEN 1/1; preserves exception, no upstream/cached authority fallback.
+- Scheduled cleanup recording tests: 2/2 GREEN; success follows completed persistence, already-revoked cleanup excluded by store, failure logs no invented successful revocation. Real PostgreSQL coverage pending.
+- No database, browser, production server or image build started yet.
 
 ## Rollout limits and acceptance gates
 

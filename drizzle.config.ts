@@ -1,6 +1,5 @@
 import { defineConfig } from 'drizzle-kit';
-import * as dotenv from 'dotenv';
-dotenv.config();
+// Generation consumes the exported schema; credentials must be supplied explicitly.
 
 export default defineConfig({
   schema: './src/lib/schema.ts',
