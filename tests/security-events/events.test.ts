@@ -1,0 +1,88 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createSecurityEventRecorder, securityRequestId, type SecurityEvent } from '../../src/lib/security-events';
+
+const requestId = '11111111-1111-4111-8111-111111111111';
+const base: SecurityEvent = { event: 'purge', action: 'raw_data_purge', outcome: 'success', requestId, actorId: 42, factionId: 55523 };
+
+test('recorder emits only safe allowlisted identity, scope and correlation, stripping nested secrets', async () => {
+  const lines: string[] = [];
+  const record = createSecurityEventRecorder({ sink: async line => { lines.push(line); }, now: () => Date.UTC(2026, 9, 21) });
+  await record({ ...base, token: 'SECRET_TOKEN', url: 'https://private.example/SECRET_URL', name: 'PERSONAL_DATA',
+    body: { apiKey: 'SECRET_KEY' }, scope: { type: 'faction', from: 1, to: 2, attacks: 3, revives: 4, targetActorId: 99, cookie: 'SECRET_COOKIE' } } as SecurityEvent);
+  assert.deepEqual(JSON.parse(lines[0]), { version: 1, timestamp: '2026-10-21T00:00:00.000Z', ...base,
+    scope: { type: 'faction', from: 1, to: 2, targetActorId: 99, attacks: 3, revives: 4 } });
+  assert.doesNotMatch(lines.join(''), /SECRET|PERSONAL_DATA|private.example/);
+});
+
+test('recorder omits unsafe IDs and counters and replaces untrusted correlation text', async () => {
+  const lines: string[] = [];
+  const record = createSecurityEventRecorder({ sink: async line => { lines.push(line); } });
+  await record({ ...base, actorId: 'secret', factionId: -1, requestId: 'Bearer SECRET\ncookie=TOKEN', scope: {
+    type: 'faction', from: -1, to: Infinity, attacks: -5, revives: 'SECRET', targetActorId: 0,
+  } } as unknown as SecurityEvent);
+  const result = JSON.parse(lines[0]);
+  assert.equal(result.actorId, undefined);
+  assert.equal(result.factionId, undefined);
+  assert.deepEqual(result.scope, { type: 'faction' });
+  assert.match(result.requestId, /^[a-f0-9-]{36}$/);
+  assert.doesNotMatch(lines[0], /SECRET|TOKEN|Bearer/);
+  assert.equal(securityRequestId(requestId), requestId);
+});
+
+test('invalid event/action/outcome combinations are suppressed with fixed diagnostics', async () => {
+  const lines: string[] = [];
+  const record = createSecurityEventRecorder({ sink: async line => { lines.push(line); }, stderr: line => { lines.push(line); } });
+  for (const event of [{ ...base, event: 'SECRET' }, { ...base, event: 'auth' }, { ...base, outcome: 'SECRET' }]) {
+    await record(event as SecurityEvent);
+  }
+  assert.equal(lines.length, 3);
+  for (const line of lines) assert.equal(JSON.parse(line).code, 'invalid_event');
+  assert.doesNotMatch(lines.join(''), /SECRET|raw_data_purge/);
+});
+
+test('sink failure falls back to redacted event and fixed diagnostic without rejecting committed work', async () => {
+  const lines: string[] = [];
+  const record = createSecurityEventRecorder({ sink: async () => { throw Error('SECRET/path?key=KEY'); }, stderr: line => { lines.push(line); } });
+  await assert.doesNotReject(record(base));
+  assert.equal(JSON.parse(lines[0]).code, 'audit_sink_failed');
+  assert.equal(JSON.parse(lines[1]).requestId, requestId);
+  assert.doesNotMatch(lines.join(''), /SECRET|KEY|path/);
+});
+
+test('stderr and alert failures cannot escape or serialize secret-bearing errors', async () => {
+  const record = createSecurityEventRecorder({ sink: async () => { throw Error('SECRET'); }, stderr: () => { throw Error('SECRET'); },
+    alert: async () => { throw Error('SECRET_URL'); } });
+  await assert.doesNotReject(record(base));
+});
+
+test('configured recorder uses JSONL with safe retention configuration and webhook only when opted in', async t => {
+  const { mkdtemp, readFile, rm, realpath } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createConfiguredSecurityRecorder } = await import('../../src/lib/security-events');
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'audit-config-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const lines: string[] = [];
+  const delivered: unknown[] = [];
+  const record = createConfiguredSecurityRecorder({ SECURITY_AUDIT_DIR: join(root, 'private'),
+    SECURITY_ALERT_WEBHOOK_URL: 'https://operator.invalid/SECRET' }, { now: () => Date.UTC(2026, 9, 21), stderr: line => { lines.push(line); },
+    fetch: async (_input, init) => { delivered.push(JSON.parse(String(init?.body))); return new Response(null, { status: 204 }); } });
+  await record(base);
+  assert.equal(JSON.parse(await readFile(join(root, 'private', 'security-2026-10-21.jsonl'), 'utf8')).actorId, 42);
+  assert.equal(delivered.length, 1);
+  assert.equal(lines.length, 0);
+});
+
+test('invalid audit and alert settings fail safely to stderr without exposing configuration', async () => {
+  const { createConfiguredSecurityRecorder } = await import('../../src/lib/security-events');
+  for (const env of [{ SECURITY_AUDIT_DIR: 'SECRET_PATH', SECURITY_ALERT_WEBHOOK_URL: 'SECRET_URL' },
+    { SECURITY_AUDIT_DIR: '/private/SECRET', SECURITY_AUDIT_RETENTION_DAYS: 'BAD_SECRET' }]) {
+    const lines: string[] = [];
+    const record = createConfiguredSecurityRecorder(env, { stderr: line => { lines.push(line); }, fetch: async () => { throw Error('must never contact network'); } });
+    await record(base);
+    assert.equal(JSON.parse(lines.at(-1)!).action, 'raw_data_purge');
+    assert.ok(lines.some(line => JSON.parse(line).code === 'audit_config_invalid'));
+    assert.doesNotMatch(lines.join(''), /SECRET|private|http/);
+  }
+});
