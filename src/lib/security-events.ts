@@ -23,7 +23,16 @@ export function securityRequestId(value?: string | null): string {
   return typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value)
     ? value.toLowerCase() : randomUUID();
 }
-export function securityStderr(line: string): void { process.stderr.write(line); }
+let stderrInitialized = false;
+let stderrUnavailable = false;
+export function securityStderr(line: string): void {
+  if (!stderrInitialized) {
+    stderrInitialized = true;
+    // Writable pipe failures arrive as asynchronous events, outside a write() try/catch.
+    process.stderr.on('error', () => { stderrUnavailable = true; });
+  }
+  if (!stderrUnavailable) process.stderr.write(line);
+}
 export function securityDiagnostic(code: SecurityDiagnostic, stderr = securityStderr): void {
   try { stderr(JSON.stringify({ version: 1, event: 'security_diagnostic', code }) + '\n'); } catch { /* Logging must not change mutation outcomes. */ }
 }
