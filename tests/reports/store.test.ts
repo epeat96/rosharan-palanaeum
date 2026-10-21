@@ -1,27 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import pg from 'pg';
-import { readFile } from 'node:fs/promises';
+import { disposablePostgres } from '../db-transactions/disposable-postgres';
 import { ReportStore } from '../../src/lib/report-store';
 import { generateSnapshot } from '../../src/lib/report-snapshot';
 import { updatePayoutLocked } from '../../src/lib/payout-store';
 import { applyPayoutMutation } from '../../src/lib/payout-service';
-const url = process.env.REPORT_TEST_DATABASE_URL;
+const enabled = process.env.RUN_REPORTS_POSTGRES === '1';
 const actor = {id:99,name:'Leader',factionId:55523,position:'Leader'};
 const snapshot = (name='Recruit') => generateSnapshot([], [], {factionId:55523,from:100,to:200,warId:null,outcome:'victory',outcomeSource:'leadership-override',generatedAt:200,rosterAt:200,roster:[{id:7,name,role:'Recruit'}],coverage:{status:'unknown',attacks:0,revives:0}});
-test('real PG conflicts, immutable revisions, archive recovery, bounded history and payout locks', {skip:!url}, async () => {
-  assert.equal(url, 'postgresql://postgres:reports_fixture_dummy@127.0.0.1:5463/reports_fixture');
-  const pool = new pg.Pool({connectionString:url});
+test('real PG conflicts, immutable revisions, archive recovery, bounded history and payout locks', {skip: enabled ? false : 'Set RUN_REPORTS_POSTGRES=1 to create a fresh Docker/Postgres fixture', timeout: 60000}, async () => {
+  const fixture = await disposablePostgres();
+  const pool = fixture.admin;
   try {
-    await pool.query('DROP TABLE IF EXISTS reports');
-    await pool.query('CREATE TABLE reports(name text NOT NULL,faction_id bigint NOT NULL,created_at bigint,data jsonb,war_result text DEFAULT \'unknown\',PRIMARY KEY(name,faction_id))');
     const legacy=snapshot() as any;
-    legacy.provenance.trust='server-generated'; // Pre-migration arbitrary client spoof.
+    legacy.provenance.trust='server-generated'; // Arbitrary client JSON cannot override the current trust column.
     legacy.payout={budget:10,remainder:0,acceptedBy:'Historical',distribution:[{memberId:7,member:'Recruit',shares:1,amount:10,enabled:true,paid:false,paymentRevision:0,paymentHistory:[]}]};
     await pool.query('INSERT INTO reports(name,faction_id,data) VALUES($1,$2,$3)',['Legacy',actor.factionId,JSON.stringify(legacy)]);
-    await pool.query(await readFile(new URL('../../drizzle/pending/reports.sql',import.meta.url),'utf8'));
+    // Actual pre-upgrade journal/backfill preservation is covered by
+    // tests/integration-final/migrations.test.ts; this tests current store reads.
     const migrated=(await pool.query("SELECT data,snapshot_trust FROM reports WHERE name='Legacy'")).rows[0];
-    assert.deepEqual(migrated.data.payout,legacy.payout);assert.equal(migrated.snapshot_trust,'legacy-unverified');assert.equal(migrated.data.provenance.trust,'legacy-unverified');
+    assert.deepEqual(migrated.data.payout,legacy.payout);assert.equal(migrated.snapshot_trust,'legacy-unverified');assert.equal((await new ReportStore(pool).load(actor.factionId,'Legacy',undefined,true)).provenance.trust,'legacy-unverified');
     await updatePayoutLocked(pool,'Legacy',actor.factionId,data=>applyPayoutMutation(data,{action:'confirm',memberId:7,expectedRevision:0},actor,'now'));
 
     const store = new ReportStore(pool);
@@ -61,5 +59,5 @@ test('real PG conflicts, immutable revisions, archive recovery, bounded history 
     await pool.query("INSERT INTO reports(name,faction_id,data,snapshot_trust) VALUES('Spoof',55523,$1,'legacy-unverified')",[JSON.stringify(snapshot())]);
     await assert.rejects(updatePayoutLocked(pool,'Spoof',actor.factionId,data=>applyPayoutMutation(data,payout,actor,'now')),{status:409});
 
-  } finally { await pool.end(); }
+  } finally { await fixture.close(); }
 });
