@@ -2,7 +2,15 @@ import { createUpstreamFetcher } from './upstream-fetch';
 import { createTornClient } from './upstream-client';
 import { enforceLimitDeployment } from './upstream-policy';
 
-const client = createTornClient(createUpstreamFetcher());
+import { createSharedTornFetcher } from './shared-torn-fetcher';
+import { SharedTornBudget } from './shared-torn-budget';
+
+let sharedBudget: SharedTornBudget | undefined;
+async function budget() {
+  if (!sharedBudget) sharedBudget = new SharedTornBudget((await import('./db')).getPool());
+  return sharedBudget;
+}
+const client = createTornClient(createSharedTornFetcher(createUpstreamFetcher(), budget));
 
 /** One process owns each key budget; overload rejects immediately instead of queuing. */
 export async function fetchTornApi(url: string, apiKey?: string): Promise<Response> {
