@@ -37,10 +37,13 @@ test('fresh and pg_dump-restored migrations retain history/backfills and enforce
   let migration: pg.Client | undefined; let runtime: pg.Pool | undefined;
   const scratch = await mkdtemp(join(tmpdir(),'audit2-integration-migrations-'));
   try {
-    await admin.query(`CREATE ROLE rosharan_ci_migration LOGIN PASSWORD '${ownerPassword}'; CREATE ROLE rosharan_ci_runtime LOGIN PASSWORD '${runtimePassword}';
-      GRANT CREATE ON DATABASE rosharan_ci TO rosharan_ci_migration; REVOKE CREATE ON DATABASE rosharan_ci FROM PUBLIC, rosharan_ci_runtime;`);
-  } catch (error: any) { if(error.code !== '42710') throw error; }
-  try {
+    // CI smoke intentionally drops its temporary runtime role. Recreate each
+    // owned fixture role independently when the migration role already exists.
+    for (const [name,password] of [['rosharan_ci_migration',ownerPassword],['rosharan_ci_runtime',runtimePassword]]) {
+      try { await admin.query(`CREATE ROLE ${name} LOGIN PASSWORD '${password}'`); }
+      catch (error: any) { if(error.code !== '42710') throw error; }
+    }
+    await admin.query('GRANT CREATE ON DATABASE rosharan_ci TO rosharan_ci_migration; REVOKE CREATE ON DATABASE rosharan_ci FROM PUBLIC, rosharan_ci_runtime');
     const reset = async () => { await admin.query('DROP SCHEMA IF EXISTS public CASCADE; DROP SCHEMA IF EXISTS drizzle CASCADE; CREATE SCHEMA public AUTHORIZATION rosharan_ci_migration'); };
     migration = new pg.Client({ connectionString: env.MIGRATION_DATABASE_URL }); await migration.connect();
     runtime = new pg.Pool({ connectionString: env.DATABASE_URL });
