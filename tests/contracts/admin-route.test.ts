@@ -7,7 +7,7 @@ const composed = process.env.API_CONTRACTS_COMPOSED === '1';
 test('actual admin route uses fresh server session, bounded body, trusted target and correlated audit event', { skip: !composed }, async t => {
   process.env.NODE_ENV = 'development';
   process.env.JWT_SECRET = 'api-contracts-composition-synthetic-jwt-key';
-  process.env.SESSION_ENCRYPTION_KEY = Buffer.alloc(32, 17).toString('base64');
+  process.env.SESSION_ENCRYPTION_KEY = Buffer.from(Array.from({ length: 32 }, (_, index) => index + 1)).toString('base64');
   process.env.DATABASE_URL = 'postgresql://synthetic:synthetic@127.0.0.1:1/disposable';
   process.env.TORN_LIMIT_MODE = 'single-instance';
   const { sessionService } = await import('../../src/lib/sessions');
