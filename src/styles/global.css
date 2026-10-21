@@ -238,6 +238,7 @@ body { min-width: 0; }
   .input, .select, .textarea, .checkbox { border-color: var(--theme-border); }
   .input:disabled, .select:disabled, .textarea:disabled { opacity: 1; color: var(--theme-text-muted); background: var(--theme-surface-raised); border-color: var(--theme-border); }
   label:has(> .checkbox) { min-height: 2.75rem; }
+  .checkbox:disabled { opacity: 1; }
   .checkbox { min-width: 1.5rem; min-height: 1.5rem; }
   .table .checkbox { min-width: 2.75rem; min-height: 2.75rem; }
   .stat-title { color: var(--theme-text-muted); white-space: normal; }

@@ -92,7 +92,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
           className={`btn btn-primary btn-sm min-h-11 shrink-0 flex items-center gap-2 self-start sm:self-auto ${tableControlFocus}`}
         >
           <Icon name="download" />
-          <span className="text-xs font-medium uppercase tracking-wider">Export CSV</span>
+          <span className="text-sm font-medium">Export CSV</span>
         </button>
       </div>
 

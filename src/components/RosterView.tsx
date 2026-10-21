@@ -125,7 +125,7 @@ function MemberCard({ member }: { member: FactionMember }) {
           {(() => {
             const abbr = member._factionName.replace('Rosharan ', '');
             return (
-              <span className="badge badge-sm badge-neutral font-cinzel tracking-wider text-[0.65rem]">
+              <span className="badge badge-sm badge-neutral font-cinzel tracking-wider text-xs">
                 {abbr}
               </span>
             );

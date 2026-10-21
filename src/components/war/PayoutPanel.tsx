@@ -332,9 +332,9 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
         />
       </div>
 
-      <p id={helpId} className="mb-4 text-sm theme-text-muted">Use non-negative whole dollar amounts. Unallocated remainder: ${Number.isFinite(remainder) ? remainder.toLocaleString() : 'invalid'}. Recalculate rounds each share down; the remainder stays in the faction. Opening Torn does not confirm payment.</p>
-      {payoutPending && !paymentStateStale && <p role="status" className="text-sm mb-4">Saving payout change. Payment actions are disabled until the outcome is verified.</p>}
-      {paymentStateStale && <p role="alert" className="text-sm text-error mb-4">Payment state changed or could not be verified. Payment actions are disabled until you reload the saved report.</p>}
+      <p id={helpId} className="mb-4 text-sm theme-text-muted">Use whole dollar amounts from 0 to 9,007,199,254,740,991. Unallocated remainder: ${Number.isFinite(remainder) ? remainder.toLocaleString() : 'invalid'}. Recalculate rounds each share down; the remainder stays in the faction. Opening Torn does not confirm payment.</p>
+      {payoutPending && !paymentStateStale && <p role="status" className="theme-status mb-4">Saving payout change. Payment actions are disabled until the outcome is verified.</p>}
+      {paymentStateStale && <p role="alert" className="theme-status text-error mb-4">Payment state changed or could not be verified. Payment actions are disabled until you reload the saved report.</p>}
       {correctionMember !== null && <div className="theme-panel-raised flex flex-col p-4 mb-4 gap-2">
         <label htmlFor="payout-correction-reason">Correction reason for {rows.find(row => row.memberId === correctionMember)?.member}</label>
         <input id="payout-correction-reason" aria-describedby={`${helpId} ${statusId}`} className="input input-bordered" value={correctionReason} maxLength={500} disabled={busy} onChange={event => setCorrectionReason(event.target.value)} />
@@ -526,7 +526,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
         {!reportName && (
           <span className="text-error text-xs">Cannot save payout unless the current report is saved.</span>
         )}
-        <div id={statusId} role={saveError ? "alert" : "status"} aria-live={saveError ? "assertive" : "polite"} aria-atomic="true" className={`text-xs ${saveError ? "text-error" : "text-base-content/80"}`}>{saveMsg}{saveError && <button className="btn btn-xs btn-ghost ml-2" disabled={busy} onClick={() => window.location.reload()}>Reload report</button>}</div>
+        <div id={statusId} role={saveError ? "alert" : "status"} aria-live={saveError ? "assertive" : "polite"} aria-atomic="true" className={`${saveMsg ? "theme-status" : "text-sm"} ${saveError ? "text-error" : "theme-text-muted"}`}>{isSaving || pendingMember !== null ? 'Saving payout change…' : saveMsg}{saveError && <button className="btn btn-xs btn-ghost ml-2" disabled={busy} onClick={() => window.location.reload()}>Reload report</button>}</div>
       </div>
     </div>
   );

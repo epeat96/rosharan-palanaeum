@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-21T15:31:44.140Z",
+  "fixture": "synthetic SSR auth only; all browser API responses intercepted; no Torn/DB traffic",
+  "heads": {
+    "sessions": "20a090533754f5c24f5ead7af0beefe36d5fe167",
+    "api": "95eb58c76472a059995e1e9813afb702ac757911"
+  },
+  "sources": [
+    {
+      "owner": "sessions",
+      "path": "src/components/AuthGate.tsx",
+      "sha256": "87fb1019367bb46a01f71076bc75ef78c4e72f52b80ec45e16092752498ad4f6"
+    },
+    {
+      "owner": "sessions",
+      "path": "src/components/UserProfile.tsx",
+      "sha256": "b547d14c33cc8dbbbd0d0b7d37f530e9ac6b66b7e5ca056f9b16182a5767b41b"
+    },
+    {
+      "owner": "sessions",
+      "path": "src/lib/client-session.ts",
+      "sha256": "a5a67ce9a77662ace07cc4c8ecfe093d40910db4f7296727b69145d805298128"
+    },
+    {
+      "owner": "sessions",
+      "path": "src/lib/client-session-store.ts",
+      "sha256": "2f0df3c36dcf9b74fb5d952be4296eab6c2175d2b019395ffe2c55e9556e33dc"
+    },
+    {
+      "owner": "api",
+      "path": "src/components/AdminPanel.tsx",
+      "sha256": "380f74fe2feadb13fc447946843bf6d4dcf3e2661c2332b3b91937e2c99af981"
+    },
+    {
+      "owner": "api",
+      "path": "src/lib/roster-view-state.tsx",
+      "sha256": "364ac2b362754dc0f1d46e3be1c1d7f1ec5fd9e1bd4e74c9e7f65459ca73c544"
+    },
+    {
+      "owner": "api",
+      "path": "src/lib/roster-permissions.ts",
+      "sha256": "30e9e349aadf86db1b568d305b28c32a5cc9418bc0eb88ab183774cfc748739d"
+    },
+    {
+      "owner": "api",
+      "path": "src/lib/roster-client.ts",
+      "sha256": "c5287570928fe03999fbe70e01794d9f9cb662e9e622761036e7067212744aa6"
+    }
+  ]
+}

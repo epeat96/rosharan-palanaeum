@@ -1,0 +1,76 @@
+
+> awesome-astronaut@0.0.1 check
+> astro check
+
+12:31:49 [@astrojs/node] Enabling sessions with filesystem storage
+12:31:49 [content] Syncing content
+12:31:49 [content] Synced content
+12:31:49 [types] Generated 480ms
+12:31:49 [check] Getting diagnostics for Astro files in /Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-mobile-design...
+src/content.config.ts:12:15 - warning ts(6385): 'z' is deprecated.
+
+12     featured: z.boolean().optional().default(false),
+                 ~
+src/content.config.ts:11:19 - warning ts(6385): 'z' is deprecated.
+
+11     tags: z.array(z.string()).optional(),
+                     ~
+src/content.config.ts:11:11 - warning ts(6385): 'z' is deprecated.
+
+11     tags: z.array(z.string()).optional(),
+             ~
+src/content.config.ts:10:14 - warning ts(6385): 'z' is deprecated.
+
+10     pubDate: z.coerce.date(),
+                ~
+src/content.config.ts:9:13 - warning ts(6385): 'z' is deprecated.
+
+9     author: z.string(),
+              ~
+src/content.config.ts:8:18 - warning ts(6385): 'z' is deprecated.
+
+8     description: z.string(),
+                   ~
+src/content.config.ts:7:12 - warning ts(6385): 'z' is deprecated.
+
+7     title: z.string(),
+             ~
+src/content.config.ts:6:11 - warning ts(6385): 'z' is deprecated.
+
+6   schema: z.object({
+            ~
+src/content.config.ts:1:28 - warning ts(6385): 'z' is deprecated.
+
+1 import { defineCollection, z } from 'astro:content';
+                             ~
+
+src/components/GuideEditor.tsx:36:40 - warning ts(6385): 'FormEvent' is deprecated.
+
+36   const handleSubmit = async (e: React.FormEvent) => {
+                                          ~~~~~~~~~
+
+src/components/war/AttacksTable.tsx:2:8 - warning ts(6133): 'React' is declared but its value is never read.
+
+2 import React, { useState, useMemo, useEffect } from 'react';
+         ~~~~~
+
+src/components/war/LossesChart.tsx:2:1 - warning ts(6133): 'React' is declared but its value is never read.
+
+2 import React from 'react';
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+src/components/war/WarReportSummary.tsx:1:8 - warning ts(6133): 'React' is declared but its value is never read.
+
+1 import React, { useCallback } from 'react';
+         ~~~~~
+
+src/lib/schema.ts:67:24 - warning ts(6387): The signature '(name: "reports", columns: { name: NotNull<PgTextBuilderInitial<"name", [string, ...string[]]>>; faction_id: NotNull<PgBigInt53BuilderInitial<"faction_id">>; created_at: PgBigInt53BuilderInitial<...>; data: PgJsonbBuilderInitial<...>; war_result: HasDefault<...>; }, extraConfig: (self: { ...; }) => PgTableExtraConfig): PgTableWithColumns<...>' of 'pgTable' is deprecated.
+
+67 export const reports = pgTable('reports', {
+                          ~~~~~~~
+
+Result (190 files): 
+- 0 errors
+- 0 warnings
+- 14 hints
+
