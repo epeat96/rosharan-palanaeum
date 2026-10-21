@@ -170,3 +170,5 @@ Clean local `npm ci --include=dev --no-fund --no-audit`: 415 packages, exit 0; o
 ## Rollout limits and acceptance gates
 
 Candidate must remain unaccepted until coordinator confirms track review gates and independent whole-branch review. Physical-device and production behavior cannot be inferred from disposable local tests.
+
+- Final fixture safeguard follow-up: runner concurrency is max(1,min(4,availableParallelism())); unchanged audit adversarial case passed isolated in714ms after its overloaded full-discovery child exceeded8s. No production behavior/deadline/byte/FIFO assertions changed. Mobile launcher refuses any existing absolute-root lock, attempts owned-root stop even after startup timeout, and allows45s for Astro's internal30s deadline/cleanup; timeout/refuse-existing VM tests2/2 pass. Automatic serial smoke also enables the offline delayed-logout-cookie and permission-Recheck-notification Chromium regressions, while default unit discovery remains browser independent. Final Astro check:400files,0errors,0warnings,24hints.
