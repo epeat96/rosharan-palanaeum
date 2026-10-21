@@ -1,6 +1,7 @@
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { FactionRosterStatus, useFactionRoster } from '../lib/roster-view-state';
 import { PermissionStore, readPermissions, writePermission } from '../lib/roster-permissions';
+import { notifySessionChanged } from '../lib/client-session';
 
 interface Member {
   id: number;
@@ -26,6 +27,15 @@ export default function AdminPanel() {
   const disabled = (member: Member) => {
     const state = permissions.getSnapshot();
     return roster.getSnapshot().some(f => f.loading) || !state.ready || state.reading || !!state.pending[member.id] || !!state.uncertain[member.id];
+  };
+  const updatePermission = (member: Member, checked: boolean) => {
+    if (disabled(member)) return;
+    void permissions.update(member, checked).then(started => {
+      const state = permissions.getSnapshot();
+      if (started && !state.uncertain[member.id] && state.values[member.id] === checked) {
+        void notifySessionChanged('permissions');
+      }
+    });
   };
   const feedback = (member: Member) => (
     <div className="mt-1 text-xs" role="status">
@@ -90,7 +100,7 @@ export default function AdminPanel() {
                         className="checkbox checkbox-primary checkbox-sm cursor-pointer"
                         checked={permissionState.values[member.id] ?? false}
                         disabled={disabled(member)}
-                        onChange={(e) => { if (!disabled(member)) void permissions.update(member, e.target.checked); }}
+                        onChange={(e) => { updatePermission(member, e.target.checked); }}
                         aria-label={`Allow ${member.name} to edit guides`}
                       />
                       {feedback(member)}
@@ -121,7 +131,7 @@ export default function AdminPanel() {
                       className="checkbox checkbox-primary checkbox-sm"
                       checked={permissionState.values[member.id] ?? false}
                       disabled={disabled(member)}
-                      onChange={(e) => { if (!disabled(member)) void permissions.update(member, e.target.checked); }}
+                      onChange={(e) => { updatePermission(member, e.target.checked); }}
                       aria-label={`Allow ${member.name} to edit guides`}
                     />
                   </label>

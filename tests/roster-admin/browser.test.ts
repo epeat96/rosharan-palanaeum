@@ -130,6 +130,12 @@ for (const viewport of [{ width: 1280, height: 1000 }, { width: 390, height: 844
       await check.waitFor({ state: 'visible' });
       await page.waitForFunction(() => [...document.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].some(input => !input.disabled));
       assert.equal(await check.isChecked(), false);
+      await page.evaluate(() => {
+        (window as any).__permissionNotifications = 0;
+        window.addEventListener('rosharan_session_changed', event => {
+          if ((event as CustomEvent).detail?.reason === 'permissions') (window as any).__permissionNotifications++;
+        });
+      });
       await check.focus();
       await page.keyboard.press('Space');
       await page.waitForFunction(() => [...document.querySelectorAll<HTMLInputElement>('input[aria-label="Allow Kaladin to edit guides"]')].every(input => input.disabled));
@@ -140,6 +146,7 @@ for (const viewport of [{ width: 1280, height: 1000 }, { width: 390, height: 844
       await page.getByText(/Server permission confirmed: enabled/).filter({ visible: true }).waitFor();
       assert.equal(await check.isChecked(), true);
       assert.equal(await check.isDisabled(), false);
+      await page.waitForFunction(() => (window as any).__permissionNotifications > 0, undefined, { timeout: 5000 });
       assert.equal(postCount, 1);
       assert.equal(reads, 2);
       rosterRefreshing = true;
