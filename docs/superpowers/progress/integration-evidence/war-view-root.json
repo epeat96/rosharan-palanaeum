@@ -1,0 +1,2139 @@
+{
+  "base": "/",
+  "measurements": [
+    {
+      "label": "320px",
+      "width": 320,
+      "scrollWidth": 320,
+      "controls": [
+        {
+          "id": "war-controls-start-date",
+          "height": 44,
+          "left": 33,
+          "right": 287
+        },
+        {
+          "id": "war-controls-start-time",
+          "height": 44,
+          "left": 33,
+          "right": 287
+        },
+        {
+          "id": "war-controls-end-date",
+          "height": 44,
+          "left": 33,
+          "right": 287
+        },
+        {
+          "id": "war-controls-end-time",
+          "height": 44,
+          "left": 33,
+          "right": 287
+        },
+        {
+          "id": "war-controls-war-id",
+          "height": 44,
+          "left": 33,
+          "right": 287
+        },
+        {
+          "id": "Fetch Data",
+          "height": 44,
+          "left": 17,
+          "right": 123.984375
+        },
+        {
+          "id": "Reconnect import",
+          "height": 44,
+          "left": 135.984375,
+          "right": 290.234375
+        },
+        {
+          "id": "Reload history",
+          "height": 44,
+          "left": 33,
+          "right": 163.9375
+        },
+        {
+          "id": "Fixture war",
+          "height": 44,
+          "left": 46,
+          "right": 155.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "height": 333,
+          "left": 46,
+          "right": 274
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 3",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 4",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 5",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 6",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 7",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 8",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 9",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 10",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 11",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 12",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 13",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 14",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 15",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 16",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 17",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 18",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 19",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 20",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 21",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 22",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 23",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 24",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 25",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "Previous reports",
+          "height": 44,
+          "left": 33,
+          "right": 178.5
+        },
+        {
+          "id": "Next reports",
+          "height": 44,
+          "left": 33,
+          "right": 151.46875
+        }
+      ],
+      "unlabelled": 0
+    },
+    {
+      "label": "landscape844",
+      "width": 844,
+      "scrollWidth": 844,
+      "controls": [
+        {
+          "id": "war-controls-start-date",
+          "height": 44,
+          "left": 41,
+          "right": 416
+        },
+        {
+          "id": "war-controls-start-time",
+          "height": 44,
+          "left": 428,
+          "right": 803
+        },
+        {
+          "id": "war-controls-end-date",
+          "height": 44,
+          "left": 41,
+          "right": 416
+        },
+        {
+          "id": "war-controls-end-time",
+          "height": 44,
+          "left": 428,
+          "right": 803
+        },
+        {
+          "id": "war-controls-war-id",
+          "height": 44,
+          "left": 41,
+          "right": 803
+        },
+        {
+          "id": "Fetch Data",
+          "height": 44,
+          "left": 17,
+          "right": 123.984375
+        },
+        {
+          "id": "Reconnect import",
+          "height": 44,
+          "left": 135.984375,
+          "right": 290.234375
+        },
+        {
+          "id": "Reload history",
+          "height": 44,
+          "left": 33,
+          "right": 163.9375
+        },
+        {
+          "id": "Fixture war",
+          "height": 44,
+          "left": 46,
+          "right": 155.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "height": 102,
+          "left": 46,
+          "right": 798
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 3",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 4",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 5",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 6",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 7",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 8",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 9",
+          "height": 44,
+          "left": 46,
+          "right": 119.234375
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 10",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 11",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 12",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 13",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 14",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 15",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 16",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 17",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 18",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 19",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 20",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 21",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 22",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 23",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 24",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "War 25",
+          "height": 44,
+          "left": 46,
+          "right": 128.296875
+        },
+        {
+          "id": "Revisions",
+          "height": 44,
+          "left": 46,
+          "right": 144.265625
+        },
+        {
+          "id": "Archive",
+          "height": 44,
+          "left": 156.265625,
+          "right": 241.375
+        },
+        {
+          "id": "Previous reports",
+          "height": 44,
+          "left": 33,
+          "right": 178.5
+        },
+        {
+          "id": "Next reports",
+          "height": 44,
+          "left": 186.5,
+          "right": 304.96875
+        }
+      ],
+      "unlabelled": 0
+    },
+    {
+      "label": "200pct-text-640px",
+      "width": 640,
+      "scrollWidth": 640,
+      "controls": [
+        {
+          "id": "war-controls-start-date",
+          "height": 88,
+          "left": 81,
+          "right": 308
+        },
+        {
+          "id": "war-controls-start-time",
+          "height": 88,
+          "left": 332,
+          "right": 559
+        },
+        {
+          "id": "war-controls-end-date",
+          "height": 88,
+          "left": 81,
+          "right": 308
+        },
+        {
+          "id": "war-controls-end-time",
+          "height": 88,
+          "left": 332,
+          "right": 559
+        },
+        {
+          "id": "war-controls-war-id",
+          "height": 88,
+          "left": 81,
+          "right": 559
+        },
+        {
+          "id": "Fetch Data",
+          "height": 88,
+          "left": 33,
+          "right": 236.671875
+        },
+        {
+          "id": "Reconnect import",
+          "height": 88,
+          "left": 260.671875,
+          "right": 553.8125
+        },
+        {
+          "id": "Reload history",
+          "height": 88,
+          "left": 65,
+          "right": 313.640625
+        },
+        {
+          "id": "Fixture war",
+          "height": 88,
+          "left": 90,
+          "right": 296.5625
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "height": 664,
+          "left": 90,
+          "right": 550
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 3",
+          "height": 88,
+          "left": 90,
+          "right": 230.59375
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 4",
+          "height": 88,
+          "left": 90,
+          "right": 230.59375
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 5",
+          "height": 88,
+          "left": 90,
+          "right": 230.59375
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 6",
+          "height": 88,
+          "left": 90,
+          "right": 230.59375
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 7",
+          "height": 88,
+          "left": 90,
+          "right": 230.59375
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 8",
+          "height": 88,
+          "left": 90,
+          "right": 230.59375
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 9",
+          "height": 88,
+          "left": 90,
+          "right": 230.59375
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 10",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 11",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 12",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 13",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 14",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 15",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 16",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 17",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 18",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 19",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 20",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 21",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 22",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 23",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 24",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "War 25",
+          "height": 88,
+          "left": 90,
+          "right": 248.6875
+        },
+        {
+          "id": "Revisions",
+          "height": 88,
+          "left": 90,
+          "right": 277.890625
+        },
+        {
+          "id": "Archive",
+          "height": 88,
+          "left": 301.890625,
+          "right": 464.734375
+        },
+        {
+          "id": "Previous reports",
+          "height": 88,
+          "left": 65,
+          "right": 339.140625
+        },
+        {
+          "id": "Next reports",
+          "height": 88,
+          "left": 65,
+          "right": 289.390625
+        }
+      ],
+      "unlabelled": 0
+    },
+    {
+      "label": "200pct-text-320px",
+      "width": 320,
+      "scrollWidth": 320,
+      "controls": [
+        {
+          "id": "war-controls-start-date",
+          "height": 88,
+          "left": 65,
+          "right": 255
+        },
+        {
+          "id": "war-controls-start-time",
+          "height": 88,
+          "left": 65,
+          "right": 255
+        },
+        {
+          "id": "war-controls-end-date",
+          "height": 88,
+          "left": 65,
+          "right": 255
+        },
+        {
+          "id": "war-controls-end-time",
+          "height": 88,
+          "left": 65,
+          "right": 255
+        },
+        {
+          "id": "war-controls-war-id",
+          "height": 88,
+          "left": 65,
+          "right": 255
+        },
+        {
+          "id": "Fetch Data",
+          "height": 88,
+          "left": 33,
+          "right": 236.671875
+        },
+        {
+          "id": "Reconnect import",
+          "height": 118,
+          "left": 33,
+          "right": 287
+        },
+        {
+          "id": "Reload history",
+          "height": 118,
+          "left": 65,
+          "right": 255
+        },
+        {
+          "id": "Fixture war",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "height": 4234,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 3",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 4",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 5",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 6",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 7",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 8",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 9",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 10",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 11",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 12",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 13",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 14",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 15",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 16",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 17",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 18",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 19",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 20",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 21",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 22",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 23",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 24",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "War 25",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Revisions",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Archive",
+          "height": 118,
+          "left": 90,
+          "right": 230
+        },
+        {
+          "id": "Previous reports",
+          "height": 118,
+          "left": 65,
+          "right": 255
+        },
+        {
+          "id": "Next reports",
+          "height": 118,
+          "left": 65,
+          "right": 255
+        }
+      ],
+      "unlabelled": 0
+    },
+    {
+      "label": "raw-next-page",
+      "interactionMs": 66.43083399999978,
+      "renderedRows": 50
+    }
+  ],
+  "starts": 1,
+  "retries": [
+    "revives"
+  ],
+  "clears": [
+    {
+      "action": "preview",
+      "from": 1772323200,
+      "to": 1772409599
+    },
+    {
+      "action": "preview",
+      "from": 1792540800,
+      "to": 1792627199
+    },
+    {
+      "action": "clear",
+      "from": 1792540800,
+      "to": 1792627199,
+      "confirmation": "scope-token"
+    }
+  ],
+  "archiveRequests": [
+    {
+      "operation": "archive",
+      "expectedRevision": 2
+    },
+    {
+      "operation": "restore",
+      "expectedRevision": 3
+    }
+  ],
+  "saves": [
+    {
+      "name": "Fixture war",
+      "snapshotToken": "signed-fixture-token",
+      "operation": "create",
+      "warResult": "victory"
+    },
+    {
+      "name": "Fixture war",
+      "snapshotToken": "signed-fixture-token",
+      "operation": "replace",
+      "warResult": "victory",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "expectedRevision": 4
+    },
+    {
+      "name": "Fixture war v3",
+      "snapshotToken": "signed-fixture-token",
+      "operation": "version",
+      "warResult": "victory",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "expectedRevision": 5
+    }
+  ],
+  "errors": []
+}

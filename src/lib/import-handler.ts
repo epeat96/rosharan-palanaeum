@@ -1,3 +1,4 @@
+import { readJsonBody, RequestBodyError } from './request-body';
 import { getUserAuth } from './auth';
 import { fetchTornApi } from './torn-api';
 import { getNextUrl, getFromParam, validatePaginationUrl, sleep, REQUEST_DELAY, type ImportEndpoint } from './torn-pagination';
@@ -48,10 +49,11 @@ export function createImportHandler<T extends { id: number }, Row>(options: Impo
     }
     let from: number, to: number;
     try {
-      const body = await request.json();
+      const body = await readJsonBody(request, { maxBytes: 16384, timeoutMs: 5000 }) as { from: number; to: number };
       from = body.from; to = body.to;
       if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from <= 0 || to <= from || to - from > IMPORT_MAX_RANGE_SECONDS) throw new Error();
-    } catch {
+    } catch (error) {
+      if (error instanceof RequestBodyError) return json({ ok: false, error: error.message }, error.status);
       return json({ ok: false, error: 'Invalid body. Expected positive safe integer { from, to } with from < to and a range of at most 31 days' }, 400);
     }
 

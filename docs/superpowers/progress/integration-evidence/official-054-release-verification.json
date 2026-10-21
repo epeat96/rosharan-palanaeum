@@ -1,0 +1,113 @@
+{
+  "head": "0545449bca7f3567c9a23bb1cb546fdc1991076a",
+  "testedMerge": "ff633c175ad875b964af90c22aebced75cf66236",
+  "ciRun": 39648372783,
+  "releaseRun": 39648373120,
+  "verifiedLocallyAt": "2026-10-21T18:12:58.664Z",
+  "images": {
+    "runtime": {
+      "artifactId": 12368332768,
+      "imageDigest": "sha256:47f941837c842d17c8679ee7c7a7e2e2d1fb9a0b83e8ec421a6c7f2a9fdb735a",
+      "artifactZipDigest": "sha256:9b4cac73633d9443cebbf69d627f4610eb55c2037b8eb47bd5e9657f9f68b430",
+      "highCritical": 0,
+      "source": "ff633c175ad875b964af90c22aebced75cf66236",
+      "platform": "linux/amd64",
+      "archiveSha256": "3d5e937002c1442ea5ad9ad47cd13694d8118c35802bd0e5cac36bf1d9c62ef1",
+      "scanImageId": "sha256:0aec13e804105fd58313144660e69984ea9d0ae97e091326f50e6cd195458a41",
+      "provenanceStatements": 1,
+      "sbomComponents": 332,
+      "severity": {
+        "UNKNOWN": 0,
+        "LOW": 0,
+        "MEDIUM": 0,
+        "HIGH": 0,
+        "CRITICAL": 0
+      },
+      "policy": {
+        "image": "runtime",
+        "passed": true,
+        "threshold": [
+          "HIGH",
+          "CRITICAL"
+        ],
+        "blocked": [],
+        "exceptions": [],
+        "coverage": {
+          "imageId": "sha256:0aec13e804105fd58313144660e69984ea9d0ae97e091326f50e6cd195458a41",
+          "os": {
+            "family": "alpine",
+            "name": "3.24.2"
+          },
+          "results": [
+            {
+              "target": "/image (alpine 3.24.2)",
+              "class": "os-pkgs",
+              "type": "alpine",
+              "packages": 19
+            },
+            {
+              "target": "Node.js",
+              "class": "lang-pkgs",
+              "type": "node-pkg",
+              "packages": 312
+            }
+          ]
+        }
+      },
+      "sbomImageIdBound": true,
+      "ociPlatformVerified": "linux/amd64"
+    },
+    "migration": {
+      "artifactId": 12367698428,
+      "imageDigest": "sha256:836f8c1277f34db05391c33a4e00bd117f75450b875e6eb9a24becd6d3682f83",
+      "artifactZipDigest": "sha256:821ba68309da1eee4001d77e64c0efb73b89a12c0e6d44a7ecde84027870d59d",
+      "highCritical": 0,
+      "source": "ff633c175ad875b964af90c22aebced75cf66236",
+      "platform": "linux/amd64",
+      "archiveSha256": "f7453005bfaeb0ce70d1cc08b2cb1eace0e72c2092e4cc604751e1fe2ff7c55d",
+      "scanImageId": "sha256:27b82d57edef2f8ae74ec25352ce5f652eed8e77b94109881cfac219be07d4b4",
+      "provenanceStatements": 1,
+      "sbomComponents": 340,
+      "severity": {
+        "UNKNOWN": 0,
+        "LOW": 0,
+        "MEDIUM": 0,
+        "HIGH": 0,
+        "CRITICAL": 0
+      },
+      "policy": {
+        "image": "migration",
+        "passed": true,
+        "threshold": [
+          "HIGH",
+          "CRITICAL"
+        ],
+        "blocked": [],
+        "exceptions": [],
+        "coverage": {
+          "imageId": "sha256:27b82d57edef2f8ae74ec25352ce5f652eed8e77b94109881cfac219be07d4b4",
+          "os": {
+            "family": "alpine",
+            "name": "3.24.2"
+          },
+          "results": [
+            {
+              "target": "/image (alpine 3.24.2)",
+              "class": "os-pkgs",
+              "type": "alpine",
+              "packages": 27
+            },
+            {
+              "target": "Node.js",
+              "class": "lang-pkgs",
+              "type": "node-pkg",
+              "packages": 312
+            }
+          ]
+        }
+      },
+      "sbomImageIdBound": true,
+      "ociPlatformVerified": "linux/amd64"
+    }
+  }
+}

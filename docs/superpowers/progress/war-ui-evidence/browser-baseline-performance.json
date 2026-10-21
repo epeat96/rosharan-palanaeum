@@ -1,0 +1,21 @@
+{
+  "fixtureRows": 10000,
+  "before": {
+    "renderedDesktopRows": 10000,
+    "renderedHiddenOrVisibleMobileCards": 10000,
+    "domNodes": 220027,
+    "searchToResultMs": 265.09683399999994,
+    "longTaskMs": [
+      111
+    ]
+  },
+  "after": {
+    "renderedRows": 50,
+    "hiddenMobileCards": 0,
+    "domNodes": 388,
+    "searchToResultMs": 341.5004170000002,
+    "longTaskMs": [],
+    "debounceMs": 300
+  },
+  "method": "Actual Chromium React DOM, exact legacy DataTable from base13519c7; synthetic events and no external network"
+}

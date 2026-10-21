@@ -1,8 +1,10 @@
 import { readdirSync, lstatSync, existsSync } from 'node:fs';
 import { resolve, basename } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 
-// Explicit discovery works on Node 22 without relying on shell glob expansion.
+// Explicit discovery works on Node 22 without shell glob expansion. Bound file
+// concurrency so subprocess deadline/memory regressions retain real CPU time.
 const files = new Set();
 const testName = /\.test\.(?:[cm]?js|tsx?)$/;
 function discover(path) {
@@ -25,7 +27,7 @@ try {
   }
   if (!files.size) throw new Error('No test files found in the selected paths.');
   const result = spawnSync(process.execPath, [
-    '--import', import.meta.resolve('tsx'), '--test', ...[...files].sort(),
+    '--import', import.meta.resolve('tsx'), '--test', `--test-concurrency=${Math.max(1, Math.min(4, availableParallelism()))}`, ...[...files].sort(),
   ], { stdio: 'inherit', env: process.env });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;

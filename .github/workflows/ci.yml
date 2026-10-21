@@ -23,11 +23,13 @@ jobs:
       TORN_LIMIT_MODE: single-instance
       TORN_CLIENT_IP_MODE: shared
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
           cache: npm
+      - name: Generate disposable session encryption material
+        run: node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"SESSION_ENCRYPTION_KEY="+require("node:crypto").randomBytes(32).toString("base64")+"\n")'
       - run: npm ci --include=dev --no-fund --no-audit
       - run: npm run audit:prod
       - run: npm run check
@@ -44,7 +46,7 @@ jobs:
         base: ['/', '/palanaeum/']
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
         env:
           POSTGRES_USER: rosharan_ci
           POSTGRES_PASSWORD: ci-only
@@ -65,12 +67,16 @@ jobs:
       CI_BROWSER_SMOKE: '1'
       CI_SMOKE_PORT: '4503'
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
           cache: npm
+      - name: Generate disposable session encryption material
+        run: node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"SESSION_ENCRYPTION_KEY="+require("node:crypto").randomBytes(32).toString("base64")+"\n")'
       - run: npm ci --include=dev --no-fund --no-audit
+      - name: Transaction rollback, locking and duplicate-count regressions
+        run: DB_TRANSACTION_POSTGRES=1 node scripts/run-tests.mjs tests/db-transactions
       - run: npm run test:db
       - run: npx playwright install --with-deps chromium
       - run: npm run build

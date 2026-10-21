@@ -1,7 +1,9 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useId } from 'react';
 import { apiFetch } from '../../lib/api-client';
 import { submitPayoutMutation, createPayoutMutationGate, loadPayoutCapability, PayoutMutationError, type PayoutChange, type PayoutOrigin } from '../../lib/payout-client';
 import { isPayoutInteger } from '../../lib/payout-service';
+import { Icon } from '../ui/Icon';
+import type { ExpectedPayoutReport } from '../../lib/payout-store';
 import type { MemberAttackMetrics, ReportMeta, PayoutRow, PayoutPlan } from './types';
 
 interface PayoutPanelProps {
@@ -10,6 +12,7 @@ interface PayoutPanelProps {
   reportName: string | null;
   initialPayout?: PayoutPlan;
   reportIdentity?: string;
+  savedReport?: ExpectedPayoutReport;
   payoutRequiresReload?: boolean;
   payoutPending?: boolean;
   onPayoutBegin?: (origin: PayoutOrigin) => number | undefined;
@@ -22,12 +25,20 @@ function FormattedNumberInput({
   disabled,
   className,
   placeholder,
+  id,
+  label,
+  describedBy,
+  invalid,
 }: {
   value: string | number;
   onChange: (val: string) => void;
   disabled?: boolean;
   className?: string;
   placeholder?: string;
+  id?: string;
+  label?: string;
+  describedBy?: string;
+  invalid?: boolean;
 }) {
   const [isFocused, setIsFocused] = useState(false);
   const [localValue, setLocalValue] = useState(value.toString());
@@ -40,6 +51,10 @@ function FormattedNumberInput({
 
   return (
     <input
+      id={id}
+      aria-label={label}
+      aria-describedby={describedBy}
+      aria-invalid={invalid || undefined}
       type="text"
       inputMode="numeric"
       value={isFocused ? localValue : (value === '' || value === 0 ? (value === 0 ? '0' : '') : Number(value).toLocaleString())}
@@ -63,7 +78,10 @@ function FormattedNumberInput({
   );
 }
 
-export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportIdentity, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
+export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportIdentity, savedReport, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
+  const panelId = useId();
+  const helpId = `${panelId}-help`;
+  const statusId = `${panelId}-status`;
   const identity = reportIdentity ?? reportName ?? 'live';
   const view = useRef({ identity, generation: 0, mounted: true });
   if (view.current.identity !== identity) {
@@ -202,13 +220,13 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   );
 
   const handleAcceptPayout = async () => {
-    if (!isCurrentView() || !canManagePayouts || !reportName || isSaved || busy || paymentStateStale) return;
+    if (!isCurrentView() || !canManagePayouts || !reportName || !savedReport || isSaved || busy || paymentStateStale) return;
     await mutationGate.current.run('mutation', async () => {
       const operationId = onPayoutBegin?.({ reportIdentity: identity, reportName });
       if (onPayoutBegin && operationId === undefined) return;
       setIsSaving(true); setSaveMsg(''); setSaveError(false);
       try {
-        const payout = await sendMutation({ action: 'accept', name: reportName, budget: Number(budgetInput), distribution: rows, remainder: Number(budgetInput) - rows.reduce((sum, r) => sum + r.amount, 0) });
+        const payout = await sendMutation({ action: 'accept', name: reportName, ...savedReport, budget: Number(budgetInput), distribution: rows, remainder: Number(budgetInput) - rows.reduce((sum, r) => sum + r.amount, 0) });
         onPayoutChange?.({ reportIdentity: identity, reportName, operationId, payout, requiresReload: false });
         if (!isCurrentView()) return;
         setRows(payout.distribution); setBudgetInput(String(payout.budget));
@@ -256,11 +274,11 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
     return (
       <div className="flex flex-wrap items-center justify-center gap-2">
         {!row.paid ? <>
-          <a href={canPay ? buildPaymentUrl(row.memberId, row.amount) : undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!canPay} className={`btn btn-xs btn-primary ${!canPay ? 'pointer-events-none opacity-50' : ''}`}>Open payment</a>
-          <button className="btn btn-xs btn-success" disabled={!canPay} onClick={() => handlePaymentStatus(row, 'confirm')}>{pendingMember === row.memberId ? 'Saving…' : 'Confirm paid'}</button>
+          <a href={canPay ? buildPaymentUrl(row.memberId, row.amount) : undefined} target="_blank" rel="noopener noreferrer" aria-label={`Open payment for ${row.member} in Torn (new tab)`} aria-disabled={!canPay} className={`btn btn-xs btn-primary ${!canPay ? 'pointer-events-none opacity-50' : ''}`}>Open payment</a>
+          <button aria-label={`Confirm paid for ${row.member}`} className="btn btn-xs btn-success" disabled={!canPay} onClick={() => handlePaymentStatus(row, 'confirm')}>{pendingMember === row.memberId ? 'Saving…' : 'Confirm paid'}</button>
         </> : <>
-          <span className="text-success text-xs">✅ Paid</span>
-          <button className="btn btn-xs btn-ghost" disabled={!canPay} onClick={() => { setCorrectionMember(row.memberId); setCorrectionReason(''); }}>Correct status</button>
+          <span className="text-success text-xs"><Icon name="check" /> Paid</span>
+          <button aria-label={`Correct status for ${row.member}`} className="btn btn-xs btn-ghost" disabled={!canPay} onClick={() => { setCorrectionMember(row.memberId); setCorrectionReason(''); }}>Correct status</button>
         </>}
         {Boolean(row.paidAt || row.paymentHistory?.length) && <details className="w-full text-left text-xs">
           <summary className="cursor-pointer">Payment history</summary>
@@ -278,13 +296,13 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   const validBudget = budgetInput !== '' && isPayoutInteger(budget) && isPayoutInteger(totalAmount) && isPayoutInteger(remainder);
 
   if (!canManagePayouts) return (
-    <div className="mt-6">
-      <h3 className="font-['Cinzel',serif] text-primary mb-4">💰 Payout Distribution</h3>
-      <p className="text-sm text-base-content/70">{permissionStatus === 'loading' ? 'Checking payout permissions…' : permissionStatus === 'error' ? 'Payout permissions could not be verified.' : 'Only faction leadership can manage payouts.'}</p>
+    <div className="theme-panel p-4 mt-6 theme-data">
+      <h3 className="font-['Cinzel',serif] text-primary mb-4"><Icon name="coins" /> Payout Distribution</h3>
+      <p role="status" className="text-sm theme-text-muted">{permissionStatus === 'loading' ? 'Checking payout permissions…' : permissionStatus === 'error' ? 'Payout permissions could not be verified.' : 'Only faction leadership can manage payouts.'}</p>
       {permissionStatus === 'error' && <button className="btn btn-sm btn-ghost" onClick={verifyCapability}>Retry permissions</button>}
       {initialPayout && <>
         <p className="my-3">Budget: ${budget.toLocaleString()} · Allocated: ${totalAmount.toLocaleString()} · Unallocated: ${remainder.toLocaleString()}</p>
-        <ul className="space-y-2">{rows.map(row => <li key={row.memberId} className="card bg-base-300 p-3 text-sm">
+        <ul className="space-y-2">{rows.map(row => <li key={row.memberId} className="theme-panel-raised p-3 text-sm">
           <span>{row.member}: ${row.amount.toLocaleString()} · {row.paid ? `Paid by ${row.paidBy || 'Unknown'}${row.paidAt ? ` at ${row.paidAt}` : ''}` : 'Unpaid'}</span>
           {row.paymentHistory?.map((event, index) => <p key={index}>{event.action} by {event.actor} at {event.at}{event.reason ? `: ${event.reason}` : ''}</p>)}
         </li>)}</ul>
@@ -293,15 +311,18 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   );
 
   return (
-    <div className="mt-6">
+    <div className="theme-panel p-4 mt-6 theme-data">
       <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary mb-4">
-        💰 Payout Distribution
+        <Icon name="coins" /> Payout Distribution
       </h3>
 
       {/* Total Budget row */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <label className="font-bold font-['Cinzel',serif] text-sm">Total Budget ($):</label>
-        <FormattedNumberInput 
+        <label htmlFor={`${panelId}-budget`} className="font-bold text-sm">Total Budget ($):</label>
+        <FormattedNumberInput
+          id={`${panelId}-budget`}
+          describedBy={`${helpId} ${statusId}`}
+          invalid={budgetInput !== '' && !isPayoutInteger(Number(budgetInput))}
           value={budgetInput}
           onChange={(val) => {
             setBudgetInput(val);
@@ -313,23 +334,24 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
         />
       </div>
 
-      <p className="mb-4 text-sm text-base-content/70">Unallocated remainder: ${Number.isFinite(remainder) ? remainder.toLocaleString() : 'invalid'}. Recalculate rounds each share down; the remainder stays in the faction. Opening Torn does not confirm payment.</p>
-      {payoutPending && !paymentStateStale && <p role="status" className="text-sm mb-4">Saving payout change. Payment actions are disabled until the outcome is verified.</p>}
-      {paymentStateStale && <p role="alert" className="text-sm text-error mb-4">Payment state changed or could not be verified. Payment actions are disabled until you reload the saved report.</p>}
-      {correctionMember !== null && <div className="card bg-base-200 p-4 mb-4 gap-2">
+      <p id={helpId} className="mb-4 text-sm theme-text-muted">Use whole dollar amounts from 0 to 9,007,199,254,740,991. Unallocated remainder: ${Number.isFinite(remainder) ? remainder.toLocaleString() : 'invalid'}. Recalculate rounds each share down; the remainder stays in the faction. Opening Torn does not confirm payment.</p>
+      {payoutPending && !paymentStateStale && <p role="status" className="theme-status mb-4">Saving payout change. Payment actions are disabled until the outcome is verified.</p>}
+      {paymentStateStale && <p role="alert" className="theme-status text-error mb-4">Payment state changed or could not be verified. Payment actions are disabled until you reload the saved report.</p>}
+      {correctionMember !== null && <div className="theme-panel-raised flex flex-col p-4 mb-4 gap-2">
         <label htmlFor="payout-correction-reason">Correction reason for {rows.find(row => row.memberId === correctionMember)?.member}</label>
-        <input id="payout-correction-reason" className="input input-bordered" value={correctionReason} maxLength={500} disabled={busy} onChange={event => setCorrectionReason(event.target.value)} />
-        <div className="flex gap-2">
+        <input id="payout-correction-reason" aria-describedby={`${helpId} ${statusId}`} className="input input-bordered" value={correctionReason} maxLength={500} disabled={busy} onChange={event => setCorrectionReason(event.target.value)} />
+        <div className="theme-actions">
           <button className="btn btn-sm btn-error" disabled={busy || paymentStateStale || !correctionReason.trim()} onClick={() => { const row = rows.find(row => row.memberId === correctionMember); if (row) handlePaymentStatus(row, 'correct'); }}>Record correction as unpaid</button>
           <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => setCorrectionMember(null)}>Cancel</button>
         </div>
       </div>}
       {/* Desktop view */}
-      <div className="hidden md:block overflow-x-auto card bg-base-300 border border-base-content/10 shadow-md">
+      <div className="hidden md:block overflow-x-auto theme-panel-raised">
         <table className="table table-sm table-zebra w-full">
+          <caption className="sr-only">Payout distribution. Shares and amounts are editable until acceptance.</caption>
           <thead>
             <tr>
-              <th className="w-8"></th>
+              <th scope="col" className="w-8"><span className="sr-only">Include member</span></th>
               <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary">Member</th>
               <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary text-right">Earned Shares</th>
               <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary text-right">Amount ($)</th>
@@ -341,7 +363,8 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
               <tr key={row.memberId} className={!row.enabled ? 'opacity-50' : ''}>
                 <td className="w-8">
                   <input 
-                    type="checkbox" 
+                    type="checkbox"
+                    aria-label={`Include ${row.member} in payout`}
                     checked={row.enabled} 
                     onChange={() => handleToggleEnabled(row.memberId)} 
                     disabled={isSaved || busy}
@@ -353,7 +376,9 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
                 </td>
                 <td className="text-right">
                   <input 
-                    type="number" 
+                    type="number"
+                    aria-label={`Earned shares for ${row.member}`}
+                    aria-describedby={`${helpId} ${statusId}`}
                     step="0.25"
                     min="0"
                     max="2"
@@ -365,6 +390,9 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
                 </td>
                 <td className="text-right">
                   <FormattedNumberInput
+                    label={`Amount ($) for ${row.member}`}
+                    describedBy={`${helpId} ${statusId}`}
+                    invalid={!isPayoutInteger(row.amount)}
                     value={row.amount}
                     onChange={(val) => handleAmountChange(row.memberId, val)}
                     disabled={!row.enabled || isSaved || busy}
@@ -399,27 +427,28 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
       {/* Mobile view */}
       <div className="md:hidden flex flex-col gap-3">
         {/* Totals Summary Block */}
-        <div className="card bg-base-200 border border-base-content/10 p-3 flex flex-row justify-between items-center text-sm font-['Cinzel',serif]">
+        <div className="theme-panel-raised p-3 theme-actions justify-between text-sm font-['Cinzel',serif]">
           <span className="font-bold text-primary">Totals:</span>
-          <div className="flex items-center gap-4 text-xs font-semibold">
+          <div className="theme-actions text-xs font-semibold">
             <span>Shares: {totalShares.toFixed(2)}</span>
             <span>Amount: ${totalAmount.toLocaleString()}</span>
           </div>
         </div>
 
         {rows.map(row => (
-          <div key={row.memberId} className={`card bg-base-300 border border-base-content/10 p-4 shadow-sm ${!row.enabled ? 'opacity-50' : ''}`}>
+          <div key={row.memberId} className={`theme-panel-raised p-4 ${!row.enabled ? 'opacity-50' : ''}`}>
             {/* Row header: Checkbox + Member name + Paid status */}
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-base-content/10">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-base-content/10">
               <label className="flex items-center gap-2 cursor-pointer min-w-0">
                 <input 
-                  type="checkbox" 
+                  type="checkbox"
+                    aria-label={`Include ${row.member} in payout`}
                   checked={row.enabled} 
                   onChange={() => handleToggleEnabled(row.memberId)} 
                   disabled={isSaved || busy}
                   className="checkbox checkbox-primary checkbox-sm cursor-pointer"
                 />
-                <span className={`font-['Cinzel',serif] font-bold text-sm truncate ${!row.enabled ? 'line-through text-base-content/40' : 'text-primary'}`}>
+                <span className={`font-['Cinzel',serif] font-bold text-sm min-w-0 [overflow-wrap:anywhere] ${!row.enabled ? 'line-through text-base-content/40' : 'text-primary'}`}>
                   {row.member}
                 </span>
               </label>
@@ -431,11 +460,14 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
             </div>
 
             {/* Inputs: Shares and Amount with labels */}
-            <div className="grid grid-cols-2 gap-3 my-3 text-xs">
-              <div className="flex flex-col gap-1">
-                <label className="text-base-content/70 font-medium">Earned Shares:</label>
-                <input 
-                  type="number" 
+            <div className="payout-fields grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 my-3 text-xs">
+              <div className="flex flex-col min-w-0 gap-1">
+                <label htmlFor={`${panelId}-shares-${row.memberId}`} className="theme-text-muted font-medium">Earned Shares:</label>
+                <input
+                  id={`${panelId}-shares-${row.memberId}`}
+                  type="number"
+                    aria-label={`Earned shares for ${row.member}`}
+                    aria-describedby={`${helpId} ${statusId}`}
                   step="0.25"
                   min="0"
                   max="2"
@@ -445,9 +477,13 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
                   className="input input-bordered input-sm w-full text-right" 
                 />
               </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-base-content/70 font-medium">Amount ($):</label>
+              <div className="flex flex-col min-w-0 gap-1">
+                <label htmlFor={`${panelId}-amount-${row.memberId}`} className="theme-text-muted font-medium">Amount ($):</label>
                 <FormattedNumberInput
+                  id={`${panelId}-amount-${row.memberId}`}
+                  label={`Amount ($) for ${row.member}`}
+                  describedBy={`${helpId} ${statusId}`}
+                  invalid={!isPayoutInteger(row.amount)}
                   value={row.amount}
                   onChange={(val) => handleAmountChange(row.memberId, val)}
                   disabled={!row.enabled || isSaved || busy}
@@ -471,30 +507,28 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
       </div>
 
       {/* Action buttons */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="mt-6 theme-actions">
         {!isSaved && (
           <>
             <button className="btn btn-primary btn-sm" disabled={busy || !isPayoutInteger(budget)} onClick={handleRecalculateClick}>
-              🔄 Recalculate
+              <Icon name="refresh" /> Recalculate
             </button>
             <button className="btn btn-error btn-sm" disabled={busy || !isPayoutInteger(budget)} onClick={handleResetClick}>
-              ⏪ Reset
+              <Icon name="reset" /> Reset
             </button>
           </>
         )}
         <button 
           className="btn btn-primary btn-sm" 
           onClick={handleAcceptPayout} 
-          disabled={!reportName || busy || isSaved || !validBudget || paymentStateStale}
+          disabled={!reportName || !savedReport || busy || isSaved || !validBudget || paymentStateStale}
         >
-          {isSaving ? <span className="loading loading-spinner loading-xs"></span> : isSaved ? '✅ Saved' : saveError ? 'Retry Accept Payout' : '✅ Accept Payout'}
+          {isSaving ? <><span aria-hidden="true" className="loading loading-spinner loading-xs"></span> Saving payout…</> : isSaved ? <><Icon name="check" /> Saved</> : saveError ? 'Retry Accept Payout' : <><Icon name="check" /> Accept Payout</>}
         </button>
-        {!reportName && (
+        {(!reportName || !savedReport) && (
           <span className="text-error text-xs">Cannot save payout unless the current report is saved.</span>
         )}
-        {saveMsg && (
-          <div role={saveError ? "alert" : "status"} className={`text-xs ${saveError ? "text-error" : "text-base-content/80"}`}>{saveMsg}{saveError && <button className="btn btn-xs btn-ghost ml-2" disabled={busy} onClick={() => window.location.reload()}>Reload report</button>}</div>
-        )}
+        <div id={statusId} role={saveError ? "alert" : "status"} aria-live={saveError ? "assertive" : "polite"} aria-atomic="true" className={`${saveMsg ? "theme-status" : "text-sm"} ${saveError ? "text-error" : "theme-text-muted"}`}>{isSaving || pendingMember !== null ? 'Saving payout change…' : saveMsg}{saveError && <button className="btn btn-xs btn-ghost ml-2" disabled={busy} onClick={() => window.location.reload()}>Reload report</button>}</div>
       </div>
     </div>
   );

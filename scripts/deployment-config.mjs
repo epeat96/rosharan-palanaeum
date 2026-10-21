@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // This module is shared by the server and deployment tools. Never include secret
 // values or a database URL in validation errors.
 export const DEVELOPMENT_JWT_SECRET = 'rosharan-palanaeum-fallback-dev-secret-42';
@@ -38,5 +39,21 @@ export function databaseUrl(value, name = 'DATABASE_URL', production = process.e
 }
 
 export function runtimeConfig(env = process.env) {
+  sessionEncryptionKeys(env, true);
   return { secret: jwtSecret(env, true), connectionString: databaseUrl(env.DATABASE_URL, 'DATABASE_URL', true) };
+}
+
+// Development-only deterministic key keeps local restarts usable. Production never falls back.
+export function sessionEncryptionKeys(env = process.env, production = env.NODE_ENV !== 'development') {
+  const current = env.SESSION_ENCRYPTION_KEY;
+  if (!current && !production) return [createHash('sha256').update('rosharan-development-encryption-only').digest()];
+  if (current === env.JWT_SECRET) throw new Error('SESSION_ENCRYPTION_KEY must be independent of JWT_SECRET');
+  const values = [current, ...(env.SESSION_ENCRYPTION_PREVIOUS_KEYS ? env.SESSION_ENCRYPTION_PREVIOUS_KEYS.split(',') : [])];
+  if (values.length > 4) throw new Error('SESSION_ENCRYPTION_PREVIOUS_KEYS accepts at most three previous keys');
+  return values.map(value => {
+    if (typeof value !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(value)) throw new Error('SESSION_ENCRYPTION_KEY must encode 32 random bytes as base64');
+    const key = Buffer.from(value, 'base64');
+    if (key.length !== 32 || key.toString('base64') !== value || new Set(key).size < 8 || placeholder.test(value)) throw new Error('SESSION_ENCRYPTION_KEY must encode 32 random bytes as base64');
+    return key;
+  });
 }

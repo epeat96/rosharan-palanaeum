@@ -1,370 +1,51 @@
-import { useState, useEffect, useRef } from 'react';
-import { warControlsUrl } from '../lib/war-controls-state';
-
-const FACTION_NAMES: Record<number, string> = {
-  55523: 'Rosharan Alliance',
-  53765: 'Rosharan Vanguard',
-  56416: 'Rosharan Citadel',
-};
-
-// ─── localStorage keys ───────────────────────────────────────────────────────
-const LS_VERIFIED   = 'rosharan_auth_verified';
-const LS_API_KEY    = 'rosharan_torn_api_key';
-const LS_PLAYER     = 'rosharan_player_name';
-const LS_PLAYER_ID  = 'rosharan_player_id';
-const LS_FACTION    = 'rosharan_faction_name';
-const LS_POSITION   = 'rosharan_faction_position';
-
-type GateState =
-  | 'checking_storage'  // initial — reading localStorage
-  | 'idle'              // showing input
-  | 'loading'           // API call in progress
-  | 'success'           // verified — fading out
-  | 'rejected_faction'  // wrong faction
-  | 'rejected_key'      // bad API key
-  | 'rejected_network'  // network error
-  | 'authenticated';    // fully done — gate hidden
-
-async function verifyWithTorn(apiKey: string): Promise<{
-  ok: boolean;
-  playerName?: string;
-  playerId?: number;
-  factionName?: string;
-  factionId?: number;
-  factionPosition?: string;
-  reason?: 'bad_key' | 'wrong_faction' | 'network';
-  wrongFactionName?: string;
-}> {
-  try {
-    const res = await fetch(warControlsUrl(import.meta.env.BASE_URL, '/api/auth/login'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey }),
-    });
-
-    if (!res.ok) {
-      if (res.status === 403) {
-        const errData = await res.json().catch(() => ({}));
-        return { ok: false, reason: 'wrong_faction', wrongFactionName: errData.wrongFactionName };
-      }
-      if (res.status === 401) return { ok: false, reason: 'bad_key' };
-      return { ok: false, reason: 'network' };
-    }
-
-    const data = await res.json();
-    return {
-      ok: true,
-      playerName: data.name,
-      playerId: data.id,
-      factionName: data.factionName,
-      factionId: data.factionId,
-      factionPosition: data.position,
-    };
-  } catch {
-    return { ok: false, reason: 'network' };
-  }
+import { useEffect, useState } from 'react';
+import { apiFetch } from '../lib/api-client';
+import { notifySessionChanged, clearLegacyCredentials } from '../lib/client-session';
+import { safeReturnTarget } from '../lib/return-target';
+export function CredentialNotice() {
+  return <div className="text-sm text-base-content/80 space-y-2" id="credential-notice">
+    <p>Your key is encrypted on the server for up to 7 days, with a 12-hour idle limit. Your browser receives a signed, HttpOnly session cookie; the key is never saved in browser storage. Signing protects the cookie’s integrity; it does not encrypt it.</p>
+    <p>Signing out deletes this session’s stored key and revokes its cookie. Replacing the key revokes the previous session. You can also revoke the key in Torn’s API settings.</p>
+    <details><summary className="cursor-pointer min-h-11 flex items-center underline">Minimum Torn permissions</summary>
+      <ul className="list-disc pl-5 space-y-1">
+        <li>Sign-in and guides: user <code>basic</code> and <code>faction</code> selections to verify your identity and membership.</li>
+        <li>Roster and dashboard: faction <code>members</code>.</li>
+        <li>War imports: faction <code>attacks</code> and <code>revives</code>; war lookup: <code>rankedwarreport</code>. Your faction position must also permit access to those records.</li>
+      </ul>
+      <p className="mt-2">Create a custom key with only the selections you use in <a className="link" href="https://www.torn.com/preferences.php#tab=api" target="_blank" rel="noreferrer">Torn API settings</a>. Full access is unnecessary. <a className="link" href="https://www.torn.com/api.html" target="_blank" rel="noreferrer">Check Torn’s selection permissions</a>.</p>
+    </details>
+  </div>;
 }
-
-// ─── Rune / ornament SVG ─────────────────────────────────────────────────────
-function RosharanStar({ className = '', size = 80 }: { className?: string; size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 80 80"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-    >
-      {/* Outer octagram */}
-      <polygon
-        points="40,4 48,18 64,18 64,34 76,40 64,46 64,62 48,62 40,76 32,62 16,62 16,46 4,40 16,34 16,18 32,18"
-        fill="none"
-        stroke="var(--color-primary, #c9a84c)"
-        strokeWidth="1.5"
-        opacity="0.9"
-      />
-      {/* Inner circle */}
-      <circle cx="40" cy="40" r="14" fill="none" stroke="var(--color-accent, #b8860b)" strokeWidth="1" opacity="0.6" />
-      {/* Gem center */}
-      <circle cx="40" cy="40" r="8" fill="var(--color-secondary, #2a8b8b)" opacity="0.9" />
-      <circle cx="40" cy="40" r="5" fill="var(--color-info, #4fb3c8)" opacity="0.8" />
-      <circle cx="40" cy="40" r="2.5" fill="var(--color-primary, #e8c97a)" opacity="0.9" />
-      {/* Corner gems */}
-      {[
-        [40, 9], [71, 40], [40, 71], [9, 40],
-      ].map(([cx, cy], i) => (
-        <circle key={i} cx={cx} cy={cy} r="2.5" fill="var(--color-secondary, #2a8b8b)" opacity="0.7" />
-      ))}
-    </svg>
-  );
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
-export default function AuthGate({ initiallyAuthenticated = false }: { initiallyAuthenticated?: boolean }) {
-  const [gateState, setGateState] = useState<GateState>(initiallyAuthenticated ? 'authenticated' : 'checking_storage');
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const [showKey, setShowKey] = useState(false);
-  const [errorDetail, setErrorDetail] = useState('');
-  const [playerInfo, setPlayerInfo] = useState<{
-    name: string;
-    faction: string;
-    position: string;
-  } | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // ── On mount: check auth state ──────────────────────────────────────────
-  useEffect(() => {
-    if (initiallyAuthenticated) {
-      setGateState('authenticated');
-      return;
-    }
-    // If not authenticated by server, clear client verification so gate appears
+export default function AuthGate({ initiallyAuthenticated = false, returnTo = '/' }: { initiallyAuthenticated?: boolean; returnTo?: string }) {
+  const [ready,setReady]=useState(false);
+  useEffect(()=>setReady(true),[]);
+  const [key,setKey]=useState(''),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  if(initiallyAuthenticated) return null;
+  async function submit(event:React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();if(busy || !key.trim())return;setBusy(true);setError('');clearLegacyCredentials();
     try {
-      localStorage.removeItem(LS_VERIFIED);
-    } catch {
-      // localStorage unavailable
-    }
-    setGateState('idle');
-  }, [initiallyAuthenticated]);
-
-  // ── Auto-focus input when gate appears ───────────────────────────────────
-  useEffect(() => {
-    if (gateState === 'idle') {
-      setTimeout(() => inputRef.current?.focus(), 300);
-    }
-  }, [gateState]);
-
-  // ── Handle verification ───────────────────────────────────────────────────
-  const handleVerify = async () => {
-    const key = apiKeyInput.trim();
-    if (!key || gateState === 'loading') return;
-
-    setGateState('loading');
-    setErrorDetail('');
-
-    const result = await verifyWithTorn(key);
-
-    if (result.ok) {
-      try {
-        localStorage.setItem(LS_VERIFIED,  'true');
-        localStorage.setItem(LS_API_KEY,   key);
-        localStorage.setItem(LS_PLAYER,    result.playerName  ?? '');
-        localStorage.setItem(LS_PLAYER_ID, String(result.playerId ?? ''));
-        localStorage.setItem(LS_FACTION,   result.factionName  ?? '');
-        localStorage.setItem('rosharan_faction_id', String(result.factionId ?? ''));
-        localStorage.setItem(LS_POSITION,  result.factionPosition ?? '');
-        localStorage.removeItem('rosharan_can_edit_guides'); // clear stale edit permissions
-      } catch { /* localStorage unavailable */ }
-
-      setPlayerInfo({
-        name:     result.playerName ?? 'Archivist',
-        faction:  result.factionName ?? '',
-        position: result.factionPosition ?? '',
-      });
-      setGateState('success');
-
-      // Dismiss after showing success animation
-      setTimeout(() => {
-        setGateState('authenticated');
-        window.dispatchEvent(new Event('rosharan_auth_success'));
-        window.location.reload();
-      }, 2800);
-    } else {
-      if (result.reason === 'bad_key') {
-        setErrorDetail('The key was rejected by Torn. Verify it is correct and has at minimum Public access.');
-        setGateState('rejected_key');
-      } else if (result.reason === 'wrong_faction') {
-        setErrorDetail(result.wrongFactionName ?? 'Unknown faction');
-        setGateState('rejected_faction');
-      } else {
-        setErrorDetail('Could not reach api.torn.com. Check your connection and try again.');
-        setGateState('rejected_network');
+      const response=await apiFetch('/api/auth/login',{method:'POST',body:JSON.stringify({apiKey:key.trim()})});
+      if(!response.ok) {
+        setError(response.status===403?'Membership in Rosharan Alliance, Vanguard or Citadel is required.':response.status===401?'Torn rejected this key. Check its value and required selections.':response.status===429?'The request limit was reached. Wait a minute and retry.':'Sign-in is temporarily unavailable. Your destination is saved; please retry.');return;
       }
-    }
-  };
-
-  const handleRetry = () => {
-    setApiKeyInput('');
-    setErrorDetail('');
-    setGateState('idle');
-  };
-
-  // ── Gate is done — render nothing ────────────────────────────────────────
-  if (gateState === 'authenticated') return null;
-
-  // ── Render overlay ────────────────────────────────────────────────────────
-  const isError = ['rejected_faction', 'rejected_key', 'rejected_network'].includes(gateState);
-
-  return (
-    <div
-      id="auth-gate-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Rosharan Palanaeum — Access Verification"
-      className="fixed inset-0 z-[9999] overflow-y-auto min-h-full bg-base-200 p-4 flex items-center justify-center transition-opacity duration-500"
-    >
-      {/* Ambient corner gems */}
-      <div className="absolute top-[10%] left-[8%] opacity-10 pointer-events-none hidden sm:block">
-        <RosharanStar size={120} />
-      </div>
-      <div className="absolute bottom-[10%] right-[6%] opacity-10 pointer-events-none hidden sm:block">
-        <RosharanStar size={100} />
-      </div>
-
-      {/* Top decorative bar */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
-
-      {/* ── Main panel ── */}
-      <div className="w-full max-w-md text-center">
-        {/* Star seal */}
-        <div className="flex justify-center mb-6">
-          <div className={`p-4 rounded-full bg-primary/10 ${gateState === 'loading' ? 'animate-pulse' : ''}`}>
-            <RosharanStar size={90} />
-          </div>
+      setKey('');void notifySessionChanged('login');
+      window.location.assign(safeReturnTarget(returnTo,import.meta.env.BASE_URL));
+    } catch {setError('Could not reach the server. Your destination is saved; please retry.');}
+    finally {setBusy(false);}
+  }
+  return <main id="main-content" tabIndex={-1} className="min-h-dvh w-full min-w-0 flex items-center justify-center p-4 sm:p-8 bg-base-200">
+    <section className="w-full max-w-lg min-w-0 space-y-5" aria-labelledby="login-title">
+      <div><p className="font-cinzel text-sm tracking-widest text-primary mb-2">Rosharan Palanaeum</p><h1 id="login-title" className="text-3xl font-bold header-title">Enter the archives</h1><p className="mt-2">For Rosharan Alliance, Vanguard and Citadel members.</p></div>
+      <form onSubmit={submit} className="card bg-base-100 border border-base-content/15 p-5 sm:p-6 space-y-4" aria-busy={!ready||busy}>
+        <div><label htmlFor="auth-api-key-input" className="block font-semibold mb-2">Torn API key</label>
+          <div className="flex min-w-0 flex-wrap gap-2"><input id="auth-api-key-input" type={visible?'text':'password'} value={key} onChange={event=>setKey(event.target.value)} className="input input-bordered min-w-0 w-full flex-1 text-base" style={{minHeight:44}} autoComplete="off" autoCapitalize="none" spellCheck={false} required disabled={!ready||busy} aria-invalid={!!error} aria-describedby={error?'login-error credential-notice':'credential-notice'} />
+            <button type="button" onClick={()=>setVisible(value=>!value)} className="btn btn-ghost min-h-11" aria-controls="auth-api-key-input" aria-pressed={visible}>{visible?'Hide':'Show'} key</button></div>
         </div>
-
-        {/* Title */}
-        <h1 className="header-title text-2xl md:text-3xl font-black tracking-wider uppercase mb-1">
-          Rosharan Palanaeum
-        </h1>
-        <p className="font-cinzel text-xs tracking-widest uppercase text-base-content/60 mb-6">
-          Sealed Archive — Restricted Access
-        </p>
-
-        {/* ─── SUCCESS STATE ─── */}
-        {gateState === 'success' && playerInfo && (
-          <div className="card bg-success/15 border border-success/40 p-6 sm:p-8 shadow-xl text-center">
-            <div className="text-3xl mb-2 text-success">✦</div>
-            <p className="font-cinzel text-xs tracking-widest uppercase text-success font-bold mb-2">Access Granted</p>
-            <p className="font-cinzel text-lg font-bold text-primary mb-1">Welcome, {playerInfo.name}</p>
-            <p className="text-sm text-base-content/70 italic">{playerInfo.position} · {playerInfo.faction}</p>
-            <p className="font-cinzel text-xs text-primary/70 mt-4 tracking-widest">Opening the archives…</p>
-          </div>
-        )}
-
-        {/* ─── ERROR STATES ─── */}
-        {isError && (
-          <div role="alert" className="card bg-error/15 border border-error/40 p-6 shadow-xl text-center mb-6">
-            <div className="text-3xl mb-2">{gateState === 'rejected_faction' ? '⚔️' : '🔒'}</div>
-            <p className="font-cinzel text-xs tracking-widest uppercase text-error font-bold mb-2">
-              {gateState === 'rejected_faction' ? 'Access Denied' : gateState === 'rejected_key' ? 'Invalid Key' : 'Connection Failed'}
-            </p>
-            {gateState === 'rejected_faction' && (
-              <>
-                <p className="text-sm text-base-content/90 mb-2">
-                  You are not a member of a Rosharan faction.
-                </p>
-                <p className="text-xs text-base-content/60 italic">
-                  Current faction: <strong className="text-base-content">{errorDetail}</strong>
-                </p>
-                <p className="text-xs text-base-content/50 mt-3">
-                  Only members of Rosharan Alliance, Rosharan Vanguard, or Rosharan Citadel may enter.
-                </p>
-              </>
-            )}
-
-            {gateState === 'rejected_key' && (
-              <p className="text-sm text-base-content/90">{errorDetail}</p>
-            )}
-
-            {gateState === 'rejected_network' && (
-              <p className="text-sm text-base-content/90">{errorDetail}</p>
-            )}
-
-            <button
-              id="auth-retry-btn"
-              onClick={handleRetry}
-              className="btn btn-ghost btn-sm mt-4 font-cinzel tracking-wider uppercase"
-            >
-              Try Again
-            </button>
-          </div>
-        )}
-
-        {/* ─── INPUT STATE ─── */}
-        {(gateState === 'idle' || gateState === 'loading') && (
-          <div className="card bg-base-100 border border-base-content/10 shadow-2xl p-6 sm:p-8 text-left">
-            <p className="font-cinzel text-xs tracking-widest uppercase text-base-content/60 text-center mb-4">
-              Present your Torn credentials to enter
-            </p>
-            <form onSubmit={(e) => { e.preventDefault(); handleVerify(); }}>
-              <fieldset className="fieldset mb-3">
-                <legend className="fieldset-legend font-cinzel uppercase tracking-wider text-base-content/70 py-1">
-                  Torn API Key
-                </legend>
-                <div className="relative w-full">
-                  <input
-                    id="auth-api-key-input"
-                    ref={inputRef}
-                    type={showKey ? 'text' : 'password'}
-                    className="input input-bordered w-full pr-10 text-sm font-mono"
-                    placeholder="Paste your 16-character API key…"
-                    value={apiKeyInput}
-                    onChange={e => setApiKeyInput(e.target.value)}
-                    disabled={gateState === 'loading'}
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowKey(v => !v)}
-                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 btn btn-ghost btn-sm btn-circle text-base"
-                  >
-                    {showKey ? '🙈' : '👁'}
-                  </button>
-                </div>
-              </fieldset>
-              <p className="text-xs text-base-content/60 italic mb-4 leading-relaxed">
-                Your key is verified with Torn and securely exchanged for an encrypted session cookie.
-                It is stored locally in your browser.
-              </p>
-              <button
-                id="auth-verify-btn"
-                type="submit"
-                disabled={!apiKeyInput.trim() || gateState === 'loading'}
-                className="btn btn-primary w-full font-cinzel uppercase tracking-wider"
-              >
-                {gateState === 'loading' ? (
-                  <>
-                    <span className="loading loading-spinner loading-sm"></span>
-                    Consulting the archives…
-                  </>
-                ) : (
-                  '✦ Verify & Enter'
-                )}
-              </button>
-            </form>
-            {/* Recognized factions list */}
-            <div className="mt-4 pt-4 border-t border-base-content/10 text-center">
-              <p className="text-[0.7rem] text-base-content/50 uppercase font-cinzel tracking-wider mb-2">
-                Recognised Factions
-              </p>
-              <div className="flex flex-col gap-1">
-                {Object.values(FACTION_NAMES).map(name => (
-                  <span key={name} className="text-xs font-cinzel text-base-content/80">
-                    ◆ {name}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ─── CHECKING STORAGE STATE ─── */}
-        {gateState === 'checking_storage' && (
-          <div className="flex flex-col items-center gap-3">
-            <span className="loading loading-spinner loading-lg text-primary"></span>
-            <p className="font-cinzel text-xs tracking-widest text-base-content/60 italic">
-              Consulting the archives…
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Bottom bar */}
-      <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
-    </div>
-  );
+        {error && <p id="login-error" role="alert" className="text-error">{error}</p>}
+        <button id="auth-verify-btn" type="submit" disabled={!ready || busy || !key.trim()} className="btn btn-primary w-full min-h-11">{!ready?'Preparing sign-in…':busy?'Verifying…':'Verify & Enter'}</button>
+        <p role="status" aria-live="polite" className="text-sm">{busy?'Checking your current Torn membership…':''}</p>
+      </form>
+      <CredentialNotice />
+    </section>
+  </main>;
 }

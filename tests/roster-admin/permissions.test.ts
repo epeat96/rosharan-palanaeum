@@ -127,12 +127,13 @@ test('malformed permissions cannot silently grant or revoke access, missing DB m
   assert.equal(store.getSnapshot().values[100], false);
 });
 
-test('permission API requests preserve existing headers and reconcile endpoint contract', async () => {
+test('permission API requests use the cookie and send only validated mutation fields', async () => {
   const fetcher: typeof fetch = async (url, options) => {
     assert.equal(url, '/palanaeum/api/admin/users');
-    assert.equal(new Headers(options?.headers).get('X-Torn-ApiKey'), 'dummy');
+    assert.equal(new Headers(options?.headers).get('X-Torn-ApiKey'), null);
+    assert.equal(options?.credentials, 'same-origin');
     if (options?.method === 'POST') {
-      assert.deepEqual(JSON.parse(options.body as string), { userId: 100, name: 'Kaladin', faction_id: 55523, can_edit_guides: true });
+      assert.deepEqual(JSON.parse(options.body as string), { userId: 100, can_edit_guides: true });
       return new Response('{"success":true}');
     }
     return new Response('[{"id":100,"can_edit_guides":true}]');
@@ -141,3 +142,87 @@ test('permission API requests preserve existing headers and reconcile endpoint c
   await writePermission(member, true, '/palanaeum/', 'dummy', fetcher);
   await assert.rejects(writePermission(member, true, '', 'dummy', async () => new Response('{"success":true}', { status: 500 })), /HTTP 500/);
 });
+
+
+test('permission reads and writes work without a browser-readable credential', async () => {
+  const fetcher: typeof fetch = async (_url, options) => new Response(options?.method === 'POST' ? '{"success":true}' : '[{"id":100,"can_edit_guides":false}]');
+  assert.deepEqual(await readPermissions('', null, fetcher), { 100: false });
+  await writePermission(member, false, '', null, fetcher);
+});
+
+test('unsafe numeric permission IDs cannot replace a confirmed permission snapshot', async () => {
+  for (const id of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(readPermissions('', null, async () => new Response(JSON.stringify([{ id, can_edit_guides: true }]))), /Invalid permission response/);
+  }
+});
+
+test('committed permission write publishes once only after a later authoritative Recheck', async () => {
+  let serverValue = false;
+  let failRead = false;
+  let notifications = 0;
+  const confirmation = deferred<Record<number, boolean>>();
+  let rechecking = false;
+  const store = new PermissionStore(async () => {
+    if (rechecking) return confirmation.promise;
+    if (failRead) throw new Error('HTTP 503');
+    return { 100: serverValue };
+  }, async () => { serverValue = true; failRead = true; }, () => { notifications++; });
+  await store.reload();
+  assert.equal(notifications, 0, 'initial load is not a confirmed write');
+  await store.update(member, true);
+  assert.equal(serverValue, true, 'the server committed the write');
+  assert.equal(store.getSnapshot().values[100], false);
+  assert.equal(store.getSnapshot().uncertain[100], true);
+  assert.equal(notifications, 0, 'failed immediate read must not announce the write');
+  assert.equal(await store.reload(), false);
+  assert.equal(notifications, 0, 'failed Recheck must not announce the write');
+  rechecking = true;
+  const recheck = store.reload();
+  assert.equal(notifications, 0, 'pending Recheck must not announce the write');
+  confirmation.resolve({ 100: true });
+  assert.equal(await recheck, true);
+  assert.equal(store.getSnapshot().values[100], true);
+  assert.equal(store.getSnapshot().uncertain[100], undefined);
+  assert.equal(notifications, 1);
+  await store.reload();
+  assert.equal(notifications, 1, 'ordinary refresh cannot reannounce a settled write');
+});
+
+test('matching immediate authority publishes once, including a lost POST response, never optimistically', async () => {
+  for (const lostResponse of [false, true]) {
+    let notifications = 0;
+    const confirmation = deferred<Record<number, boolean>>();
+    let reads = 0;
+    const store = new PermissionStore(async () => ++reads === 1 ? { 100: false } : confirmation.promise,
+      async () => { if (lostResponse) throw new Error('Response lost after commit'); }, () => { notifications++; });
+    await store.reload();
+    const update = store.update(member, true);
+    assert.equal(store.getSnapshot().values[100], true);
+    assert.equal(notifications, 0);
+    confirmation.resolve({ 100: true });
+    await update;
+    assert.equal(notifications, 1);
+    await store.reload();
+    assert.equal(notifications, 1);
+  }
+});
+
+for (const failImmediateRead of [false, true]) {
+  test(`mismatched ${failImmediateRead ? 'Recheck' : 'immediate confirmation'} never publishes a confirmed write`, async () => {
+    let reads = 0;
+    let notifications = 0;
+    let serverValue = false;
+    const store = new PermissionStore(async () => {
+      if (++reads === 2 && failImmediateRead) throw new Error('HTTP 503');
+      return { 100: serverValue };
+    }, async () => {}, () => { notifications++; });
+    await store.reload();
+    await store.update(member, true);
+    await store.reload();
+    assert.equal(notifications, 0);
+    // Later unrelated server changes must not revive the mismatched attempt.
+    serverValue = true;
+    await store.reload();
+    assert.equal(notifications, 0);
+  });
+}

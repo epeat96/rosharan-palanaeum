@@ -1,0 +1,6 @@
+---
+import { RawEventsPanel } from '../../../../../src/components/war/RawEventsPanel';
+import '../styles/fixture.css';
+const source={version:1 as const,from:1772323200,to:1772409599,warId:null,warResult:'unknown' as const};
+---
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Bounded raw page performance fixture</title></head><body><RawEventsPanel source={source} client:only="react"/></body></html>

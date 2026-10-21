@@ -1,0 +1,23 @@
+✔ skip link, native payout labels and input error associations (716.879167ms)
+{"viewport":{"width":320,"height":740},"metrics":{"width":320,"scroll":320,"overflow":"visible","main":"main-content"},"focused":{"bottom":587.1875,"limit":668,"outline":"solid","motion":"1e-05s","height":44},"text200":"pass"}
+{"viewport":{"width":390,"height":844},"metrics":{"width":390,"scroll":390,"overflow":"visible","main":"main-content"},"focused":{"bottom":691.1875,"limit":772,"outline":"solid","motion":"1e-05s","height":44},"text200":"pass"}
+{"viewport":{"width":430,"height":932},"metrics":{"width":430,"scroll":430,"overflow":"visible","main":"main-content"},"focused":{"bottom":779.1875,"limit":860,"outline":"solid","motion":"1e-05s","height":44},"text200":"pass"}
+{"viewport":{"width":768,"height":1024},"metrics":{"width":768,"scroll":768,"overflow":"visible","main":"main-content"},"focused":{"bottom":870.78125,"limit":952,"outline":"solid","motion":"1e-05s","height":44},"text200":"pass"}
+{"viewport":{"width":1440,"height":1000},"metrics":{"width":1440,"scroll":1440,"overflow":"visible","main":"main-content"},"focused":{"bottom":967.78125,"limit":1000,"outline":"solid","motion":"1e-05s","height":44},"text200":"pass"}
+{"viewport":{"width":844,"height":390},"metrics":{"width":844,"scroll":844,"overflow":"visible","main":"main-content"},"focused":{"bottom":236.78125,"limit":317.78125,"outline":"solid","motion":"1e-05s","height":44},"text200":"pass"}
+{"viewport":{"width":320,"height":256},"metrics":{"width":320,"scroll":320,"overflow":"visible","main":"main-content"},"focused":{"bottom":150.1875,"limit":231.1875,"outline":"solid","motion":"1e-05s","height":44},"text200":"pass"}
+✔ shell reflows, uses safe areas, keyboard focus clears dock and respects reduced motion (5561.305041ms)
+✔ actual composited text, statuses, disabled controls and borders meet contrast (1232.5685ms)
+{"width":320,"AXNamedControls":78,"keyboardSorting":"pass"}
+{"width":1440,"AXNamedControls":100,"keyboardSorting":"pass"}
+✔ real keyboard sorting and accessibility-tree control names (942.073791ms)
+✔ payout errors remain live, associated and keyboard reachable without reopening payments (1136.410833ms)
+✔ standalone sign-in has one main/h1, named controls and keyboard error recovery (716.646291ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10511.484834

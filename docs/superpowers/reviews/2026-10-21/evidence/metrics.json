@@ -1,0 +1,140 @@
+{
+  "metrics": [
+    {
+      "name": "login-mobile",
+      "status": 200,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "h1": 1,
+      "main": 0,
+      "smallControls": [],
+      "unlabeledInputs": [
+        "auth-api-key-input"
+      ],
+      "dock": null
+    },
+    {
+      "name": "login-landscape",
+      "status": 200,
+      "width": 844,
+      "documentWidth": 844,
+      "bodyWidth": 844,
+      "h1": 1,
+      "main": 0,
+      "smallControls": [],
+      "unlabeledInputs": [
+        "auth-api-key-input"
+      ],
+      "dock": null
+    },
+    {
+      "name": "war-mobile",
+      "status": 200,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "h1": 0,
+      "main": 1,
+      "smallControls": [],
+      "unlabeledInputs": [],
+      "dock": {
+        "height": 56,
+        "paddingBottom": "0px"
+      }
+    },
+    {
+      "name": "war-small",
+      "status": 200,
+      "width": 320,
+      "documentWidth": 320,
+      "bodyWidth": 320,
+      "h1": 0,
+      "main": 1,
+      "smallControls": [],
+      "unlabeledInputs": [],
+      "dock": {
+        "height": 56,
+        "paddingBottom": "0px"
+      }
+    },
+    {
+      "name": "war-desktop",
+      "status": 200,
+      "width": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "h1": 0,
+      "main": 1,
+      "smallControls": [],
+      "unlabeledInputs": [],
+      "dock": {
+        "height": 0,
+        "paddingBottom": "0px"
+      }
+    },
+    {
+      "name": "dashboard-mobile",
+      "status": 200,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "h1": 0,
+      "main": 1,
+      "smallControls": [
+        {
+          "name": "Torn API key input",
+          "width": 320,
+          "height": 20
+        }
+      ],
+      "unlabeledInputs": [],
+      "dock": {
+        "height": 56,
+        "paddingBottom": "0px"
+      }
+    },
+    {
+      "name": "roster-mobile",
+      "status": 200,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "h1": 0,
+      "main": 1,
+      "smallControls": [],
+      "unlabeledInputs": [],
+      "dock": {
+        "height": 56,
+        "paddingBottom": "0px"
+      }
+    },
+    {
+      "name": "editor-mobile",
+      "status": 200,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "h1": 0,
+      "main": 1,
+      "smallControls": [
+        {
+          "name": "Home",
+          "width": 32,
+          "height": 16
+        },
+        {
+          "name": "",
+          "width": 20,
+          "height": 20
+        }
+      ],
+      "unlabeledInputs": [],
+      "dock": {
+        "height": 56,
+        "paddingBottom": "0px"
+      }
+    }
+  ],
+  "errors": []
+}

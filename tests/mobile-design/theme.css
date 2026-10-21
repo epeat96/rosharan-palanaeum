@@ -1,0 +1,4 @@
+@import '../../src/styles/global.css';
+@source '../../src';
+@source './harness.tsx';
+@source './fixture/src';

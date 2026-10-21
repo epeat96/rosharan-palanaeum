@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchTornApi } from '../../src/lib/torn-api.ts';
+process.env.NODE_ENV='development';
+process.env.DATABASE_URL='postgres://synthetic:synthetic@127.0.0.1:1/disposable';
+const {installUnitSessionFixture}=await import('../helpers/session-fixture');
+await installUnitSessionFixture();
+const {fetchTornApi}=await import('../../src/lib/torn-api.ts');
 
 test('concurrent calls cannot send more than 100 requests for a key in one minute', async () => {
   const originalFetch = globalThis.fetch;

@@ -1,0 +1,43 @@
+Focused suite (real disposable PostgreSQL enabled)
+✔ source and outcome come from loaded provenance including explicit saved override (1.622625ms)
+ℹ tests 100
+ℹ suites 0
+ℹ pass 100
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4515.114834
+
+Parent regression composition with actual mobile PayoutPanel
+✔ confirmation acknowledged during a permissions outage is reconciled before payment actions return (49.181709ms)
+ℹ tests 48
+ℹ suites 0
+ℹ pass 48
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4029.066958
+
+Actual Chromium payout flow including permissions-outage recovery
+✔ real React parent retains accepted/confirmed payouts and isolates held A mutations from B (10780.48625ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11170.901375
+
+Astro diagnostics
+tests/war-ui/fixture/src/LegacyRaw.tsx:2:8 - warning ts(6133): 'React' is declared but its value is never read.
+
+2 import React, { useState } from "react";
+         ~~~~~
+
+Result (209 files):
+- 0 errors
+- 0 warnings
+- 23 hints

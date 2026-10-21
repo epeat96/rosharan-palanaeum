@@ -15,22 +15,26 @@ function harness() {
   const root = resolve('src/components/WarReport.tsx');
   const contexts = new Map<string, any>();
   const modules = new Map<string, any>();
-  let current: any, dirty = false, tree: any;
+  let current: any, dirty = false, tree: any, nextId = 0;
   const frames: any[] = [];
   let holdAfterCommit = false;
   let refused = false, refusalStatus = 400;
   let heldReport: string | undefined, releaseReport: (() => void) | undefined;
-  let summaryProps: any;
+  let summaryProps: any, historyProps: any;
+  let permissionsUnavailable=false; const sessionListeners=new Set<(event:any)=>void>();
   let hold: string | undefined, release: (() => void) | undefined;
   let conflict = false;
   let failure: '500' | 'network' | undefined, committed = true;
   const requests: any[] = [];
+  const savedIds: Record<string,string> = { A: '11111111-1111-4111-8111-111111111111', B: '22222222-2222-4222-8222-222222222222' };
+  const reportRevisions: Record<string,number> = { A: 1, B: 1 };
   const row = (amount: number, paid = false) => ({ memberId: 1, member: 'Same member', shares: 1, amount, enabled: true, paid, paymentRevision: paid ? 1 : 0 });
   const plan = (amount: number, paid = false) => ({ version: 1, budget: amount, remainder: 0, distribution: [row(amount, paid)] });
   const reports: any = Object.fromEntries(['A', 'B'].map((name, i) => [name, {
     meta: { ourFactionId: 55523 }, attacks: { members: [{ attackerId: 1, member: 'Same member', effectiveShares: 1 }], raw: [] }, revives: { members: [], raw: [] }, payout: plan(i ? 20 : 10),
   }]));
   const hooks = {
+    useId() { const i=current.cursor++; current.cells[i] ??= {value:`fixture-id-${++nextId}`}; return current.cells[i].value; },
     useState(initial: any) {
       const ctx = current, i = ctx.cursor++;
       ctx.cells[i] ??= { value: typeof initial === 'function' ? initial() : initial };
@@ -59,11 +63,13 @@ function harness() {
     },
   };
   async function apiFetch(endpoint: string, options?: RequestInit) {
-    if (endpoint === '/api/users/me') return Response.json({ id: 12345, can_manage_reports: true, can_manage_payouts: true });
-    if (endpoint === '/api/war/reports') return Response.json([{ name: 'A', created_at: 1 }, { name: 'B', created_at: 2 }]);
+    if (endpoint === '/api/users/me') return permissionsUnavailable ? Response.json({error:'Unavailable'},{status:503}) : Response.json({ id: 12345, factionId: 55523, can_manage_reports: true, can_manage_payouts: true });
+    if (endpoint.startsWith('/api/war/import-jobs')) return Response.json({ok:true,jobs:[]});
+    if (endpoint.startsWith('/api/war/reports?')) return Response.json(['A','B'].map((name,i)=>({id:savedIds[name],name,revision:reportRevisions[name],created_at:i+1,updated_at:i+1,archived_at:null,war_result:'unknown'})));
     if (endpoint.startsWith('/api/war/reports/')) {
-      const name = decodeURIComponent(endpoint.split('/').at(-1)!);
-      const response = Response.json(reports[name]);
+      const id = decodeURIComponent(endpoint.split('?')[0].split('/').at(-1)!);
+      const name = Object.keys(savedIds).find(name=>savedIds[name]===id) ?? id;
+      const response = Response.json({...reports[name],report:{id:savedIds[name],name,revision:reportRevisions[name],created_at:1,updated_at:1,archived_at:reports[name].archived_at??null}});
       if (heldReport === name) await new Promise<void>(done => { releaseReport = done; });
       return response;
     }
@@ -86,14 +92,15 @@ function harness() {
   function load(path: string): any {
     if (modules.has(path)) return modules.get(path);
     const module = { exports: {} as any }; modules.set(path, module.exports);
-    const sourcePath = path === root ? process.env.PAYOUT_PARENT_SOURCE || path : path;
+    const sourcePath = path === root ? process.env.PAYOUT_PARENT_SOURCE || path : path.endsWith('/PayoutPanel.tsx') ? process.env.PAYOUT_PANEL_SOURCE || path : path;
     const source = readFileSync(sourcePath, 'utf8').replaceAll('import.meta.env.BASE_URL', "'/'");
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
     const nativeRequire = createRequire(path);
-    vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, confirm: () => true, window: { location: { reload() {} } }, require(id: string) {
+    vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, AbortController, setTimeout, clearTimeout, confirm: () => true, window: { location: { reload() {} }, addEventListener(name:string,listener:any){if(name==='rosharan_session_changed')sessionListeners.add(listener);},removeEventListener(_name:string,listener:any){sessionListeners.delete(listener);} }, require(id: string) {
       if (id === 'react') return { ...React, ...hooks };
+      if(id.endsWith('/client-session'))return {getSessionSnapshot:()=>({status:'loading',user:null}),subscribeSession:()=>()=>{}};
       if (id.endsWith('/api-client')) return { apiFetch };
-      if (/\/(KpiTile|DeviationChart|AttacksTable|RevivesTable|LossesChart)$/.test(id)) return { default: () => null, [id.split('/').at(-1)!]: () => null };
+      if (/\/(KpiTile|DeviationChart|AttacksTable|RevivesTable|LossesChart|ReportCharts)$/.test(id)) return { default: () => null, [id.split('/').at(-1)!]: () => null };
       if (id.startsWith('.')) {
         const bases = [resolve(dirname(path), id), resolve(dirname(sourcePath), id)];
         const file = bases.flatMap(base => ['.tsx', '.ts'].map(ext => base + ext)).find(existsSync);
@@ -114,6 +121,7 @@ function harness() {
         const props: any = node.props;
         if (typeof node.type === 'function') {
           if (node.type.name === 'WarReportSummary') summaryProps = props;
+          if (node.type.name === 'ReportHistory') historyProps = props;
           const key = `${path}:${node.type.name}:${node.key ?? ''}`;
           seen.add(key); const ctx = contexts.get(key) ?? { cells: [], effects: [] }; contexts.set(key, ctx);
           current = ctx; ctx.cursor = 0;
@@ -131,16 +139,18 @@ function harness() {
   function nodes(node: any): any[] { return Array.isArray(node) ? node.flatMap(child => nodes(child)) : node?.props ? [node, ...nodes(node.props.children)] : []; }
   const text = (node: any): string => Array.isArray(node) ? node.map(text).join('') : node?.props ? text(node.props.children) : typeof node === 'string' || typeof node === 'number' ? String(node) : '';
   function find(type: string, predicate: (node: any) => boolean) { const node = nodes(tree).find(node => node.type === type && predicate(node)); assert.ok(node, `Missing ${type}`); return node.props; }
-  const button = (label: string) => find('button', node => text(node) === label);
+  const button = (label: string) => find('button', node => text(node).replace(/^[^A-Za-z]+/u,'').toLowerCase() === label.replace(/^[^A-Za-z]+/u,'').toLowerCase());
   async function flush() { await setImmediate(); render(); await setImmediate(); render(); }
   render();
-  return { reports, requests, render, flush, button, find, clearFrames: () => { frames.length = 0; },
+  return { reports, requests, savedIds, reportRevisions, render, flush, button, find, clearFrames: () => { frames.length = 0; },
     frameLinks: () => frames.flatMap(frame => nodes(frame).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props)), summary: () => summaryProps, text: () => text(tree),
     links: () => nodes(tree).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props),
+    async openRevision(name:string,revision:number) {const pending=historyProps.onLoad({id:savedIds[name]},revision);render();await pending;await flush();},
     async click(label: string) { const pending = button(label).onClick(); render(); await pending; await flush(); },
     hold(action: string, afterCommit = false) { hold = action; holdAfterCommit = afterCommit; }, release() { hold = undefined; release?.(); }, conflict() { conflict = true; },
     fail(mode: '500' | 'network', commit = true) { failure = mode; committed = commit; }, recover() { failure = undefined; refused = false; conflict = false; },
     refuse(status = 400) { refused = true; refusalStatus = status; },
+    permissionsUnavailable(value:boolean){permissionsUnavailable=value;}, sessionChange(reason:string){for(const listener of [...sessionListeners])listener({detail:{reason}});render();},
     holdReport(name: string) { heldReport = name; }, releaseReport() { heldReport = undefined; releaseReport?.(); },
     draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
     input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
@@ -429,4 +439,53 @@ test('matching held ACK cannot render below the revision found by authoritative 
   h.release(); await pending; await h.flush();
   assert.equal(h.summary().report.payout.distribution[0].paymentRevision, 2);
   assert.equal(h.links().length, 2); assert.ok(h.links().every(link => link.href?.includes('money=10')));
+});
+
+
+test('historical revisions lock payment actions and stale parent origins until the current report is reopened', async () => {
+  const h=harness();await h.flush();await h.click('A');
+  const old=h.summary();const origin={reportIdentity:old.reportIdentity,reportName:'A'};
+  await h.openRevision('A',1);
+  assert.equal(h.summary().payoutRequiresReload,true);
+  assert.equal(old.onPayoutBegin(origin),undefined,'stale current-view handler cannot start while history is visible');
+  assert.ok(h.links().every(link=>!link.href));
+  await h.click('A');assert.equal(h.summary().payoutRequiresReload,false);
+});
+
+test('archived reports remain readable while parent and child payment actions stay locked',async()=>{
+ const h=harness();await h.flush();h.reports.A.archived_at=100;await h.click('A');
+ const summary=h.summary();assert.equal(summary.payoutRequiresReload,true);
+ assert.equal(summary.onPayoutBegin({reportIdentity:summary.reportIdentity,reportName:'A'}),undefined);
+ assert.ok(h.links().every(link=>!link.href));
+});
+
+
+test('confirmation acknowledged during a permissions outage is reconciled before payment actions return',async()=>{
+ const h=harness();await h.flush();await h.click('A');h.hold('confirm',true);
+ const pending=h.button('Confirm paid').onClick();h.render();await h.flush();
+ h.permissionsUnavailable(true);h.sessionChange('permissions');await h.flush();
+ h.release();await pending;await h.flush();
+ h.permissionsUnavailable(false);h.clearFrames();await h.click('Retry permissions');
+ assert.ok(h.frameLinks().every(link=>!link.href),'no recovery render can expose an older unpaid link');
+ assert.equal(h.links().length,0,'a known paid recipient never regains an unpaid payment link after capability recovery');
+ assert.equal(h.summary().report.payout.distribution[0].paid,true);
+});
+
+
+test('actual parent/Summary/Panel sends displayed saved UUID and report revision on accept and reconciles 409 before another accept', async () => {
+  const h=harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
+  // Another leader replaces the same-named saved report while this panel is open.
+  h.reportRevisions.A=2; h.conflict(); await h.click('✅ Accept Payout');
+  assert.equal(h.requests[0].reportId,'11111111-1111-4111-8111-111111111111');
+  assert.equal(h.requests[0].expectedReportRevision,1);
+  assert.equal(h.requests[0].expectedRevision,undefined,'recipient revision is not the report revision');
+  assert.equal(h.summary().payoutRequiresReload,true); assert.equal(h.button('Retry Accept Payout').disabled,true);
+  assert.equal(h.find('input',node=>node.props.placeholder==='0').value,'12');
+  assert.equal(h.find('input',node=>node.props.className?.includes('w-28')).value,'9');
+  assert.ok(h.links().every(link=>!link.href));
+  h.recover(); await h.click('A'); await h.click('✅ Accept Payout');
+  assert.equal(h.requests[1].reportId,h.savedIds.A); assert.equal(h.requests[1].expectedReportRevision,2);
+  assert.equal(h.summary().payoutRequiresReload,false);
+  await h.click('Confirm paid');
+  assert.equal(h.requests[2].expectedRevision,0,'confirmation still uses the recipient payment revision');
 });

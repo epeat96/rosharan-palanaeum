@@ -1,7 +1,7 @@
-FROM node:22-alpine AS patched-base
-# Refresh the supported Alpine OpenSSL security packages in every final stage;
+FROM node:22-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc AS patched-base
+# Refresh supported Alpine security packages in every final stage;
 # a locally cached Node tag must not retain known patched SSL vulnerabilities.
-RUN apk upgrade --no-cache libcrypto3 libssl3
+RUN apk upgrade --no-cache libcrypto3 libssl3 zlib
 
 FROM patched-base AS dependencies
 WORKDIR /app
@@ -11,7 +11,7 @@ RUN npm ci --include=dev --no-fund --no-audit
 FROM dependencies AS builder
 COPY . .
 ENV BASE_PATH=/rosharan-palanaeum
-RUN npm run build
+RUN npm run build && node scripts/build-import-worker.mjs
 
 FROM dependencies AS production-dependencies
 RUN npm prune --omit=dev --no-fund --no-audit

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getUserAuth } from '../../../lib/auth';
+import { getUserAuth, getRequestTornKey } from '../../../lib/auth';
 import { fetchTornApiForRequest } from '../../../lib/torn-api';
 import { FAMILY_FACTION_IDS, reserveInbound, reserveProxySession } from '../../../lib/upstream-policy';
 import { retryAfterHeader, upstreamFailure, upstreamJson, validTornKey } from '../../../lib/upstream-http';
@@ -20,8 +20,8 @@ export const GET: APIRoute = async (context) => {
       return upstreamJson({ error: 'Family faction membership required' }, 403);
     }
     reserveProxySession(auth.id);
-    const apiKey = request.headers.get('X-Torn-ApiKey')?.trim();
-    if (!validTornKey(apiKey)) return upstreamJson({ error: 'Missing or invalid X-Torn-ApiKey header' }, 401);
+    const apiKey = await getRequestTornKey(request);
+    if (!validTornKey(apiKey)) return upstreamJson({ error: 'Session credential unavailable. Sign in again.' }, 401);
     const tornUrl = `https://api.torn.com/v2/${path}?key=${encodeURIComponent(apiKey)}`;
     const response = await fetchTornApiForRequest(tornUrl, apiKey, request.signal);
     let data: unknown;

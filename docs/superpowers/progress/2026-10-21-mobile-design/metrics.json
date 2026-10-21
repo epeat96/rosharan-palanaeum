@@ -1,0 +1,208 @@
+[
+  {
+    "viewport": {
+      "width": 320,
+      "height": 740
+    },
+    "metrics": {
+      "width": 320,
+      "scroll": 320,
+      "overflow": "visible",
+      "main": "main-content"
+    },
+    "focused": {
+      "bottom": 587.1875,
+      "limit": 668,
+      "outline": "solid",
+      "motion": "1e-05s",
+      "height": 44
+    },
+    "enlargedFocus": {
+      "top": 237.21875,
+      "bottom": 325.21875,
+      "limit": 562
+    },
+    "text200": "pass",
+    "safeArea": "34px CSS inset simulation"
+  },
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "metrics": {
+      "width": 390,
+      "scroll": 390,
+      "overflow": "visible",
+      "main": "main-content"
+    },
+    "focused": {
+      "bottom": 691.1875,
+      "limit": 772,
+      "outline": "solid",
+      "motion": "1e-05s",
+      "height": 44
+    },
+    "enlargedFocus": {
+      "top": 289.21875,
+      "bottom": 377.21875,
+      "limit": 666
+    },
+    "text200": "pass",
+    "safeArea": "34px CSS inset simulation"
+  },
+  {
+    "viewport": {
+      "width": 430,
+      "height": 932
+    },
+    "metrics": {
+      "width": 430,
+      "scroll": 430,
+      "overflow": "visible",
+      "main": "main-content"
+    },
+    "focused": {
+      "bottom": 779.1875,
+      "limit": 860,
+      "outline": "solid",
+      "motion": "1e-05s",
+      "height": 44
+    },
+    "enlargedFocus": {
+      "top": 333.21875,
+      "bottom": 421.21875,
+      "limit": 754
+    },
+    "text200": "pass",
+    "safeArea": "34px CSS inset simulation"
+  },
+  {
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "metrics": {
+      "width": 768,
+      "scroll": 768,
+      "overflow": "visible",
+      "main": "main-content"
+    },
+    "focused": {
+      "bottom": 870.78125,
+      "limit": 952,
+      "outline": "solid",
+      "motion": "1e-05s",
+      "height": 44
+    },
+    "enlargedFocus": {
+      "top": 379,
+      "bottom": 467,
+      "limit": 846
+    },
+    "text200": "pass",
+    "safeArea": "34px CSS inset simulation"
+  },
+  {
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "metrics": {
+      "width": 1440,
+      "scroll": 1440,
+      "overflow": "visible",
+      "main": "main-content"
+    },
+    "focused": {
+      "bottom": 967.78125,
+      "limit": 1000,
+      "outline": "solid",
+      "motion": "1e-05s",
+      "height": 44
+    },
+    "enlargedFocus": {
+      "top": 456,
+      "bottom": 544,
+      "limit": 1000
+    },
+    "text200": "pass",
+    "safeArea": "34px CSS inset simulation"
+  },
+  {
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "metrics": {
+      "width": 844,
+      "scroll": 844,
+      "overflow": "visible",
+      "main": "main-content"
+    },
+    "focused": {
+      "bottom": 236.78125,
+      "limit": 317.78125,
+      "outline": "solid",
+      "motion": "1e-05s",
+      "height": 44
+    },
+    "enlargedFocus": {
+      "top": 151,
+      "bottom": 239,
+      "limit": 390
+    },
+    "text200": "pass",
+    "safeArea": "34px CSS inset simulation"
+  },
+  {
+    "viewport": {
+      "width": 320,
+      "height": 256
+    },
+    "metrics": {
+      "width": 320,
+      "scroll": 320,
+      "overflow": "visible",
+      "main": "main-content"
+    },
+    "focused": {
+      "bottom": 150.1875,
+      "limit": 231.1875,
+      "outline": "solid",
+      "motion": "1e-05s",
+      "height": 44
+    },
+    "enlargedFocus": {
+      "top": 84.21875,
+      "bottom": 172.21875,
+      "limit": 256
+    },
+    "text200": "pass",
+    "safeArea": "34px CSS inset simulation",
+    "reflow": "1280×1024 at400% effective CSS viewport"
+  },
+  {
+    "width": 320,
+    "compositedContrastFailures": []
+  },
+  {
+    "width": 1440,
+    "compositedContrastFailures": []
+  },
+  {
+    "width": 320,
+    "AXNamedControls": 78,
+    "keyboardSorting": "pass",
+    "importantButtonTargets": "44px minimum"
+  },
+  {
+    "width": 1440,
+    "AXNamedControls": 100,
+    "keyboardSorting": "pass",
+    "importantButtonTargets": "44px minimum"
+  },
+  {
+    "login": "standalone main/h1, no modal/background navigation, keyboard visibility toggle and401 recovery pass"
+  }
+]

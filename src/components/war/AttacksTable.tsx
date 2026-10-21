@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import React, { useState, useMemo, useEffect } from 'react';
 import type { MemberAttackMetrics } from './types';
 import { WAR_CONFIG } from '../../lib/warConfig';
@@ -10,7 +11,7 @@ interface AttacksTableProps {
 
 const TIER_COLORS: Record<string, string> = {
   '2.0x': 'text-success',
-  '1.5x': 'text-emerald-400',
+  '1.5x': 'text-success',
   '1.25x': 'text-info',
   '1.0x': 'text-base-content',
   '0.75x': 'text-warning',
@@ -79,10 +80,10 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
   };
 
   return (
-    <div className="card bg-base-300 border border-base-content/10 p-4 shadow-md">
+    <div className="theme-panel-raised p-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary">
-          ⚔️ Member Attacks &amp; Score
+          <Icon name="swords" /> Member Attacks &amp; Score
         </h3>
         <button
           type="button"
@@ -90,8 +91,8 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
           onClick={onExportCsv}
           className={`btn btn-primary btn-sm min-h-11 shrink-0 flex items-center gap-2 self-start sm:self-auto ${tableControlFocus}`}
         >
-          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span className="text-xs font-medium uppercase tracking-wider">Export CSV</span>
+          <Icon name="download" />
+          <span className="text-sm font-medium">Export CSV</span>
         </button>
       </div>
 
@@ -168,7 +169,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                   )}
                   {visibleCols.has('rank') && (
                     <td className="text-right whitespace-nowrap">
-                      {m.rank} <span className="opacity-60 text-xs">{floorDisplay}</span>
+                      {m.rank} <span className="theme-text-muted text-xs">{floorDisplay}</span>
                     </td>
                   )}
                   {visibleCols.has('inside') && (
@@ -225,7 +226,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
           const rankFloor = WAR_CONFIG.rankFloors[m.rank];
           const floorDisplay = rankFloor !== undefined ? `(${rankFloor})` : '(0)';
           return (
-            <div key={m.attackerId} className="card bg-base-100 border border-base-content/10 p-3 shadow-sm">
+            <div key={m.attackerId} className="theme-panel p-3">
               {visibleCols.has('member') && (
                 <div className="flex items-center justify-between pb-2 border-b border-base-content/10 mb-2">
                   <span className="font-['Cinzel',serif] font-bold text-sm text-primary">
@@ -243,7 +244,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
                     <span className="text-base-content/70">Rank:</span>
                     <span className="font-medium">
-                      {m.rank} <span className="opacity-60 text-[10px]">{floorDisplay}</span>
+                      {m.rank} <span className="theme-text-muted text-xs">{floorDisplay}</span>
                     </span>
                   </div>
                 )}

@@ -1,9 +1,14 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/global.css';
+import AuthGate from '../components/AuthGate';
 import { getUserAuth } from '../lib/auth';
-
+import { safeReturnTarget } from '../lib/return-target';
+const returnTo = safeReturnTarget(Astro.url.searchParams.get('returnTo'), import.meta.env.BASE_URL);
+if (Astro.url.searchParams.get('reauth') !== '1' && await getUserAuth(Astro.request)) return Astro.redirect(returnTo);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-if (await getUserAuth(Astro.request)) return Astro.redirect(`${base}/`);
 ---
-
-<BaseLayout title="Access Verification" description="Enter the sealed Rosharan archives." />
+<!doctype html>
+<html lang="en" data-theme="rosharan">
+  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" /><meta name="description" content="Sign in to the Rosharan archives." /><title>Sign in | Rosharan Palanaeum</title><link rel="icon" href={`${base}/favicon.svg`} /></head>
+  <body><AuthGate returnTo={returnTo} client:load /></body>
+</html>

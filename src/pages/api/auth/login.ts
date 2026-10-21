@@ -1,14 +1,19 @@
 import type { APIRoute } from 'astro';
-import { signJwt, type AuthPayload } from '../../../lib/jwt';
+import { signJwt, verifyJwt, type AuthPayload } from '../../../lib/jwt';
+import { extractJwtFromCookie, authRequestId } from '../../../lib/auth';
+import { sessionService } from '../../../lib/sessions';
+import { readJsonBody, RequestBodyError } from '../../../lib/request-body';
+import { recordSecurityEvent } from '../../../lib/security-events';
+import { isFamilyMember } from '../../../lib/permissions';
 import { fetchTornApiForRequest, registerTornKeyOwner } from '../../../lib/torn-api';
 import { FAMILY_FACTION_IDS, reserveInbound, reserveLoginKey } from '../../../lib/upstream-policy';
-import { readLoginJson, retryAfterHeader, upstreamFailure, upstreamJson, validTornKey } from '../../../lib/upstream-http';
+import { retryAfterHeader, upstreamFailure, upstreamJson, validTornKey } from '../../../lib/upstream-http';
 
-export const POST: APIRoute = async (context) => {
+const handleLogin: APIRoute = async (context) => {
   const { request, cookies } = context;
   try {
     const client = reserveInbound('login', request, () => context.clientAddress);
-    const body = await readLoginJson(request);
+    const body = await readJsonBody(request, { maxBytes: 4096, timeoutMs: 5000 });
     const apiKey = body && typeof body === 'object' && 'apiKey' in body ? body.apiKey : undefined;
     const trimmedKey = typeof apiKey === 'string' ? apiKey.trim() : undefined;
     if (!validTornKey(trimmedKey)) return upstreamJson({ error: 'Missing or invalid API key' }, 400);
@@ -26,7 +31,7 @@ export const POST: APIRoute = async (context) => {
         return upstreamJson({ error: 'Torn API temporarily unavailable' }, data.error.code === 5 ? 429 : 502,
           data.error.code === 5 ? { 'Retry-After': '60' } : {});
       }
-      return upstreamJson({ error: 'Invalid key', detail: data.error.error || 'Invalid key' }, 401);
+      return upstreamJson({ error: 'Invalid key or insufficient Torn permissions' }, 401);
     }
     if (!data) return upstreamJson({ error: 'Invalid response from Torn API' }, 502);
     const faction = data.faction;
@@ -40,11 +45,29 @@ export const POST: APIRoute = async (context) => {
     registerTornKeyOwner(trimmedKey, profile.id);
     const payload: AuthPayload = { id: profile.id, name: profile.name, factionId: faction.id,
       factionName: faction.name, position: faction.position };
-    const token = await signJwt(payload);
+    if (!isFamilyMember(payload)) return upstreamJson({ error: 'Invalid membership response from Torn' }, 502);
+    const previousToken = extractJwtFromCookie(request);
+    const previous = previousToken ? await verifyJwt(previousToken) : null;
+    // Replacement revokes the former cookie session before a new credential is retained.
+    if (previous) await sessionService.revoke(previous.sid, previous.jti, authRequestId(request));
+    const session = await sessionService.create(payload, trimmedKey);
+    const token = await signJwt({ ...payload, sid: session.id, jti: session.tokenId });
     cookies.set('rosharan_jwt', token, {
       path: '/', httpOnly: true, secure: Boolean(import.meta.env?.PROD),
-      maxAge: 30 * 24 * 60 * 60, sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60, sameSite: 'lax',
     });
     return upstreamJson({ success: true, ...payload });
-  } catch (error) { return upstreamFailure(error); }
+  } catch (error) {
+    if (error instanceof RequestBodyError) return upstreamJson({ error: error.message }, error.status);
+    return upstreamFailure(error);
+  }
+};
+
+export const POST: APIRoute = async context => {
+  const requestId = authRequestId(context.request);
+  const response = await handleLogin(context);
+  const data = await response.clone().json().catch(() => null);
+  await recordSecurityEvent({ event: 'auth', action: 'login', outcome: response.ok ? 'success' : response.status < 500 ? 'denied' : 'failure',
+    actorId: response.ok ? data?.id : undefined, factionId: response.ok ? data?.factionId : undefined, requestId, scope: { type: 'session' } });
+  response.headers.set('X-Request-Id', requestId); return response;
 };

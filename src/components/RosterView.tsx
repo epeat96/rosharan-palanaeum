@@ -1,3 +1,5 @@
+import { Icon } from './ui/Icon';
+import type { IconName } from './ui/icon-paths';
 import { useState } from 'react';
 import { ROSTER_FACTIONS } from '../lib/roster-state';
 import { FactionRosterStatus, useFactionRoster } from '../lib/roster-view-state';
@@ -51,21 +53,21 @@ const positionRank = (p: string) => POSITION_ORDER[groupLabel(p)] ?? 99;
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function statusDot(state: string) {
   const map: Record<string, { color: string; label: string }> = {
-    Okay:      { color: '#4caf50', label: 'Okay' },
-    Traveling: { color: '#2a8b8b', label: 'Traveling' },
-    Abroad:    { color: '#4fb3c8', label: 'Abroad' },
-    Hospital:  { color: '#ff6b6b', label: 'Hospital' },
-    Jail:      { color: '#ff9800', label: 'Jail' },
-    Federal:   { color: '#e91e63', label: 'Federal' },
-    Fallen:    { color: '#888', label: 'Fallen' },
+    Okay:      { color: 'var(--color-success)', label: 'Okay' },
+    Traveling: { color: 'var(--color-secondary)', label: 'Traveling' },
+    Abroad:    { color: 'var(--color-info)', label: 'Abroad' },
+    Hospital:  { color: 'var(--color-error)', label: 'Hospital' },
+    Jail:      { color: 'var(--color-warning)', label: 'Jail' },
+    Federal:   { color: 'var(--color-error)', label: 'Federal' },
+    Fallen:    { color: 'var(--theme-text-muted)', label: 'Fallen' },
   };
-  return map[state] ?? { color: '#888', label: state };
+  return map[state] ?? { color: 'var(--theme-text-muted)', label: state };
 }
 
 function activityDot(status: string) {
-  if (status === 'Online') return '#4caf50';
-  if (status === 'Idle')   return '#ff9800';
-  return '#555';
+  if (status === 'Online') return 'var(--color-success)';
+  if (status === 'Idle')   return 'var(--color-warning)';
+  return 'var(--theme-text-muted)';
 }
 
 function initials(name: string) {
@@ -78,8 +80,8 @@ function MemberCard({ member }: { member: FactionMember }) {
   const actColor = activityDot(member.last_action.status);
 
   return (
-    <div className="card bg-base-300 border border-base-content/10 shadow-md hover:border-primary/50 transition-all">
-      <div className="card-body p-4 gap-2">
+    <div className="theme-panel-raised hover:border-primary/50 transition-colors">
+      <div className="flex flex-col p-4 gap-2">
         {/* Avatar + name row */}
         <div className="flex items-center gap-3">
           <div className="relative shrink-0">
@@ -100,7 +102,7 @@ function MemberCard({ member }: { member: FactionMember }) {
               href={`https://www.torn.com/profiles.php?XID=${member.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-cinzel font-bold text-sm text-base-content hover:text-primary block truncate"
+              className="font-bold text-sm text-base-content hover:text-primary block break-words"
             >
               {member.name}
             </a>
@@ -123,7 +125,7 @@ function MemberCard({ member }: { member: FactionMember }) {
           {(() => {
             const abbr = member._factionName.replace('Rosharan ', '');
             return (
-              <span className="badge badge-sm badge-neutral font-cinzel tracking-wider text-[0.65rem]">
+              <span className="badge badge-sm badge-neutral font-cinzel tracking-wider text-xs">
                 {abbr}
               </span>
             );
@@ -134,7 +136,7 @@ function MemberCard({ member }: { member: FactionMember }) {
         </div>
 
         {/* Footer row */}
-        <div className="flex justify-between text-xs text-base-content/40 border-t border-base-content/10 pt-2 mt-1">
+        <div className="theme-actions justify-between text-xs theme-text-muted border-t border-base-content/10 pt-2 mt-1">
           <span>Last: {member.last_action.relative}</span>
           <span>{member.days_in_faction}d in faction</span>
         </div>
@@ -196,26 +198,26 @@ export default function RosterView() {
     : null;
 
   const sortOptions: { key: SortKey; label: string }[] = [
-    { key: 'rank',     label: '⚔️ Rank' },
-    { key: 'level',    label: '📊 Level' },
-    { key: 'activity', label: '🟢 Activity' },
-    { key: 'days',     label: '📅 Seniority' },
-    { key: 'name',     label: '🔤 Name' },
+    { key: 'rank',     label: 'Rank' },
+    { key: 'level',    label: 'Level' },
+    { key: 'activity', label: 'Activity' },
+    { key: 'days',     label: 'Seniority' },
+    { key: 'name',     label: 'Name' },
   ];
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div>
       {/* ── Summary stats ── */}
-      <div className="stats stats-vertical sm:stats-horizontal shadow-xl w-full mb-6 bg-base-300">
+      <div className="stats theme-panel-raised w-full mb-6">
         {[
-          { label: 'Known Members', value: members.length, icon: '👥' },
-          { label: 'Online',  value: online,         icon: '🟢' },
-          { label: 'In OC',   value: inOc,           icon: '🔄' },
-          { label: 'Okay',    value: okay,            icon: '✅' },
+          { label: 'Known Members', value: members.length, icon: 'users' },
+          { label: 'Online',  value: online,         icon: 'bolt' },
+          { label: 'In OC',   value: inOc,           icon: 'refresh' },
+          { label: 'Okay',    value: okay,            icon: 'check' },
         ].map(({ label, value, icon }) => (
           <div key={label} className="stat place-items-center">
-            <div className="stat-figure text-xl">{icon}</div>
+            <div className="stat-figure text-primary"><Icon name={icon as IconName} /></div>
             <div className="stat-title font-cinzel text-xs">{label}</div>
             <div className="stat-value text-primary text-2xl">{value}</div>
           </div>
@@ -225,11 +227,11 @@ export default function RosterView() {
       <FactionRosterStatus factions={factions} retry={ids => { void store.refresh(ids); }} />
 
       {/* ── Controls ── */}
-      <div className="flex flex-wrap gap-3 mb-5 items-center">
+      <div className="theme-actions mb-5">
         {/* Search */}
         <input
           type="text"
-          className="input input-bordered input-sm flex-1 min-w-40"
+          className="input input-bordered input-sm flex-1 min-w-0 w-full sm:w-auto"
           placeholder="Search members…"
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -270,7 +272,7 @@ export default function RosterView() {
           disabled={loading}
           className="btn btn-primary btn-sm"
         >
-          {loading ? '⌛' : '↻'} Refresh
+          <Icon name="refresh" /> {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
 
@@ -286,8 +288,8 @@ export default function RosterView() {
             .map(([position, group]) => (
               <div key={position}>
                 {/* Group heading */}
-                <div className="flex items-center gap-3 mb-3">
-                  <h3 className="font-cinzel text-xs tracking-widest uppercase text-primary whitespace-nowrap">
+                <div className="theme-actions mb-3">
+                  <h3 className="font-cinzel text-xs tracking-widest uppercase text-primary">
                     {position}
                   </h3>
                   <div className="flex-1 h-px bg-base-content/10" />

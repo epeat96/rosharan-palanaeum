@@ -12,11 +12,22 @@ services:
         condition: service_completed_successfully
     environment:
       NODE_ENV: production
-      # In-memory Torn limiter: one Node process and one replica only.
+      CSP_MODE: ${CSP_MODE:-enforce}
+      # One web process + one worker; shared DB admission bounds both processes.
       TORN_LIMIT_MODE: single-instance
       TORN_CLIENT_IP_MODE: shared
       DATABASE_URL: ${DATABASE_URL:?Provide a complete URI-encoded runtime DATABASE_URL}
       JWT_SECRET: ${JWT_SECRET:?Provide a random production JWT_SECRET}
+      SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:?Generate an independent session encryption key}
+      SESSION_ENCRYPTION_PREVIOUS_KEYS: ${SESSION_ENCRYPTION_PREVIOUS_KEYS:-}
+      SECURITY_AUDIT_DIR: ${WEB_SECURITY_AUDIT_DIR:-}
+      SECURITY_AUDIT_RETENTION_DAYS: ${SECURITY_AUDIT_RETENTION_DAYS:-7}
+      SECURITY_AUDIT_MAX_BYTES: ${SECURITY_AUDIT_MAX_BYTES:-10485760}
+      SECURITY_ALERT_WEBHOOK_URL: ${SECURITY_ALERT_WEBHOOK_URL:-}
+      SECURITY_ALERT_DENIAL_THRESHOLD: ${SECURITY_ALERT_DENIAL_THRESHOLD:-5}
+      SECURITY_ALERT_WINDOW_MS: ${SECURITY_ALERT_WINDOW_MS:-300000}
+      SECURITY_ALERT_COOLDOWN_MS: ${SECURITY_ALERT_COOLDOWN_MS:-60000}
+      SECURITY_ALERT_TIMEOUT_MS: ${SECURITY_ALERT_TIMEOUT_MS:-2000}
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -37,6 +48,53 @@ services:
       - "traefik.http.routers.rosharan-palanaeum.entrypoints=websecure"
       - "traefik.http.routers.rosharan-palanaeum.tls=true"
       - "traefik.http.services.rosharan-palanaeum.loadbalancer.server.port=4321"
+
+  import-worker:
+    image: rosharan-palanaeum:runtime
+    build:
+      context: .
+      target: runtime
+    command: [node, dist/import-worker/runner.mjs]
+    restart: unless-stopped
+    init: true
+    # Drain one bounded upstream page; lease recovery handles forced process loss.
+    stop_grace_period: 45s
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      TORN_LIMIT_MODE: single-instance
+      TORN_CLIENT_IP_MODE: shared
+      DATABASE_URL: ${DATABASE_URL:?Provide runtime DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET:?Provide production JWT_SECRET}
+      SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:?Provide independent session encryption key}
+      SESSION_ENCRYPTION_PREVIOUS_KEYS: ${SESSION_ENCRYPTION_PREVIOUS_KEYS:-}
+      SECURITY_AUDIT_DIR: ${WORKER_SECURITY_AUDIT_DIR:-}
+      SECURITY_AUDIT_RETENTION_DAYS: ${SECURITY_AUDIT_RETENTION_DAYS:-7}
+      SECURITY_AUDIT_MAX_BYTES: ${SECURITY_AUDIT_MAX_BYTES:-10485760}
+      SECURITY_ALERT_WEBHOOK_URL: ${SECURITY_ALERT_WEBHOOK_URL:-}
+      SECURITY_ALERT_DENIAL_THRESHOLD: ${SECURITY_ALERT_DENIAL_THRESHOLD:-5}
+      SECURITY_ALERT_WINDOW_MS: ${SECURITY_ALERT_WINDOW_MS:-300000}
+      SECURITY_ALERT_COOLDOWN_MS: ${SECURITY_ALERT_COOLDOWN_MS:-60000}
+      SECURITY_ALERT_TIMEOUT_MS: ${SECURITY_ALERT_TIMEOUT_MS:-2000}
+    # Probe runner heartbeat/DB state without starting another worker.
+    healthcheck:
+      test: [CMD, node, dist/import-worker/runner.mjs, --healthcheck]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 64
+    networks: [db-network, worker-egress]
 
   migrate:
     image: rosharan-palanaeum:migration
@@ -63,7 +121,7 @@ services:
     cpus: 0.5
 
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
     restart: unless-stopped
     environment:
       POSTGRES_USER: rosharan
@@ -90,6 +148,8 @@ networks:
     external: true
   db-network:
     internal: true
+  worker-egress:
+    driver: bridge
 
 volumes:
   pgdata:

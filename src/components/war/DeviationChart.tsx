@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid, ReferenceLine } from 'recharts';
 import type { MemberAttackMetrics, ReportMeta } from './types';
@@ -28,9 +29,9 @@ export const DeviationChart: React.FC<DeviationChartProps> = ({ members, meta })
 
   if (data.length === 0) {
     return (
-      <div className="card bg-base-300 border border-base-content/10 p-6 text-center text-base-content/60">
+      <div className="theme-panel-raised p-6 text-center text-base-content/60">
         <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-primary uppercase tracking-wider mb-2">
-          📊 Score Deviation from Faction Mean
+          <Icon name="chart" /> Score Deviation from Faction Mean
         </h3>
         No score deviation data available yet.
       </div>
@@ -39,8 +40,8 @@ export const DeviationChart: React.FC<DeviationChartProps> = ({ members, meta })
 
   const height = Math.max(350, data.length * 36 + 100);
   return (
-    <div className="card bg-base-300 border border-base-content/10 p-3 sm:p-4 shadow-md">
-      <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-primary uppercase tracking-wider mb-2">📊 Score Deviation from Faction Mean</h3>
+    <div className="theme-panel-raised p-3 sm:p-4">
+      <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-primary uppercase tracking-wider mb-2"><Icon name="chart" /> Score Deviation from Faction Mean</h3>
       <p className="text-sm text-base-content/80 mb-4">
         Faction mean: {mean.toFixed(1)} score points, averaged over members with positive scores (0 when none).
         Bars show score minus mean in points; percentage deviation is (score − mean) / mean × 100 (0% when the mean is 0).
@@ -52,8 +53,8 @@ export const DeviationChart: React.FC<DeviationChartProps> = ({ members, meta })
         <ResponsiveContainer width="100%" height={height}>
           <BarChart accessibilityLayer={false} layout="vertical" data={data} margin={{ top: 10, right: 15, left: 0, bottom: 15 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} horizontal={false} />
-            <XAxis type="number" stroke={chartColors.text} height={45} label={{ value: 'Deviation (score points)', position: 'insideBottom', offset: -5, fill: chartColors.text }} />
-            <YAxis dataKey="member" type="category" width={90} stroke={chartColors.text} tick={{ fontSize: 11 }} />
+            <XAxis tick={{ fontSize: 12 }} type="number" stroke={chartColors.text} height={45} label={{ value: 'Deviation (score points)', position: 'insideBottom', offset: -5, fill: chartColors.text, fontSize: 12 }} />
+            <YAxis dataKey="member" type="category" width={90} stroke={chartColors.text} tick={{ fontSize: 12 }} />
             <Tooltip formatter={value => typeof value === 'number' ? `${value.toFixed(1)} pts` : value}
               contentStyle={chartTooltipStyle} labelStyle={chartTooltipTextStyle} itemStyle={chartTooltipTextStyle}
               cursor={{ fill: chartGridColor }} />
@@ -66,7 +67,7 @@ export const DeviationChart: React.FC<DeviationChartProps> = ({ members, meta })
         </ResponsiveContainer>
       </div>
       <details className="mt-4">
-        <summary className="cursor-pointer text-primary font-semibold">View score and deviation data table</summary>
+        <summary className="cursor-pointer text-primary font-semibold py-2">View score and deviation data table</summary>
         <div className="overflow-x-auto mt-3" tabIndex={0} role="region" aria-label="Score and deviation data">
           <table className="table table-sm">
             <caption className="text-left text-sm text-base-content/80 pb-2">Score contributions / deviation contributions in points. Total deviation equals valid score minus faction mean.</caption>

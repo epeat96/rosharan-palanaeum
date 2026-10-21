@@ -39,35 +39,36 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
   </head>
 
   <body class="min-h-screen flex bg-base-200">
+    <a href="#main-content" class="skip-link">Skip to content</a>
     {!isAuthenticated ? <AuthGate client:load /> : <>
 
     <!-- Desktop Sidebar -->
     <Sidebar activeNav={activeNav} isAdmin={isAdmin} />
 
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col min-w-0">
+    <div class="app-content flex-1 flex flex-col min-w-0">
       <!-- Top Header (Mobile title + Desktop Profile) -->
-      <header class="navbar bg-base-100 shadow-sm border-b border-base-content/5 px-4 md:px-8">
+      <header class="app-header bg-base-100 border-b border-base-content/5 theme-safe-inline theme-safe-top">
         <!-- Mobile: just the title -->
-        <div class="navbar-start lg:hidden">
-          <a href={`${base}/`} class="header-title text-xl font-black tracking-widest uppercase">
+        <div class="min-w-0 lg:hidden">
+          <a href={`${base}/`} class="header-title block text-base sm:text-xl font-black tracking-wide uppercase">
             Rosharan Palanaeum
           </a>
         </div>
 
         <!-- User profile -->
-        <div class="navbar-end w-full lg:w-auto">
+        <div class="app-profile min-w-0 lg:ml-auto">
           <UserProfile client:only="react" />
         </div>
       </header>
 
       <!-- Main Content -->
-      <main class="flex-1 w-full mx-auto px-4 pt-4 pb-24 lg:py-8 lg:px-8 max-w-6xl">
+      <main id="main-content" tabindex="-1" class="flex-1 min-w-0 w-full mx-auto theme-safe-inline pt-4 pb-8 lg:py-8 lg:px-8 max-w-6xl">
         <slot />
       </main>
 
       <!-- Footer (Mobile only, desktop handled by sidebar) -->
-      <footer class="lg:hidden footer footer-center p-4 pb-20 bg-base-100 text-base-content/60 border-t border-base-content/5 text-xs">
+      <footer class="lg:hidden footer footer-center p-4 theme-safe-inline bg-base-100 text-base-content/60 border-t border-base-content/5 text-xs">
         <p class="font-[Cinzel,serif] tracking-widest">© Rosharan Alliance</p>
       </footer>
     </div>

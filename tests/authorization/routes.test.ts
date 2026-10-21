@@ -1,11 +1,11 @@
-import test from 'node:test';
+import test, {beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
 process.env.NODE_ENV = 'development';
 process.env.DATABASE_URL = 'postgresql://dummy:dummy@127.0.0.1:1/disposable';
 process.env.JWT_SECRET = 'authorization-test-only-secret-never-use-in-production';
-const { signJwt } = await import('../../src/lib/jwt');
+const { unitSessionToken: signJwt } = await import('../helpers/session-fixture');
 const { db } = await import('../../src/lib/db');
 const live = await import('../../src/pages/api/war/report');
 const list = await import('../../src/pages/api/war/reports/index');
@@ -15,6 +15,11 @@ const guides = await import('../../src/pages/api/guides');
 const me = await import('../../src/pages/api/users/me');
 const initDb = await import('../../src/pages/api/war/init-db');
 const dialect = new PgDialect();
+const {reportStore,snapshotSecret}=await import('../../src/lib/report-runtime');
+const {generateSnapshot,sealSnapshot,ReportError}=await import('../../src/lib/report-snapshot');
+beforeEach(t=>{if(!('mock' in t))throw new Error('Expected a test context');t.mock.method(globalThis,'fetch',async(input:any)=>Response.json(new URL(String(input)).pathname==='/v2/user'?{profile:{id:123},faction:{id:55523}}:{members:[{id:123,name:'Test',position:'Member'}]}));});
+async function snapshotToken(factionId=55523){return sealSnapshot(generateSnapshot([],[],{factionId,from:1,to:2,warId:null,outcome:'unknown',outcomeSource:'unspecified',generatedAt:1,rosterAt:1,roster:[],coverage:{status:'unknown',attacks:0,revives:0}}),snapshotSecret);}
+
 
 async function request(position: string | null = 'Member', body?: unknown, factionId = 55523) {
   const headers = new Headers({ 'Content-Type': 'application/json' });
@@ -26,6 +31,7 @@ async function request(position: string | null = 'Member', body?: unknown, facti
 }
 async function call(handler: any, req: Request, params = {}) { return handler({ request: req, params }); }
 function forbidDatabase(t: any) {
+  for(const name of ['save','load','list','archive','history'] as const)t.mock.method(reportStore,name,async()=>{throw new Error('SQL SECRET connection=postgres://secret');});
   for (const method of ['select', 'insert', 'delete'] as const) {
     t.mock.method(db, method, () => { throw new Error('SQL SECRET connection=postgres://secret'); });
   }
@@ -63,7 +69,7 @@ test('live report SQL includes session faction and time predicates', async t => 
   const queries: { sql: string; params: unknown[] }[] = [];
   t.mock.method(db, 'select', () => ({ from: () => ({ where: (predicate: any) => {
     queries.push(dialect.sqlToQuery(predicate));
-    return { orderBy: async () => [] };
+    return { orderBy: () => ({limit:async()=>[]}) };
   } }) }) as any);
   assert.equal((await call(live.GET, await request())).status, 200);
   assert.equal(queries.length, 2);
@@ -74,17 +80,9 @@ test('live report SQL includes session faction and time predicates', async t => 
 });
 
 test('same-name saved reports resolve by the verified session faction', async t => {
-  const queries: any[] = [];
-  t.mock.method(db, 'select', () => ({ from: () => ({ where: async (predicate: any) => {
-    const query = dialect.sqlToQuery(predicate);
-    queries.push(query);
-    return [{ data: { owner: query.params[1] } }];
-  } }) }) as any);
-  for (const factionId of [55523, 53765]) {
-    const response = await call(named.GET, await request('Member', undefined, factionId), { name: 'same-name' });
-    assert.deepEqual(await response.json(), { owner: factionId });
-  }
-  assert.deepEqual(queries.map(q => q.params), [['same-name', 55523], ['same-name', 53765]]);
+ const seen:number[]=[];t.mock.method(reportStore,'load',async(factionId:number,name:string,_revision?:number,byName?:boolean)=>{seen.push(factionId);assert.equal(name,'same-name');assert.equal(byName,true);return {owner:factionId};});
+ for(const factionId of [55523,53765])assert.deepEqual(await(await call(named.GET,await request('Member',undefined,factionId),{name:'same-name'})).json(),{owner:factionId});
+ assert.deepEqual(seen,[55523,53765]);
 });
 
 test('database errors are sanitized JSON with private caching and a correlation ID', async t => {
@@ -116,43 +114,22 @@ test('admin rejects invalid target shapes before querying or writing', async t =
   assert.equal(response.status, 400);
 });
 
-test('same-name save requires explicit overwrite intent', async t => {
-  t.mock.method(db, 'insert', () => ({ values: () => ({
-    onConflictDoNothing: () => ({ returning: async () => [] }),
-    onConflictDoUpdate: () => ({ returning: async () => [] }),
-  }) }) as any);
-  const response = await call(list.POST, await request('Leader', { name: 'same-name', data: {} }));
-  assert.equal(response.status, 409);
+test('report save requires explicit signed snapshot operation before storage', async t => {
+ forbidDatabase(t);
+ for(const body of [{name:'same-name',data:{}},{name:'same-name',overwrite:true,data:{}},{name:'same-name',snapshotToken:await snapshotToken()}])assert.equal((await call(list.POST,await request('Leader',body))).status,400);
 });
 
-test('explicit overwrite uses an atomic SQL condition that protects payout state', async t => {
-  let query: any;
-  const insert = db.insert.bind(db);
-  t.mock.method(db, 'select', () => { throw new Error('No select-then-upsert window'); });
-  t.mock.method(db, 'insert', (table: any) => ({ values: (values: any) => ({ onConflictDoUpdate: (options: any) => ({
-    returning: async (fields: any) => {
-      query = insert(table).values(values).onConflictDoUpdate(options).returning(fields).toSQL();
-      return [];
-    },
-  }) }) }) as any);
-  const response = await call(list.POST, await request('Leader', { name: 'same-name', data: {}, overwrite: true }));
-  assert.equal(response.status, 409);
-  assert.match(query.sql, /on conflict \("name","faction_id"\) do update set/);
-  assert.match(query.sql, /where "reports"\."data"->'payout' IS NULL OR "reports"\."data"->'payout' = 'null'::jsonb returning/);
+test('replacement requires a positive expected revision before storage', async t => {
+ forbidDatabase(t);
+ const response=await call(list.POST,await request('Leader',{name:'same-name',operation:'replace',id:'4d15de23-0bd4-4a4d-981c-71f2ba45d2f2',expectedRevision:0,snapshotToken:await snapshotToken()}));
+ assert.equal(response.status,400);
 });
 
-test('duplicate create uses one conflict-safe statement across name and faction', async t => {
-  let query: any;
-  const insert = db.insert.bind(db);
-  t.mock.method(db, 'select', () => { throw new Error('No select-then-insert race'); });
-  t.mock.method(db, 'insert', (table: any) => ({ values: (values: any) => ({ onConflictDoNothing: (options: any) => ({
-    returning: async (fields: any) => {
-      query = insert(table).values(values).onConflictDoNothing(options).returning(fields).toSQL();
-      return [];
-    },
-  }) }) }) as any);
-  assert.equal((await call(list.POST, await request('Leader', { name: 'same-name', data: {} }))).status, 409);
-  assert.match(query.sql, /on conflict \("name","faction_id"\) do nothing returning/);
+test('duplicate create preserves structured conflict identity for explicit review', async t => {
+ const existing={id:'4d15de23-0bd4-4a4d-981c-71f2ba45d2f2',name:'same-name',revision:2};
+ t.mock.method(reportStore,'save',async()=>{throw new ReportError(409,'Report already exists',existing);});
+ const response=await call(list.POST,await request('Leader',{name:'same-name',operation:'create',snapshotToken:await snapshotToken()}));
+ assert.equal(response.status,409);assert.deepEqual((await response.json()).existing,existing);
 });
 
 test('admin derives target name/faction from server roster, ignoring body association', async t => {
@@ -217,20 +194,14 @@ test('HTTP initialization is retired for every method without touching the datab
   }
 });
 
-test('leadership can save a new report and delete only within its session faction', async t => {
-  let inserted: any;
-  let deletion: any;
-  t.mock.method(db, 'insert', () => ({ values: (values: any) => {
-    inserted = values;
-    return { onConflictDoNothing: () => ({ returning: async () => [{ name: values.name }] }) };
-  } }) as any);
-  t.mock.method(db, 'delete', () => ({ where: (predicate: any) => { deletion = dialect.sqlToQuery(predicate); return { returning: async () => [{ name: 'new-report' }] }; } }) as any);
-  const source = { version: 1, from: 1, to: 2, warId: 'dummy-war', warResult: 'unknown' };
-  assert.equal((await call(list.POST, await request('Co-leader', { name: 'new-report', data: { warControlsSource: source } }, 53765))).status, 200);
-  assert.equal(inserted.faction_id, 53765);
-  assert.deepEqual(inserted.data.warControlsSource, source);
-  assert.equal((await call(named.DELETE, await request('Co-leader', undefined, 53765), { name: 'new-report' })).status, 200);
-  assert.deepEqual(deletion.params, ['new-report', 53765]);
+test('leadership saves signed snapshots and archives only within its session faction', async t => {
+ const report={id:'4d15de23-0bd4-4a4d-981c-71f2ba45d2f2',name:'new-report',revision:1};
+ t.mock.method(reportStore,'save',async(actor:any,input:any)=>{assert.equal(actor.factionId,53765);assert.equal(input.snapshot.meta.ourFactionId,53765);assert.equal(input.operation,'create');return report;});
+ t.mock.method(reportStore,'load',async(factionId:number,name:string)=>{assert.equal(factionId,53765);assert.equal(name,'new-report');return {report};});
+ t.mock.method(reportStore,'archive',async(actor:any,id:string,revision:number,archive:boolean)=>{assert.equal(actor.factionId,53765);assert.equal(id,report.id);assert.equal(revision,1);assert.equal(archive,true);return {...report,revision:2};});
+ assert.equal((await call(list.POST,await request('Co-leader',{name:'new-report',operation:'create',snapshotToken:await snapshotToken(53765)},53765))).status,200);
+ const req=await request('Co-leader',undefined,53765);const deletion=new Request(req.url+'&expectedRevision=1',{headers:req.headers,method:'DELETE'});
+ assert.equal((await call(named.DELETE,deletion,{name:'new-report'})).status,200);
 });
 
 test('report save cannot inject payout state through the general report endpoint', async t => {

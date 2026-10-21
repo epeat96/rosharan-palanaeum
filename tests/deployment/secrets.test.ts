@@ -27,9 +27,11 @@ test('production rejects old fallback token while valid tokens still round-trip'
     import assert from 'node:assert/strict';
     import { SignJWT } from 'jose';
     const { signJwt, verifyJwt } = await import('./src/lib/jwt.ts');
-    const payload = { id: 1, name: 'Kaladin', factionId: 2, position: 'Leader' };
+    const payload = { id: 1, name: 'Kaladin', factionId: 55523, position: 'Leader', sid:'11111111-1111-4111-8111-111111111111', jti:'x'.repeat(43) };
     const old = await new SignJWT(payload).setProtectedHeader({alg: 'HS256'}).sign(new TextEncoder().encode('${fallback}'));
     assert.equal(await verifyJwt(old), null);
+    const bare={...payload};delete bare.sid;delete bare.jti;
+    assert.equal(await verifyJwt(await signJwt(bare)),null,'legacy bare JWT cannot authenticate');
     assert.equal((await verifyJwt(await signJwt(payload))).id, 1);
   `, {});
   assert.equal(result.status, 0, result.stderr);

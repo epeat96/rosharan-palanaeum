@@ -1,0 +1,136 @@
+diff --git a/src/lib/request-body.ts b/src/lib/request-body.ts
+index c4dde85..a45c659 100644
+--- a/src/lib/request-body.ts
++++ b/src/lib/request-body.ts
+@@ -37,22 +37,36 @@ export async function readJsonBody(request: Request, options: { maxBytes: number
+       onAbort = () => reject(new RequestBodyError(499));
+       request.signal.addEventListener('abort', onAbort, { once: true });
+     });
+-    // A fixed byte buffer avoids per-chunk allocation growth for hostile tiny chunks.
+-    const buffer = new Uint8Array(maxBytes);
+-    let used = 0;
+-    while (true) {
+-      const { done, value } = await Promise.race([reader.read(), interrupted]);
+-      if (request.signal.aborted) throw new RequestBodyError(499);
++    // Race once for the entire operation; racing each tiny chunk would accumulate
++    // pending reactions on the deadline promise until the body finished.
++    const consume = async () => {
++      const buffer = new Uint8Array(maxBytes);
++      let used = 0;
++      let yieldAt = performance.now() + 4;
++      while (true) {
++        // Ready/empty chunks can otherwise monopolize the microtask queue and
++        // prevent network abort events or timer callbacks from ever running.
++        if (performance.now() >= yieldAt) {
++          await new Promise<void>(resolve => setTimeout(resolve, 0));
++          yieldAt = performance.now() + 4;
++        }
++        if (request.signal.aborted) throw new RequestBodyError(499);
++        if (performance.now() >= deadline) throw new RequestBodyError(408);
++        const { done, value } = await reader!.read();
++        if (request.signal.aborted) throw new RequestBodyError(499);
++        if (performance.now() >= deadline) throw new RequestBodyError(408);
++        if (done) break;
++        if (!(value instanceof Uint8Array)) throw new RequestBodyError(400);
++        if (value.byteLength > maxBytes - used) throw new RequestBodyError(413);
++        buffer.set(value, used);
++        used += value.byteLength;
++      }
++      const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, used));
++      const result: unknown = JSON.parse(text);
+       if (performance.now() >= deadline) throw new RequestBodyError(408);
+-      if (done) break;
+-      if (!(value instanceof Uint8Array)) throw new RequestBodyError(400);
+-      if (value.byteLength > maxBytes - used) throw new RequestBodyError(413);
+-      buffer.set(value, used);
+-      used += value.byteLength;
+-    }
+-    const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, used));
+-    const result: unknown = JSON.parse(text);
+-    if (performance.now() >= deadline) throw new RequestBodyError(408);
++      return result;
++    };
++    const result = await Promise.race([consume(), interrupted]);
+     complete = true;
+     return result;
+   } catch (error) {
+diff --git a/tests/contracts/request-body-memory.mjs b/tests/contracts/request-body-memory.mjs
+new file mode 100644
+index 0000000..a39c284
+--- /dev/null
++++ b/tests/contracts/request-body-memory.mjs
+@@ -0,0 +1,25 @@
++// Runs in a separate --expose-gc process so the contract test measures only this
++// reader, with chunks generated on demand rather than prebuffered by the fixture.
++import { pathToFileURL } from 'node:url';
++const { readJsonBody } = await import(pathToFileURL(process.argv[2]).href);
++const chunks = 300_000;
++let release;
++const paused = new Promise(resolve => { release = resolve; });
++let controller;
++let sent = 0;
++const stream = new ReadableStream({
++  start(value) { controller = value; },
++  pull(value) { if (sent++ < chunks) value.enqueue(Uint8Array.of(32)); else release(); },
++}, { highWaterMark: 0 });
++const request = new Request('http://fixture.test', { method: 'POST', body: stream, duplex: 'half' });
++global.gc();
++const before = process.memoryUsage().heapUsed;
++const work = readJsonBody(request, { maxBytes: chunks + 1, timeoutMs: 15000 });
++await paused;
++await new Promise(resolve => setImmediate(resolve));
++global.gc();
++const retained = process.memoryUsage().heapUsed - before;
++controller.enqueue(Uint8Array.of(48));
++controller.close();
++const value = await work;
++console.log(JSON.stringify({ chunks, retained, value }));
+diff --git a/tests/contracts/request-body-memory.test.ts b/tests/contracts/request-body-memory.test.ts
+new file mode 100644
+index 0000000..e04b5a9
+--- /dev/null
++++ b/tests/contracts/request-body-memory.test.ts
+@@ -0,0 +1,15 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { execFile } from 'node:child_process';
++import { promisify } from 'node:util';
++import { fileURLToPath } from 'node:url';
++
++test('300000 tiny chunks retain bounded heap while the request is still in flight', { timeout: 30000 }, async () => {
++  const module = process.env.BODY_READER_MODULE ?? fileURLToPath(new URL('../../src/lib/request-body.ts', import.meta.url));
++  const { stdout } = await promisify(execFile)(process.execPath, ['--expose-gc', '--import', 'tsx',
++    fileURLToPath(new URL('./request-body-memory.mjs', import.meta.url)), module]);
++  const result = JSON.parse(stdout);
++  assert.equal(result.value, 0);
++  assert.equal(result.chunks, 300000);
++  assert.ok(result.retained < 16 * 1024 * 1024, `Reader retained ${result.retained} heap bytes for a 300001-byte bounded body`);
++});
+diff --git a/tests/contracts/request-body.test.ts b/tests/contracts/request-body.test.ts
+index c9cabfd..984e004 100644
+--- a/tests/contracts/request-body.test.ts
++++ b/tests/contracts/request-body.test.ts
+@@ -93,3 +93,23 @@ test('invalid programmer limits are rejected before reading', async () => {
+     await assert.rejects(readJsonBody(new Request('http://fixture.test'), options), RangeError);
+   }
+ });
++
++test('endless immediately available empty chunks yield so a client abort can run', async () => {
++  const { readJsonBody } = await contract();
++  const abort = new AbortController();
++  let cancelled = false;
++  const stream = new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(0)); }, cancel() { cancelled = true; } });
++  const timer = setTimeout(() => abort.abort(), 5);
++  try {
++    await rejectsStatus(readJsonBody(request(stream, { signal: abort.signal }), { maxBytes: 100, timeoutMs: 200 }), 499);
++    assert.equal(cancelled, true);
++  } finally { clearTimeout(timer); }
++});
++
++test('endless empty chunks remain bounded by the wall-clock deadline', async () => {
++  const { readJsonBody } = await contract();
++  let cancelled = false;
++  const stream = new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(0)); }, cancel() { cancelled = true; } });
++  await rejectsStatus(readJsonBody(request(stream), { maxBytes: 100, timeoutMs: 20 }), 408);
++  assert.equal(cancelled, true);
++});

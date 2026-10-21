@@ -12,7 +12,7 @@ export async function disposablePostgres() {
   try {
     docker('run', '--detach', '--name', name, '--publish', '127.0.0.1::5432',
       '--env', 'POSTGRES_PASSWORD=transaction_fixture_dummy_password',
-      '--env', 'POSTGRES_DB=transaction_fixture', 'postgres:16-alpine');
+      '--env', 'POSTGRES_DB=transaction_fixture', 'postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea');
     const port = docker('port', name, '5432/tcp').match(/^127\.0\.0\.1:(\d+)$/)?.[1];
     if (!port) throw new Error('Expected an ephemeral loopback-only Postgres port');
     const url = `postgresql://postgres:transaction_fixture_dummy_password@127.0.0.1:${port}/transaction_fixture`;
@@ -23,7 +23,9 @@ export async function disposablePostgres() {
       catch { await new Promise(resolve => setTimeout(resolve, 100)); }
     }
     if (!ready) throw new Error('Disposable Postgres did not become ready');
-    for (const migration of ['0000_overconfident_proemial_gods', '0001_adorable_malice', '0002_burly_spacker_dave', '0003_productive_slayback']) {
+    const journal=JSON.parse(await readFile(new URL('../../drizzle/meta/_journal.json',import.meta.url),'utf8'));
+    for (const {tag:migration} of journal.entries) {
+      if(!/^\d{4}_[a-z0-9_]+$/.test(migration))throw new Error('Invalid committed fixture migration tag');
       await admin.query(await readFile(new URL(`../../drizzle/${migration}.sql`, import.meta.url), 'utf8'));
     }
     const fixtureAdmin = admin;

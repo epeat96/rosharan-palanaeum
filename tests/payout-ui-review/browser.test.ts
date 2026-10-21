@@ -24,14 +24,16 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
   let holdAfterCommit = false;
   let requestCount = 0;
   let conflict = false;
+  let permissionsUnavailable = false;
   let uncertainty: '500' | 'network' | undefined, committed = true;
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== new URL(base!).origin) return route.abort();
     if (!url.pathname.startsWith('/api/')) return route.continue();
-    if (url.pathname === '/api/users/me') return route.fulfill({ json: { id: 12345, name: 'Fixture leader', factionId: 55523, can_manage_reports: true, can_manage_payouts: true } });
-    if (url.pathname === '/api/war/reports') return route.fulfill({ json: Object.keys(reports).map((name, created_at) => ({ name, created_at })) });
-    if (url.pathname.startsWith('/api/war/reports/')) return route.fulfill({ json: reports[decodeURIComponent(url.pathname.split('/').at(-1)!)] });
+    if (url.pathname === '/api/users/me') return permissionsUnavailable ? route.fulfill({status:503,json:{error:'Unavailable'}}) : route.fulfill({ json: { id: 12345, name: 'Fixture leader', factionId: 55523, can_manage_reports: true, can_manage_payouts: true } });
+    if (url.pathname === '/api/war/import-jobs') return route.fulfill({json:{ok:true,jobs:[]}});
+    if (url.pathname === '/api/war/reports') return route.fulfill({ json: Object.keys(reports).map((name, created_at) => ({ id:name,name,revision:1,created_at,updated_at:created_at,archived_at:null,war_result:'unknown' })) });
+    if (url.pathname.startsWith('/api/war/reports/id/')) {const name=decodeURIComponent(url.pathname.split('/').at(-1)!);return route.fulfill({json:{...reports[name],report:{id:name,name,revision:1,created_at:1,updated_at:1,archived_at:null}}});}
     if (url.pathname === '/api/war/payouts') {
       const body = route.request().postDataJSON();
       requestCount++;
@@ -48,7 +50,11 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     }
     throw new Error(`Unexpected fixture API ${url.pathname}`);
   });
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).filter({ visible: true }).first();
+  const button = (name: string) => {
+    if (Object.hasOwn(reports,name)) return page.getByRole('button',{name:`Open ${name}`,exact:true});
+    const label=name.replace(/^[^A-Za-z]+/u,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    return page.getByRole('button').filter({hasText:new RegExp(`^(?:[^A-Za-z]+)?${label}$`,'i')}).filter({visible:true}).first();
+  };
   const links = () => page.locator('a').filter({ hasText: /^Open payment$/ });
   async function waitLinks(amount: number | null, paid = false) {
     await page.waitForFunction(({ amount, paid }) => {
@@ -58,7 +64,7 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
         : a.getAttribute('href')?.endsWith(`money=${amount}`));
     }, { amount, paid });
   }
-  async function toggle() { await button('Raw Data').click(); await page.getByRole('heading', { name: 'Raw Attacks' }).waitFor(); await button('Summary').click(); await page.getByText('Total Budget ($):', { exact: true }).waitFor(); }
+  async function toggle() { await button('Raw Data').click(); await page.getByText('Raw events are unavailable because this report has no verified source range.',{exact:true}).waitFor(); await button('Summary').click(); await page.getByText('Total Budget ($):', { exact: true }).waitFor(); }
   async function observePaymentHrefs() {
     await page.evaluate(() => {
       const state = window as typeof window & { payoutRestoredLinks?: string[]; payoutObserver?: MutationObserver };
@@ -205,7 +211,7 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
       assert.equal(await page.getByPlaceholder('0', { exact: true }).inputValue(), '10');
       assert.equal(await button('Retry Accept Payout').isDisabled(), true);
       await waitLinks(null);
-      const reloaded = page.waitForResponse(response => response.url().endsWith(`/api/war/reports/${draftName}`));
+      const reloaded = page.waitForResponse(response => response.url().endsWith(`/api/war/reports/id/${draftName}`));
       await button(draftName).click(); await reloaded;
       await page.waitForFunction(() => document.querySelector('button') !== null && !document.querySelector('[role=alert]'));
       assert.equal(await page.getByPlaceholder('0', { exact: true }).inputValue(), '10', 'same-report reload preserves draft');
@@ -214,6 +220,20 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
       await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Fixture correction');
       await button('Record correction as unpaid').click(); await waitLinks(10);
     }
+    // A committed ACK can arrive while capability lookup temporarily hides the
+    // report identity. Recovery must reconcile that ACK before enabling links.
+    heldAction='confirm';holdAfterCommit=true;
+    const outageStarted=new Promise<void>(resolve=>{heldStarted=resolve;});
+    await button('Confirm paid').click();await outageStarted;
+    permissionsUnavailable=true;
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('rosharan_session_changed',{detail:{reason:'permissions'}})));
+    await button('Retry permissions').waitFor();
+    await observePaymentHrefs();
+    const outageAcknowledged=page.waitForResponse(response=>response.url().endsWith('/api/war/payouts'));
+    heldAction=undefined;holdAfterCommit=false;release?.();await outageAcknowledged;
+    permissionsUnavailable=false;await button('Retry permissions').click();
+    await button('Correct status').waitFor();await waitLinks(null,true);
+    await assertNoRestoredLinks();
     if (process.env.PAYOUT_BROWSER_SCREENSHOT) await page.screenshot({ path: process.env.PAYOUT_BROWSER_SCREENSHOT, fullPage: true });
     assert.deepEqual(errors, []);
   } finally { release?.(); await browser.close(); }

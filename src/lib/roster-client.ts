@@ -10,23 +10,30 @@ export async function checkedRosterJson(response: Response): Promise<unknown> {
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+
+const safeInteger = (value: unknown, min: number) => typeof value === 'number' && Number.isSafeInteger(value) && value >= min;
+const text = (value: unknown, max: number, nonempty = true) => typeof value === 'string' && value.length <= max
+  && (!nonempty || value.trim().length > 0) && !/[\u0000-\u001f\u007f]/.test(value);
+const unsafeGroups = new Set(Object.getOwnPropertyNames(Object.prototype));
 
 function validMember(value: unknown) {
-  return isObject(value) && typeof value.id === 'number' && typeof value.name === 'string'
-    && typeof value.position === 'string' && typeof value.level === 'number'
-    && typeof value.days_in_faction === 'number' && isObject(value.status)
-    && typeof value.status.state === 'string' && isObject(value.last_action)
-    && typeof value.last_action.status === 'string' && typeof value.last_action.timestamp === 'number';
+  return isObject(value) && safeInteger(value.id, 1) && text(value.name, 100)
+    && text(value.position, 100) && !unsafeGroups.has(value.position as string)
+    && safeInteger(value.level, 1) && (value.level as number) <= 100
+    && safeInteger(value.days_in_faction, 0) && isObject(value.status)
+    && text(value.status.state, 50) && text(value.status.description, 1000, false)
+    && isObject(value.last_action) && ['Online', 'Idle', 'Offline'].includes(value.last_action.status as string)
+    && text(value.last_action.relative, 200, false) && safeInteger(value.last_action.timestamp, 0)
+    && typeof value.is_on_wall === 'boolean' && typeof value.is_in_oc === 'boolean';
 }
 
-export async function fetchFactionMembers<T>(faction: RosterFaction, base: string, key: string | null, fetcher: typeof fetch = fetch): Promise<T[]> {
-  if (!key) throw new Error('No API key found. Please complete authentication.');
+export async function fetchFactionMembers<T>(faction: RosterFaction, base: string, _legacyKey: string | null = null, fetcher: typeof fetch = fetch): Promise<T[]> {
   let response: Response;
   try {
     response = await fetcher(`${rosterBase(base)}/api/torn/faction/${faction.id}/members`, {
-      headers: { 'X-Torn-ApiKey': key }, credentials: 'same-origin',
+      credentials: 'same-origin', cache: 'no-store',
     });
   } catch { throw new Error('Network error fetching roster. Check your connection and retry.'); }
   const data = await checkedRosterJson(response);
@@ -35,7 +42,8 @@ export async function fetchFactionMembers<T>(faction: RosterFaction, base: strin
     if (isObject(error)) throw new Error(`Torn error ${error.code ?? ''}: ${error.error ?? 'Request failed.'}`);
     throw new Error(`API error: ${String(error)}`);
   }
-  if (!isObject(data) || !Array.isArray(data.members) || !data.members.every(validMember)) {
+  if (!isObject(data) || !Array.isArray(data.members) || !data.members.every(validMember) || data.members.length > 1000
+    || new Set(data.members.map(member => member.id)).size !== data.members.length) {
     throw new Error('Invalid roster response: expected a complete member list. Please retry.');
   }
   return data.members as T[];

@@ -1,4 +1,4 @@
-import { pgTable, bigint, text, integer, doublePrecision, boolean, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, bigint, text, integer, doublePrecision, boolean, jsonb } from 'drizzle-orm/pg-core';
 
 export const attacks = pgTable('attacks', {
   id: bigint('id', { mode: 'number' }).primaryKey(),
@@ -36,7 +36,10 @@ export const attacks = pgTable('attacks', {
   mod_warlord: doublePrecision('mod_warlord'),
 
   finishing_hit_effects: jsonb('finishing_hit_effects').default('[]'),
-});
+}, table => [
+  index('attacks_attacker_time_id_idx').on(table.attacker_faction_id, table.started, table.id),
+  index('attacks_defender_time_id_idx').on(table.defender_faction_id, table.started, table.id),
+]);
 
 export const revives = pgTable('revives', {
   id: bigint('id', { mode: 'number' }).primaryKey(),
@@ -60,11 +63,23 @@ export const revives = pgTable('revives', {
 
   success_chance: doublePrecision('success_chance'),
   result: text('result'),
-});
+}, table => [
+  index('revives_faction_time_id_idx').on(table.reviver_faction_id, table.timestamp, table.id),
+]);
 
-import { primaryKey } from 'drizzle-orm/pg-core';
+import { primaryKey, index, check } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 export const reports = pgTable('reports', {
+  id: uuid('id').defaultRandom().notNull().unique(),
+  revision: integer('revision').notNull().default(1),
+  updated_at: bigint('updated_at', { mode: 'number' }),
+  created_by: bigint('created_by', { mode: 'number' }),
+  updated_by: bigint('updated_by', { mode: 'number' }),
+  archived_at: bigint('archived_at', { mode: 'number' }),
+  parent_id: uuid('parent_id'),
+  snapshot_trust: text('snapshot_trust').notNull().default('legacy-unverified'),
+  versions: jsonb('versions').notNull().default([]),
   name: text('name').notNull(),
   faction_id: bigint('faction_id', { mode: 'number' }).notNull(),
   created_at: bigint('created_at', { mode: 'number' }),
@@ -72,7 +87,12 @@ export const reports = pgTable('reports', {
   war_result: text('war_result').default('unknown'),
 }, (table) => {
   return {
-    pk: primaryKey({ columns: [table.name, table.faction_id] })
+    pk: primaryKey({ columns: [table.name, table.faction_id] }),
+    historyIndex: index('reports_faction_history').on(table.faction_id, table.updated_at.desc(), table.id),
+    nameIndex: index('reports_faction_name').on(table.faction_id, sql`lower(${table.name})`),
+    revisionPositive: check('reports_revision_positive', sql`${table.revision} > 0`),
+    trustAllowed: check('reports_trust_allowed', sql`${table.snapshot_trust} IN ('legacy-unverified', 'server-generated')`),
+    versionsArray: check('reports_versions_array', sql`jsonb_typeof(${table.versions}) = 'array'`),
   }
 });
 
@@ -92,4 +112,12 @@ export const guides = pgTable('guides', {
   tags: jsonb('tags').$type<string[]>().default([]),
   featured: boolean('featured').default(false),
   content: text('content').notNull(),
+  revision: integer('revision').notNull().default(1),
+  updatedAt: bigint('updated_at', { mode: 'number' }),
+  updatedBy: bigint('updated_by', { mode: 'number' }),
+  updatedByName: text('updated_by_name'),
 });
+
+export { sessions } from "./session-schema";
+export { importJobs, importFactionState, importOwnership, importLegacyRetention, importClearPreviews } from './import-schema';
+export { tornSharedReservations, tornSharedAliases, tornSharedCooldowns } from './shared-torn-schema';

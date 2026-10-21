@@ -6,7 +6,7 @@ import { getCanEditGuides, serverError } from '../../lib/permissions';
 
 const auth = await getUserAuth(Astro.request);
 const loginBase = import.meta.env.BASE_URL.replace(/\/$/, '');
-if (!auth) return Astro.redirect(`${loginBase}/login`);
+if (!auth) return Astro.redirect(`${loginBase}/login?returnTo=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
 try {
   if (!await getCanEditGuides(auth)) return new Response('Forbidden', { status: 403 });
 } catch {
@@ -30,6 +30,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="divider text-xs tracking-widest uppercase font-['Cinzel',serif] text-primary mb-4">Knowledge Archives</div>
   </div>
 
-  <GuideEditor client:only="react" />
+  <GuideEditor client:only="react" owner={{ id: auth.id, factionId: auth.factionId }} />
 
 </BaseLayout>

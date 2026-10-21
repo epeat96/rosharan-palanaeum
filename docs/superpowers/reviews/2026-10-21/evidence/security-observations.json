@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-21",
+  "scope": "localhost only; synthetic JWT; no database writes or real Torn credentials",
+  "sessionReplay": {
+    "privatePageBeforeLogout": 200,
+    "logout": 200,
+    "privatePageWithCopiedTokenAfterLogout": 200
+  },
+  "crossOriginFormLogout": 403,
+  "npmAuditOmitDev": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "gitIgnore": {
+    ".envBU": false,
+    ".env.backup": false,
+    ".env.local": false
+  },
+  "envBackupContentsInspected": false
+}

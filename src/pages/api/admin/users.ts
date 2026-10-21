@@ -1,9 +1,11 @@
 import type { APIRoute } from 'astro';
-import { getUserAuth } from '../../../lib/auth';
-import { fetchTornApi } from '../../../lib/torn-api';
+import { getUserAuth, requireFreshUserAuth, getRequestTornKey, authRequestId } from '../../../lib/auth';
+import { fetchTornApiForRequest } from '../../../lib/torn-api';
 import { db } from '../../../lib/db';
 import { users } from '../../../lib/schema';
 import { inArray } from 'drizzle-orm';
+import { createPermissionMutationHandler } from '../../../lib/admin-permissions-handler';
+import { recordSecurityEvent } from '../../../lib/security-events';
 import { apiError, canManagePermissions, FAMILY_FACTION_IDS, jsonResponse, serverError } from '../../../lib/permissions';
 
 export const GET: APIRoute = async ({ request }) => {
@@ -18,44 +20,16 @@ export const GET: APIRoute = async ({ request }) => {
   }
 };
 
-export const POST: APIRoute = async ({ request }) => {
-  try {
-    const auth = await getUserAuth(request);
-    if (!auth) return apiError('Unauthorized', 401);
-    if (!canManagePermissions(auth)) return apiError('Forbidden', 403);
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== 'object' || !Number.isSafeInteger(body.userId) || body.userId <= 0 || typeof body.can_edit_guides !== 'boolean') {
-      return apiError('Invalid permission fields', 400);
-    }
-    const apiKey = request.headers.get('X-Torn-ApiKey')?.trim();
-    if (!apiKey) return apiError('API key required to verify target membership', 400);
-
-    // Never trust the caller's name/faction fields, even for existing database users.
-    let target: { id: number; faction_id: number; name: string } | null = null;
-    let rosterUnavailable = false;
-    for (const factionId of FAMILY_FACTION_IDS) {
-      const response = await fetchTornApi(`https://api.torn.com/v2/faction/${factionId}/members?key=${encodeURIComponent(apiKey)}`);
-      const data = await response.json().catch(() => null);
-      if (!response.ok || data?.error || !data?.members || typeof data.members !== 'object') {
-        rosterUnavailable = true;
-        continue;
-      }
-      const roster: unknown[] = Array.isArray(data.members) ? data.members
-        : Object.entries(data.members).map(([id, member]) => ({ ...(member as object), id: Number(id) }));
-      for (const member of roster) {
-        if (!member || typeof member !== 'object') continue;
-        const verified = member as { id?: unknown; name?: unknown };
-        if (verified.id === body.userId && typeof verified.name === 'string' && verified.name.trim()) {
-          if (target) return apiError('Target membership could not be verified', 502);
-          target = { id: body.userId, faction_id: factionId, name: verified.name };
-        }
-      }
-    }
-    if (!target) return apiError(rosterUnavailable ? 'Target membership could not be verified' : 'Target is not a family member', rosterUnavailable ? 502 : 403);
-    await db.insert(users).values({ ...target, can_edit_guides: body.can_edit_guides })
-      .onConflictDoUpdate({ target: users.id, set: { faction_id: target.faction_id, name: target.name, can_edit_guides: body.can_edit_guides } });
-    return jsonResponse({ success: true });
-  } catch {
-    return serverError('Update member permissions');
-  }
-};
+const mutatePermission = createPermissionMutationHandler({
+  authenticate: requireFreshUserAuth,
+  getKey: getRequestTornKey,
+  fetchRoster: (factionId, key, signal) => fetchTornApiForRequest(`https://api.torn.com/v2/faction/${factionId}/members?key=${encodeURIComponent(key)}`, key, signal),
+  persist: async row => {
+    await db.insert(users).values(row).onConflictDoUpdate({ target: users.id, set: {
+      faction_id: row.faction_id, name: row.name, can_edit_guides: row.can_edit_guides,
+    } });
+  },
+  recordEvent: recordSecurityEvent,
+  requestId: authRequestId,
+});
+export const POST: APIRoute = ({ request }) => mutatePermission(request);

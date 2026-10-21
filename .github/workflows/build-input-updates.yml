@@ -1,0 +1,27 @@
+name: Reviewed build input updates
+on:
+  schedule:
+    - cron: '11 9 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      - run: node scripts/update-build-inputs.mjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: reviewed-build-input-update-${{ github.sha }}
+          path: |
+            release-evidence/build-input-update.patch
+            release-evidence/build-input-update.json
+          if-no-files-found: error
+          retention-days: 30

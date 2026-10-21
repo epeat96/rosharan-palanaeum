@@ -1,0 +1,1986 @@
+{
+  "runId": "run_ed3d150be0e2",
+  "baseline": "fc3a415b94e4b6fec483ed1d60791bf4494d37e3",
+  "integrationBranch": "epeat96/audit-completion",
+  "tasks": [
+    {
+      "track": "sessions",
+      "issues": [
+        11,
+        12,
+        38,
+        45
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/sessions.md",
+      "taskId": "task_461e6d8ba62a",
+      "dispatchId": "ctx_7dc7fc60cbbc",
+      "state": "fixing",
+      "startReceipt": "/tmp/rosharan-audit-completion/sessions-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_461e6d8ba62a",
+        "dispatchId": "ctx_7dc7fc60cbbc",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-sessions"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_ab36dbf5-a54a-49d8-a1da-f76d425e9e1f",
+            "tabId": "02ca543b-af04-4fb6-944d-458b070f7374",
+            "leafId": "0d1d1c13-c178-4933-ac25-b44f264863d4"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_ab36dbf5-a54a-49d8-a1da-f76d425e9e1f",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "b72c0677-b2d8-42b2-9425-173548b47a2a",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "9a3ee3ba-25a5-43d4-836a-1b08e076bb80",
+          "generation": 43,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "b72c0677-b2d8-42b2-9425-173548b47a2a",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-sessions",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-sessions",
+      "agentHandle": "term_ab36dbf5-a54a-49d8-a1da-f76d425e9e1f",
+      "head": "4dec048dd84682104cbe84c22ad5d3b3278b6e01",
+      "ownedCommits": [
+        "baf85c8",
+        "0900187",
+        "836707b",
+        "81d317c",
+        "20a0905",
+        "4dec048dd84682104cbe84c22ad5d3b3278b6e01"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-sessions.md",
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_af40e425b409",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    },
+    {
+      "track": "imports",
+      "issues": [
+        19,
+        28
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/imports.md",
+      "taskId": "task_134651708e2a",
+      "dispatchId": "ctx_ced5abcf6a62",
+      "state": "fixing",
+      "startReceipt": "/tmp/rosharan-audit-completion/imports-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_134651708e2a",
+        "dispatchId": "ctx_ced5abcf6a62",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-imports"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_c29559ae-8eeb-4e0f-8d3c-bc47e2e551d1",
+            "tabId": "a539e27d-cde5-4f32-abc2-4ac68897c85c",
+            "leafId": "260d2d39-73eb-4ba7-854e-dcf0cc53143e"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_c29559ae-8eeb-4e0f-8d3c-bc47e2e551d1",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "9357fd2a-5072-40cf-a245-10692651dc49",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "eeccf5b5-e815-4b73-a11a-787dba71c783",
+          "generation": 44,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "9357fd2a-5072-40cf-a245-10692651dc49",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-imports",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-imports",
+      "agentHandle": "term_c29559ae-8eeb-4e0f-8d3c-bc47e2e551d1",
+      "head": "944a4e5",
+      "ownedCommits": [
+        "bc496b8",
+        "1d16e4e",
+        "676177f",
+        "122e6ba",
+        "944a4e5"
+      ],
+      "terminalDecision": "released",
+      "reportPath": "docs/superpowers/progress/2026-10-21-imports.md",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_d5d5b2a4d818",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    },
+    {
+      "track": "reports",
+      "issues": [
+        25,
+        29
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/reports.md",
+      "taskId": "task_2614b75763df",
+      "dispatchId": "ctx_d59a8f9736a0",
+      "state": "fixing",
+      "startReceipt": "/tmp/rosharan-audit-completion/reports-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_2614b75763df",
+        "dispatchId": "ctx_d59a8f9736a0",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-reports"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_05581267-4ed9-475b-8def-fadf040df144",
+            "tabId": "e6d17981-b1b5-40a1-a62a-1fb99ae9c44d",
+            "leafId": "bb2ec215-5e36-49cf-b6bc-4e58646655d4"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_05581267-4ed9-475b-8def-fadf040df144",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "b7ac98ce-d480-4eab-87ec-0d350ed967a3",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "bf096235-77ee-47b6-8179-9e9992a747c5",
+          "generation": 45,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "b7ac98ce-d480-4eab-87ec-0d350ed967a3",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-reports",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-reports",
+      "agentHandle": "term_05581267-4ed9-475b-8def-fadf040df144",
+      "head": "851ae2e2031053d6d6c9bdd6c2835ec7112fb932",
+      "ownedCommits": [
+        "0d8e42f",
+        "d206a04",
+        "352545d",
+        "3b09c39",
+        "e62f916",
+        "4b9793e",
+        "6a827f4",
+        "1003f9f",
+        "62c61cc",
+        "851ae2e2031053d6d6c9bdd6c2835ec7112fb932"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-reports.md",
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_3dfe26d66ab1",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    },
+    {
+      "track": "api-contracts",
+      "issues": [
+        15,
+        46
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/api-contracts.md",
+      "taskId": "task_fd3a7fe6dc2d",
+      "dispatchId": "ctx_9ef1366ad5c3",
+      "state": "fixing",
+      "startReceipt": "/tmp/rosharan-audit-completion/api-contracts-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_fd3a7fe6dc2d",
+        "dispatchId": "ctx_9ef1366ad5c3",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-api-contracts"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_6db837f6-d25e-4658-8111-bca6a6b8c256",
+            "tabId": "c2815691-dac0-4cd4-a60d-bfae529c493c",
+            "leafId": "b764cac6-0621-4f05-b2a8-c338def85dfa"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_6db837f6-d25e-4658-8111-bca6a6b8c256",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "7bc9ee04-0b7e-4d59-a3e3-c7441dc988b4",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "f6a061da-af29-4ac9-93d5-041f76ba0cd1",
+          "generation": 46,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "7bc9ee04-0b7e-4d59-a3e3-c7441dc988b4",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-api-contracts",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-api-contracts",
+      "agentHandle": "term_6db837f6-d25e-4658-8111-bca6a6b8c256",
+      "head": "e1c5ffc71dfc764c3831b410eb48250be1da1091",
+      "reportPath": "docs/superpowers/progress/2026-10-21-api-contracts.md",
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_fddb48878f94",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    },
+    {
+      "track": "guides",
+      "issues": [
+        36
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/guides.md",
+      "taskId": "task_be33486eda4e",
+      "dispatchId": "ctx_9ef1da0d5557",
+      "state": "fixing",
+      "startReceipt": "/tmp/rosharan-audit-completion/guides-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_be33486eda4e",
+        "dispatchId": "ctx_9ef1da0d5557",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-guides"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_8dcc2444-5df3-4d5a-8275-b66c9106aeef",
+            "tabId": "e4f8d9d3-b248-4d74-822d-d0ed748e1a82",
+            "leafId": "8e631ae7-9877-463f-aa35-f09da26d3b13"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_8dcc2444-5df3-4d5a-8275-b66c9106aeef",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "23e8dd18-309b-4897-a5ce-9591e8610d28",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "0bf1fed4-e7fd-4a0f-afa2-25d715f238f8",
+          "generation": 47,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "23e8dd18-309b-4897-a5ce-9591e8610d28",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-guides",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-guides",
+      "agentHandle": "term_8dcc2444-5df3-4d5a-8275-b66c9106aeef",
+      "head": "e7c25d65f317f6802ec3710a175a01cbf21ced29",
+      "ownedCommits": [
+        "c8cd1f70fadb4048518b03a21a635ebafb27b221",
+        "e7c25d65f317f6802ec3710a175a01cbf21ced29"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-guides.md",
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_103326c31c7c",
+      "findings": [
+        "Delayed identity verification can submit oldaccount draft undernewaccount",
+        "Revert-to-baseline leaves stale recoverable autosave",
+        "Initial401 then success never initializes draft recovery"
+      ],
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    },
+    {
+      "track": "mobile-design",
+      "issues": [
+        31,
+        32,
+        33,
+        34
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/mobile-design.md",
+      "taskId": "task_3dcf34b812a6",
+      "dispatchId": "ctx_60298ee5647a",
+      "state": "fixing",
+      "startReceipt": "/tmp/rosharan-audit-completion/mobile-design-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_3dcf34b812a6",
+        "dispatchId": "ctx_60298ee5647a",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-mobile-design"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_873010b3-4bfa-4e52-a991-d83494f9ea98",
+            "tabId": "3b58ebc2-ebbd-4b06-8d6a-e29ac07a22fd",
+            "leafId": "80dc7c4b-b017-4e27-b258-b003994c6e85"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_873010b3-4bfa-4e52-a991-d83494f9ea98",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "334387c0-a5a5-4ca8-bdc8-d79240115a8b",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "1a97240f-6be9-4970-9544-8f94687de7b0",
+          "generation": 48,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "334387c0-a5a5-4ca8-bdc8-d79240115a8b",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-mobile-design",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-mobile-design",
+      "agentHandle": "term_873010b3-4bfa-4e52-a991-d83494f9ea98",
+      "head": "43e2fbdffed26aef46469f469a5f5f4eb9b73b7f",
+      "ownedCommits": [
+        "cb3138c",
+        "b03f003",
+        "43e2fbdffed26aef46469f469a5f5f4eb9b73b7f"
+      ],
+      "terminalDecision": "released",
+      "reportPath": "docs/superpowers/progress/2026-10-21-mobile-design.md",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_f92f2c6ae7c9",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main",
+        "Issue31 manual screenreader",
+        "Issue34 physical device QA"
+      ]
+    },
+    {
+      "track": "war-ui",
+      "issues": [
+        30
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/war-ui.md",
+      "taskId": "task_a8467dcdeaa3",
+      "dispatchId": "ctx_c7f529cebf26",
+      "state": "reviewing",
+      "startReceipt": "/tmp/rosharan-audit-completion/war-ui-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_a8467dcdeaa3",
+        "dispatchId": "ctx_c7f529cebf26",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-war-ui"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_e3607aef-4e75-4d8b-a3ba-85f748885be5",
+            "tabId": "37ff2265-bb21-425c-b351-9447b0e6dfec",
+            "leafId": "90564299-9137-4f38-b799-b2928ed0bc44"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_e3607aef-4e75-4d8b-a3ba-85f748885be5",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "96fe00d6-ef8b-4f0a-8bc7-26582b4e1d47",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "ee0775bf-17ad-40ee-9679-1641cc1137a7",
+          "generation": 49,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "96fe00d6-ef8b-4f0a-8bc7-26582b4e1d47",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-war-ui",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-war-ui",
+      "agentHandle": "term_e3607aef-4e75-4d8b-a3ba-85f748885be5",
+      "head": "042be8c6217cbd905e8c3f8b8823911d76eba4e6",
+      "terminalDecision": "released",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    },
+    {
+      "track": "dashboard",
+      "issues": [
+        39
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/dashboard.md",
+      "taskId": "task_6b9a38cb3b0f",
+      "dispatchId": "ctx_1376c4ea2ddb",
+      "state": "reviewed_awaiting_integration",
+      "startReceipt": "/tmp/rosharan-audit-completion/dashboard-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_6b9a38cb3b0f",
+        "dispatchId": "ctx_1376c4ea2ddb",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-dashboard"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_23af89d5-235d-43e5-9622-f7f7ae7b840e",
+            "tabId": "e130bc0d-d1bb-405c-8c2d-1f3b8d9dd4e0",
+            "leafId": "3c5a7c57-6f44-4af0-bbb6-2de08f906c66"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_23af89d5-235d-43e5-9622-f7f7ae7b840e",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "7b053e91-809f-418a-8636-785991663b40",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "08daa177-162d-4c83-b535-d0747370700a",
+          "generation": 50,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "7b053e91-809f-418a-8636-785991663b40",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-dashboard",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-dashboard",
+      "agentHandle": "term_23af89d5-235d-43e5-9622-f7f7ae7b840e",
+      "head": "6d9db6359d43e257a6496faa23eed32f1f8e2b89",
+      "ownedCommits": [
+        "93c2588dd2481bb09a23f6e0a4c3b7a3ba647ace",
+        "11ed6f7",
+        "6d9db6359d43e257a6496faa23eed32f1f8e2b89"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-dashboard.md",
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_ad28a9c8421a",
+      "finding": "NonJSON401/403 bypass denialclassification and retain stale counts",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    },
+    {
+      "track": "audit-events",
+      "issues": [
+        59
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/audit-events.md",
+      "taskId": "task_7eb799d77d7f",
+      "dispatchId": "ctx_3f44a9b9f62d",
+      "state": "delivered_awaiting_review",
+      "startReceipt": "/tmp/rosharan-audit-completion/audit-events-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_7eb799d77d7f",
+        "dispatchId": "ctx_3f44a9b9f62d",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-audit-events"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_2d795213-f800-4422-bb0f-a7697bba3313",
+            "tabId": "4ddc0045-d6f8-4c63-8079-68f49e068a2c",
+            "leafId": "35b16ce0-a766-4c7e-8f63-bb6979f97724"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_2d795213-f800-4422-bb0f-a7697bba3313",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "e04aef58-7169-4b74-a419-0c4370a57ab1",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "3de90300-13e5-4803-bbd3-879d1fd95545",
+          "generation": 51,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "e04aef58-7169-4b74-a419-0c4370a57ab1",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-audit-events",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-audit-events",
+      "agentHandle": "term_2d795213-f800-4422-bb0f-a7697bba3313",
+      "head": "99dd96a22f7f42bad549afa405b13126fba7c526",
+      "ownedCommits": [
+        "500f8aff8cb1b5674d34925a04c2d8c54842cbba",
+        "204761421c511638a288158bda923997e1e6bc5d",
+        "ac29899714e999bfa82459756a72ac933ea0dcb4",
+        "c6c445f372ca4785f5ee64eebe05ffc8c93ee420",
+        "e84f32a",
+        "99dd96a22f7f42bad549afa405b13126fba7c526"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-audit-events.md",
+      "terminalDecision": "released",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    },
+    {
+      "track": "build-trust",
+      "issues": [
+        58,
+        60,
+        40
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/build-trust.md",
+      "taskId": "task_2259b4a45653",
+      "dispatchId": "ctx_ba5756b6c1e0",
+      "state": "reviewing",
+      "startReceipt": "/tmp/rosharan-audit-completion/build-trust-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_2259b4a45653",
+        "dispatchId": "ctx_ba5756b6c1e0",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-build-trust"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_e757366d-6ffe-4c22-8eca-3dd9e035662b",
+            "tabId": "9a90b0d4-6bc2-4902-b707-536f6f315328",
+            "leafId": "2c870f14-c355-43bd-b52e-964dcefda197"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_e757366d-6ffe-4c22-8eca-3dd9e035662b",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "a9dfdde7-f504-4d4d-96be-d155d2e0d227",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "dedd7f69-ae50-429f-a248-47e4efcd50bc",
+          "generation": 52,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "a9dfdde7-f504-4d4d-96be-d155d2e0d227",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-build-trust",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-build-trust",
+      "agentHandle": "term_e757366d-6ffe-4c22-8eca-3dd9e035662b",
+      "head": "bbd12ccd397c2008123a500dad87ff98483662bd",
+      "terminalDecision": "released",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    },
+    {
+      "track": "csp",
+      "issues": [
+        17
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/csp.md",
+      "taskId": "task_d16d18ae978e",
+      "dispatchId": "ctx_abafdedc959e",
+      "state": "reviewed_awaiting_integration",
+      "startReceipt": "/tmp/rosharan-audit-completion/csp-start.json",
+      "receipt": {
+        "runId": "run_ed3d150be0e2",
+        "taskId": "task_d16d18ae978e",
+        "dispatchId": "ctx_abafdedc959e",
+        "state": "ready",
+        "stage": "input_accepted",
+        "turnStart": "observed",
+        "setup": {
+          "requested": "skip",
+          "effective": "skip",
+          "source": "explicit_request",
+          "hookFound": false,
+          "startupPolicy": "start-immediately",
+          "state": "not_configured"
+        },
+        "launch": {
+          "requested": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "codex",
+            "model": null,
+            "effort": null
+          }
+        },
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "timeoutMs": 120000,
+        "effects": [
+          {
+            "kind": "worktree",
+            "action": "created_child",
+            "id": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-csp"
+          },
+          {
+            "kind": "terminal",
+            "role": "agent",
+            "action": "created",
+            "id": "term_b1d4f2b0-5332-4512-915e-ddc2a78f1b92",
+            "tabId": "9c2daa08-6877-461a-991d-46044a29a302",
+            "leafId": "93731492-0c88-4bbe-aa37-7160f41ab805"
+          },
+          {
+            "kind": "setup",
+            "action": "skip",
+            "requested": "skip",
+            "effective": "skip",
+            "source": "explicit_request",
+            "hookFound": false,
+            "startupPolicy": "start-immediately",
+            "state": "not_configured"
+          },
+          {
+            "kind": "dispatch_input",
+            "role": "agent",
+            "id": "term_b1d4f2b0-5332-4512-915e-ddc2a78f1b92",
+            "state": "accepted"
+          }
+        ],
+        "prompt": {
+          "requestId": "f31eea86-6aaa-4020-807f-ada56ba63565",
+          "stages": [
+            "input_accepted",
+            "turn_started"
+          ],
+          "provider": "codex",
+          "observation": "supported",
+          "processIncarnation": "06562c4c-134d-45c7-ba2a-3f1c55c576d2",
+          "generation": 53,
+          "baselineWorkingSequence": 1,
+          "baselineExplicitWorkingStartedAt": null,
+          "baselinePermissionSequence": 0
+        },
+        "residualResources": [],
+        "mutation": {
+          "requestId": "f31eea86-6aaa-4020-807f-ada56ba63565",
+          "replayed": false
+        }
+      },
+      "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-csp",
+      "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-csp",
+      "agentHandle": "term_b1d4f2b0-5332-4512-915e-ddc2a78f1b92",
+      "head": "41d8a05ac4d0143daccef2c2b1305ca5ce020b04",
+      "ownedCommits": [
+        "b768d513dc0e776e0c0eccd4b92a6f90a2184972",
+        "ddec345",
+        "41d8a05ac4d0143daccef2c2b1305ca5ce020b04"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-csp.md",
+      "terminalDecision": "released",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
+    }
+  ],
+  "rulings": [
+    {
+      "decision": "Use encrypted server-held Torn credentials with revocable sessions, rather than in-memory-only keys",
+      "reason": "Durable imports must resume across page and process lifecycle",
+      "costIfWrong": "Operational encryption-key management and migration complexity; reversible before deployment"
+    },
+    {
+      "decision": "Preserve the current main checkout and .envBU; integrate in an isolated branch",
+      "reason": "Avoid interfering with user local state",
+      "costIfWrong": "Additional worktree storage only"
+    },
+    {
+      "decision": "Standardize encryption env name SESSION_ENCRYPTION_KEY with optional SESSION_ENCRYPTION_PREVIOUS_KEYS",
+      "reason": "Session owner published the concrete contract; infrastructure adopts one naming scheme",
+      "costIfWrong": "Operator documentation/config revision before deploy"
+    },
+    {
+      "decision": "Generate one final schema migration after merging disjoint table/module changes",
+      "reason": "Parallel Drizzle journal/snapshot generation would conflict and risk lost schema history",
+      "costIfWrong": "Migration integration requires explicit review against every owner SQL proposal"
+    },
+    {
+      "decision": "Use shared PostgreSQL owner/key-alias upstream admission across independent web and import-job processes",
+      "reason": "A separate worker would otherwise double process-local owner quotas; imports owns narrow torn-api/shared budget changes",
+      "costIfWrong": "Additional DB admission latency/migration complexity; fail-closed outages must be tested"
+    },
+    {
+      "decision": "Preserve participant-authorized shared cache reads while purge removes only faction retention associations and orphaned raw rows",
+      "reason": "Retains documented family cache read behavior and protects shared/legacy data; ingestion ownership is not read authorization",
+      "costIfWrong": "Shared or legacy events may remain visible after purge; UI must explain separate removed-association and deleted-raw counts"
+    },
+    {
+      "topic": "Import expiry authorization linearization",
+      "decision": "Live expiry is checked after network proofs, after row-lock waits, and at final transaction SQL. Revoke/key replacement strictly serialized through commit. Accepted unavoidable interval from final SQL to commit without changing session expiry policy.",
+      "reason": "Strict database revocation/replacement ordering is possible with row locks; passage of time cannot be locked through the last SQL-to-COMMIT interval without new database machinery.",
+      "costIfWrong": "A page authorized at the last live check may commit just after wall-clock expiry; changing this contract would require policy/database work."
+    },
+    {
+      "topic": "Concurrent upstream dependency updates",
+      "decision": "Integrate origin/main02059f1 dependency-only PRs53-57 into isolated integration branch before final install/check/tests/build/images; preserve remote patches and original main worktree.",
+      "reason": "Accepted upstream security/maintenance patches must not be rolled back by an older audit branch.",
+      "costIfWrong": "New upstream behavior can expose compatibility failures; clean install, checks, builds and browser runs must use the merged versions."
+    },
+    {
+      "topic": "Native assistive technology limitation",
+      "decision": "Orca native provider cannot see/focus isolated Chromium window despite permissions. No global VoiceOver actions without proven own focus; browser AX/keyboard passed, manual screenreader criterion remains unverified.",
+      "reason": "Global VoiceOver shortcuts without proven focus could affect a user window; browser AX does not prove screenreader operation.",
+      "costIfWrong": "Manual acceptance remains open and requires hands-on testing in a working native environment."
+    },
+    {
+      "decision": "Keep the implemented session policy at 7-day absolute expiry, 12-hour idle expiry and at most 5-minute read-authority refresh; sensitive writes demand fresh authority.",
+      "reason": "A concrete, bounded authority and credential lifecycle is necessary for logout, demotion and durable jobs; read caching and privileged writes have different freshness needs.",
+      "costIfWrong": "More reauthentication or upstream traffic than desired; adjusting the policy requires coordinated tests and operator documentation.",
+      "recordedLate": true
+    },
+    {
+      "decision": "Logout revokes the captured server session and deletes its encrypted credential but emits no Set-Cookie deletion.",
+      "reason": "A delayed old logout response otherwise deletes a newer login cookie before JavaScript can fence it. The residual HttpOnly bearer is inert under mandatory live DB validation.",
+      "costIfWrong": "An expired/revoked identifier remains in the browser until replacement or cookie expiry; every future authentication path must continue validating server revocation.",
+      "recordedLate": true
+    },
+    {
+      "decision": "Baseline only the six exact independently inspected historical synthetic/false-positive secret-scan fingerprints, including one public Git object reference.",
+      "reason": "Immutable source and original-file blob comparison show dummy disposable fixtures or a public commit hash, while broad exclusions would hide future credentials.",
+      "costIfWrong": "Misclassification could suppress a real historical credential finding; revoke it and remove the exact exception if contrary evidence appears."
+    }
+  ],
+  "reviews": [
+    {
+      "track": "foundations",
+      "taskId": "task_2a9745b06a9a",
+      "dispatchId": "ctx_8717639b7742",
+      "state": "complete_changes_required",
+      "base": "13519c7",
+      "sourceCommits": [
+        "baf85c8",
+        "7581d3e",
+        "500f8aff8cb1b5674d34925a04c2d8c54842cbba"
+      ],
+      "receiptPath": "/tmp/rosharan-audit-completion/foundations-review-start.json",
+      "reportCommit": "88176b51d87e5e9a13d4359ac17d4e4becc3dde3",
+      "terminalNextOwner": "ctx_c27a058885d2"
+    },
+    {
+      "track": "foundation-rereview1",
+      "taskId": "task_0cda776d14db",
+      "dispatchId": "ctx_c27a058885d2",
+      "state": "complete_changes_required",
+      "reportCommit": "ed4acd12d1e9e6889d8d331c3b003fc773c312e8",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "dashboard",
+      "taskId": "task_07e49127c5c3",
+      "dispatchId": "ctx_bfa8a68453eb",
+      "state": "complete_changes_required",
+      "head": "6d9db6359d43e257a6496faa23eed32f1f8e2b89",
+      "reportCommit": "b8612d5",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "csp",
+      "taskId": "task_f69142a2d811",
+      "dispatchId": "ctx_19c99a10ef17",
+      "state": "clear",
+      "head": "41d8a05ac4d0143daccef2c2b1305ca5ce020b04",
+      "reportCommit": "905d8cb",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "guides",
+      "taskId": "task_31e3b91eeb61",
+      "dispatchId": "ctx_36a8d6fbad2b",
+      "state": "complete_changes_required",
+      "head": "e7c25d65f317f6802ec3710a175a01cbf21ced29",
+      "reportCommit": "162a5cbd0e33e5b3af7d2d7387f3f25012f7cb98",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "foundation-rereview2",
+      "taskId": "task_22bb5661a118",
+      "dispatchId": "ctx_5d77bcfa0a53",
+      "state": "clear",
+      "sourceCommits": [
+        "81d317cf323f311055dfc1d65029b3d4831aa6d5"
+      ],
+      "reportCommit": "2952fe3d4a34688c00a1873b7f5a8388af4eb57b",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "api-contracts",
+      "taskId": "task_85724c601afb",
+      "dispatchId": "ctx_c9fdf9d84932",
+      "state": "complete_changes_required",
+      "head": "e1c5ffc71dfc764c3831b410eb48250be1da1091",
+      "reportCommit": "59a4be69e8e916e575f870ee5a6c5ee60039406b",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "audit-events",
+      "taskId": "task_72f33161eef9",
+      "dispatchId": "ctx_fa516b1ec0b9",
+      "state": "complete_changes_required",
+      "head": "99dd96a22f7f42bad549afa405b13126fba7c526",
+      "reportCommit": "25fa638c749db08e527e1b906fe3210628c95016",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "mobile-design",
+      "taskId": "task_ba1333034830",
+      "dispatchId": "ctx_b658ee237805",
+      "state": "complete_changes_required",
+      "reportCommit": "f4d196bc79b24bfb0ea06fc170a05d416abcb50c",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "imports",
+      "taskId": "task_c1556837a7fc",
+      "dispatchId": "ctx_48140df0df91",
+      "state": "complete_changes_required",
+      "reportCommit": "c6c08309e03f89efeea457ead137e88fe31d1fc7",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "dashboard-rereview1",
+      "taskId": "task_77828a6f7d4b",
+      "dispatchId": "ctx_769dbc751723",
+      "state": "clear",
+      "reportCommit": "bc85aeec281cc0a0839eb9c7c2f0d7f59a6a51b6",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "sessions",
+      "taskId": "task_b4a52b307558",
+      "dispatchId": "ctx_ddfb3882bc8c",
+      "state": "complete_changes_required",
+      "reportCommit": "6ceeb2bf63015e2a3780df93f532555b8d2883b0",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "reports",
+      "taskId": "task_6d4a35283ca0",
+      "dispatchId": "ctx_a838db0eea2d",
+      "state": "complete_changes_required",
+      "reportCommit": "6b438443c525f3452270d2af668d8682284f94cc",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "guides-rereview1",
+      "taskId": "task_bdb835f62370",
+      "dispatchId": "ctx_9536726d2ed6",
+      "state": "complete_clear",
+      "reportCommit": "744f18f1deb91445a1e01acf139fb35ba5bae848",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "war-ui-review",
+      "taskId": "task_766c52b9be36",
+      "dispatchId": "ctx_3ad3da227dbb",
+      "state": "complete_changes_required",
+      "reportCommit": "9913e6b372209ae8a769e3c649a39e85063fa0d7",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "mobile-rereview1",
+      "taskId": "task_1143c68e2c48",
+      "dispatchId": "ctx_9cc1d50456b0",
+      "state": "complete_clear",
+      "reportCommit": "59b54fc78c6c4fb1c7ee1345ff3ed7e8eb066bf7",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "audit-rereview1",
+      "taskId": "task_a045b76a541e",
+      "dispatchId": "ctx_8a7ac2daefa1",
+      "state": "complete_clear",
+      "reportCommit": "db6dc1a7837ec5927c393c0dfb1999364bfaa042",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "api-rereview1",
+      "taskId": "task_d42e1dd84823",
+      "dispatchId": "ctx_35b8984ffaff",
+      "state": "complete_clear",
+      "reportCommit": "dce19e0e524444b85691ef20e2c1845997495768",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "reports-rereview1",
+      "taskId": "task_dcbfe363407c",
+      "dispatchId": "ctx_77a1579ad9c5",
+      "state": "complete_clear",
+      "reportCommit": "53c6fa22d978257c76fc83d6b52dc6081954c1ee",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "imports-rereview1",
+      "taskId": "task_dc32e117d4f2",
+      "dispatchId": "ctx_a294723dbd0b",
+      "state": "complete_clear",
+      "reportCommit": "83361947bbe9796135b52574501fc5ffede4a5e1",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "integration-audit-review",
+      "taskId": "task_f7e0797a06ba",
+      "dispatchId": "ctx_c2273792151b",
+      "state": "complete_changes_required",
+      "reportCommit": "2d8e96813a716f3be911f720d19858e5770a3f72",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "build-trust",
+      "taskId": "task_fc799a1d600f",
+      "dispatchId": "ctx_de58a465fe16",
+      "state": "complete_changes_required",
+      "reportCommit": "5617257d9fd14c4fea215a8d099b0c59d078471f",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "sessions-rereview1",
+      "taskId": "task_68e9eca50257",
+      "dispatchId": "ctx_38fd1cb99486",
+      "state": "complete_clear",
+      "reportCommit": "84d7b8757fd35c229a83fc49a4e89f5df95066ec",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "final-backend",
+      "taskId": "task_99a200b62641",
+      "dispatchId": "ctx_b409636fc327",
+      "state": "complete_changes_required",
+      "initialHead": "a2f4b883a4958be08ac1af157eba3d77d3f2c7fb",
+      "reportCommit": "ebd4dc3d9f25037705b5be93e686968af944cf31",
+      "terminalDecision": "released",
+      "findings": [
+        "B1",
+        "B2"
+      ]
+    },
+    {
+      "track": "build-trust-rereview1",
+      "taskId": "task_b8fa47a23fd3",
+      "dispatchId": "ctx_26b811cf7d4f",
+      "state": "complete_clear",
+      "reportCommit": "0c6425d081122adc4ae1731d263c77cb32b19cd5",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "final-product",
+      "taskId": "task_6fa644cc5444",
+      "dispatchId": "ctx_d6e6889407b6",
+      "state": "complete_changes_required",
+      "initialHead": "334906cfd2e86e707dd12a599f3a2385fa13b86f",
+      "reportCommit": "ab9dd2d09825b0a5ae6f1cb4922a1e958f8b3fdb",
+      "terminalDecision": "released",
+      "findings": [
+        "F1 archive origin",
+        "F2 verified library edit controls",
+        "F3 actual page headings"
+      ],
+      "warW1W4": "independently ADDRESSED"
+    },
+    {
+      "track": "final-fix-wave",
+      "taskId": "task_437677d4c767",
+      "dispatchId": "ctx_9439884e6f9b",
+      "state": "complete_clear",
+      "initialHead": "ac322793481635766d208cb01bc93186d1970b9d",
+      "reportCommit": "a0cdead09e3b6fdb40a55fffc6bd03e732608d6c",
+      "finalReviewedHead": "6f12a095b0e610ddc251b7e0927b3060024e675c",
+      "terminalDecision": "released"
+    }
+  ],
+  "sharedHelperCommits": {
+    "sessions": "baf85c8",
+    "requestBody": "7581d3e",
+    "securityEvents": "500f8aff8cb1b5674d34925a04c2d8c54842cbba"
+  },
+  "resourceGrants": [
+    {
+      "track": "csp",
+      "scope": "scoped production root/subpath Astro builds and Chromium probes"
+    },
+    {
+      "track": "build-trust",
+      "scope": "sequential runtime/migration image and scratch-context builds plus pinned scanner runs"
+    }
+  ],
+  "foundationFindings": [
+    {
+      "id": "F1",
+      "track": "sessions",
+      "summary": "Out-of-order refresh can restore stale leadership",
+      "round": 2,
+      "state": "cleared",
+      "fix": "81d317cf323f311055dfc1d65029b3d4831aa6d5",
+      "remaining": "Matching refresh_version Member result ignored by stale verified_at SQL CASE after delayed reservation"
+    },
+    {
+      "id": "F2",
+      "track": "api-contracts",
+      "summary": "Per-chunk shared-deadline race retains excess memory",
+      "round": 1,
+      "state": "cleared",
+      "fix": "a08114a",
+      "tests": "14reader tests + measured173015984B red/205848B green tiny-chunk retained heap"
+    },
+    {
+      "id": "F3",
+      "track": "audit-events",
+      "summary": "Coercible event enum can leak arbitrary object fields",
+      "round": 1,
+      "state": "cleared",
+      "fix": "ac29899714e999bfa82459756a72ac933ea0dcb4",
+      "tests": "29event tests + hostile discriminator/getter red-green;targeted tsc"
+    }
+  ],
+  "fixDispatches": [
+    {
+      "track": "dashboard",
+      "round": 1,
+      "taskId": "task_df1e7e2f90e4",
+      "dispatchId": "ctx_ad28a9c8421a",
+      "state": "complete_awaiting_review",
+      "head": "44f09ee19000d8b204ef156aca3d254fabea44f8",
+      "ownedCommits": [
+        "54cb042f0ff31f1a29ed4ff54cba8d3a6d472558",
+        "44f09ee19000d8b204ef156aca3d254fabea44f8"
+      ],
+      "terminalDecision": "released"
+    },
+    {
+      "track": "guides",
+      "round": 1,
+      "taskId": "task_53e4fdd06242",
+      "dispatchId": "ctx_103326c31c7c",
+      "state": "complete_awaiting_review",
+      "head": "819516ae297170e375e99720574c715425f2a159",
+      "ownedCommits": [
+        "5507352cfba2c36c48e31314d4547657644cf288",
+        "819516ae297170e375e99720574c715425f2a159"
+      ],
+      "terminalDecision": "released"
+    },
+    {
+      "track": "audit-events",
+      "round": 1,
+      "taskId": "task_c4a389e052ff",
+      "dispatchId": "ctx_7a0146e3f98e",
+      "state": "complete_awaiting_review",
+      "scope": "stderr backpressure/FIFO safe sink",
+      "head": "db6a2b8fbefb0b2a88d337326a60531ff9ae29ca",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "api-contracts",
+      "round": 1,
+      "taskId": "task_b8b7bea3dc2e",
+      "dispatchId": "ctx_fddb48878f94",
+      "state": "complete_awaiting_review",
+      "head": "202ba7372b803980bdbeccf59a083848ff80ea5a",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "mobile-design",
+      "round": 1,
+      "taskId": "task_984613fa156c",
+      "dispatchId": "ctx_f92f2c6ae7c9",
+      "state": "complete_awaiting_review",
+      "head": "3e2d411fa0119befbe916e065b85889e4986d025",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "imports",
+      "round": 1,
+      "taskId": "task_c74c86323d5d",
+      "dispatchId": "ctx_d5d5b2a4d818",
+      "state": "complete_awaiting_review",
+      "head": "628844cf5c391140256ece74ad6a4b854061fd81",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "sessions",
+      "round": 1,
+      "taskId": "task_5d789f1c2cb3",
+      "dispatchId": "ctx_af40e425b409",
+      "state": "complete_awaiting_review",
+      "head": "360ee14ecc81e90fa05482d77135562e798eb686",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "reports",
+      "round": 1,
+      "taskId": "task_b63de2215750",
+      "dispatchId": "ctx_3dfe26d66ab1",
+      "state": "complete_awaiting_review",
+      "head": "b4c678ed72c87e6cab354229ae82cdcb2053a783",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "war-ui",
+      "taskId": "task_2965f43d252c",
+      "dispatchId": "ctx_f207f4d171ff",
+      "state": "complete_awaiting_final_product_review",
+      "round": 1,
+      "head": "51d24ed",
+      "ownedCommits": [
+        "1d072bd",
+        "46ae266c5883362f2a54949071d8fea9f45cddc7",
+        "51d24ed"
+      ],
+      "terminalDecision": "released"
+    },
+    {
+      "track": "build-trust",
+      "round": 1,
+      "taskId": "task_e392c7beb9cd",
+      "dispatchId": "ctx_34ff0f648f04",
+      "state": "complete_awaiting_review",
+      "head": "c68abf3fe77d2d1d99ec9f3b6c3c17487359e120",
+      "terminalDecision": "released"
+    }
+  ],
+  "integrationCandidate": {
+    "taskId": "task_ee1cf707c9c4",
+    "dispatchId": "ctx_33758696b70d",
+    "state": "running",
+    "branch": "epeat96/audit2-integration",
+    "manifest": "docs/superpowers/specs/2026-10-21-integration-candidates.json",
+    "permissionAuditR1": "Neutral action adoption assigned integrator; final backend review required.",
+    "sourceGate": "All track and final wave source findings independently clear at6f12a09; canonical checks/images and remoteCI remain."
+  },
+  "nativeAccessibility": {
+    "taskId": "task_ab424716f94e",
+    "dispatchId": "ctx_8d7397818c12",
+    "state": "partial_manual_blocked",
+    "reportCommit": "a4f07b11b3a95c948ec6df03d45a41ff82be805a",
+    "terminalDecision": "released",
+    "criterion": "Issue31 manual screenreader remains unverified; browser keyboard/AX pass only."
+  },
+  "resourcesNote": "Historical ctx_8717639b7742 reports retained/ownership_transferred with no materialized resource; exact terminal observed orphaned/operator_close. Successor releases recorded. Final worker-release was processAction none, no live terminal retained.",
+  "finalFixWave": {
+    "taskId": "task_1faa540171f5",
+    "dispatchId": "ctx_4e686b196063",
+    "state": "review_clear",
+    "initialHead": "1174e36377f720a6150dc3eba870c98f46dcb0c3",
+    "knownFindings": [
+      "B1 stale report payout acceptance",
+      "B2 elevated worker startup role"
+    ],
+    "completeFindingListPending": false,
+    "productReviewer": "ctx_d6e6889407b6",
+    "backendReviewer": "ctx_b409636fc327",
+    "backendListComplete": true,
+    "completeFindings": [
+      "B1 stale payout acceptance binding",
+      "B2 worker role startup guard",
+      "F1 late archive acknowledgment origin",
+      "F2 verified library edit controls",
+      "F3 five actual route headings"
+    ],
+    "productListComplete": true,
+    "head": "de4712fff931f56270a0e2eb8d061583c44c282b",
+    "finalCode": "e31af11c0296e6521f01ef7edcb963fd2cbc9ff3",
+    "ownedCommits": [
+      "9ed22fa",
+      "47625f4",
+      "9267b3c",
+      "6a96b62",
+      "666c657",
+      "bf9cbd8",
+      "83a23d1",
+      "e31af11",
+      "2fb349d",
+      "de4712fff931f56270a0e2eb8d061583c44c282b"
+    ],
+    "terminalDecision": "released",
+    "reviewCommit": "a0cdead09e3b6fdb40a55fffc6bd03e732608d6c"
+  },
+  "manualAcceptance": {
+    "issue31": "Manual screenreader unverified; native window inaccessible; async user question pending.",
+    "issue34": "Physical mobile/safe-area/keyboard device QA remains unverified as explicitly required by issue validation notes; desktop viewport/geometry/reflow/reduced-motion evidence is separate."
+  },
+  "localPreview": {
+    "taskId": "task_b7fb3f7ee817",
+    "dispatchId": "ctx_7dae41dda4a7",
+    "state": "ready",
+    "initialHead": "6f12a095b0e610ddc251b7e0927b3060024e675c",
+    "httpPort": 4630,
+    "intentionalResources": "Dedicated synthetic DB and background dev server for requested local review; no worker terminal retention.",
+    "reportCommit": "b5626dacc5ef0b95269e6278c545d730a67cc6fc",
+    "terminalDecision": "released",
+    "url": "http://palanaeum-preview.localhost:4630",
+    "servedHead": "6f12a095b0e610ddc251b7e0927b3060024e675c",
+    "serverPid": 34084,
+    "processorPid": 34760,
+    "dbContainer": "audit2-local-preview-pg-20261021",
+    "dbPort": 32790,
+    "supportDir": "/tmp/audit2-local-preview-x4lcqs6d",
+    "cookieAliasIndependentlyVerified": true,
+    "manual31and34": "still unverified"
+  },
+  "coordinatorReviews": [
+    {
+      "range": "6f12a09..bcaf0e1",
+      "state": "clear_validation_only",
+      "report": "docs/superpowers/progress/2026-10-21-final-validation-adapters-review.md",
+      "commands": [
+        "node --check scripts/deployment-validate.mjs",
+        "git diff --check 6f12a09..bcaf0e1"
+      ]
+    },
+    {
+      "range": "bcaf0e1..8ae7bfb",
+      "state": "clear_fixture_only",
+      "report": "docs/superpowers/progress/2026-10-21-final-validation-adapters-review.md",
+      "command": "node --import tsx --test tests/integration-final/mobile-auth.test.ts"
+    }
+  ],
+  "legacyFixtureAdapter": {
+    "taskId": "task_de8891daabec",
+    "dispatchId": "ctx_2b67be5d62b2",
+    "state": "accepted_clear_released",
+    "initialHead": "8ae7bfbc08ba82b94bb75f136025ce41d971ceb8",
+    "scope": "Named obsolete optional test fixtures only; no production code.",
+    "ownedCommits": [
+      "1645db37c0f80035bd946c5ae457546b9a8c052f",
+      "5df3df7bfe6a3ea54517b12172c4451c66231e2b",
+      "3f48ed448c4be7b950fedeaf25b67b55fe782657",
+      "f946279a5fc55fd174a72ee279d6ed9d9706364b"
+    ],
+    "review": "2026-10-21-final-validation-adapters-review.md",
+    "report": "2026-10-21-legacy-fixtures.md"
+  },
+  "userIntegrationDecision": {
+    "decision": "Merge all other work; keep #31 and #34 open for manual QA",
+    "confirmedOn": "2026-10-21",
+    "apiKey": "User offered throwaway key; synthetic test acceptance sufficient, no key collected or real API call authorized/performed."
+  },
+  "paginationRegression": {
+    "taskId": "task_92ddb301a4df",
+    "dispatchId": "ctx_bd91e5b4aff6",
+    "state": "accepted_clear_released",
+    "redCommit": "79c06c86b26b9897bf5da1f1b6ffd3f538b36235",
+    "reason": "Actual initial search debounce can reset an already-selected page; narrow source owner and parent review.",
+    "sourceCommit": "20d1b154d7b7ba1449a7a8e647c78248c2dbf358",
+    "testCommit": "e83bd4975ca9731564f9456375a7ca678fe9d4d8",
+    "review": "2026-10-21-pagination-review.md",
+    "independentExecution": "3/3 actual React/Chromium passed, 0skip",
+    "reportCommit": "5a59ee971ef0952a0ac1cbeddc894d3d3c09baf8"
+  },
+  "publication": {
+    "pr": 61,
+    "url": "https://github.com/epeat96/rosharan-palanaeum/pull/61",
+    "publishedHead": "26c931d53424c9602338f120e8b7a45c6d217cea",
+    "state": "open_ci_validation_in_progress",
+    "closeOnMerge": [
+      11,
+      12,
+      15,
+      17,
+      19,
+      25,
+      28,
+      29,
+      30,
+      32,
+      33,
+      36,
+      38,
+      39,
+      40,
+      45,
+      46,
+      58,
+      59,
+      60
+    ],
+    "keepOpen": [
+      31,
+      34
+    ]
+  },
+  "cleanupInstruction": {
+    "instruction": "Delete idle worktrees as they finish and are merged",
+    "authorized": true,
+    "preserveWhileActive": [
+      "audit-completion",
+      "audit2-integration",
+      "audit2-linux-scanner",
+      "audit2-preview-snapshot"
+    ],
+    "candidateInventory": "/tmp/rosharan-audit-completion/worktrees-cleanup-status.json",
+    "initialCleanIdleCount": 42
+  },
+  "linuxScanner": {
+    "taskId": "task_61941e01fafe",
+    "dispatchId": "ctx_8ca5988a3fd9",
+    "state": "accepted_clear_retained_user_takeover",
+    "scope": "Linux UID/permissions only in scan-secrets and release-image with focused regression; failclosed security unchanged",
+    "remoteFirstRun": 39646137111,
+    "ownedCommits": [
+      "f75a0fbd35fc21adb86911f5b05ea72493084789",
+      "9ba778b6301dff28ac5612c47edb955315898a6a"
+    ],
+    "review": "2026-10-21-linux-scanner-review.md",
+    "independentChecks": "Gitleaks4/4 and Trivypermission1/1, zero skips; actualreleaseCIpending",
+    "cleanup": "worker-release returned retained/user_takeover; worker-show confirms user_owned terminal, no override or forced close."
+  },
+  "finalHistoryReview": {
+    "state": "exact_fingerprints_applied_independent_full_history_pass",
+    "review": "2026-10-21-secret-findings-review.md",
+    "fingerprints": [
+      {
+        "rule": "generic-api-key",
+        "file": "tests/base-client-review/client.test.ts",
+        "line": 15,
+        "commit": "3420848f35a12ba7cb53617262fb83db53143a70",
+        "reason": "Independently reviewed public ascending 16-hex sentinel already baselined at8767bbe;3420848 only moves it into VM storage and mocked login assertion. All fixture HTTP transport is synthetic; no live credential."
+      },
+      {
+        "rule": "generic-api-key",
+        "file": "tests/base-client-review/client.test.ts",
+        "line": 73,
+        "commit": "3420848f35a12ba7cb53617262fb83db53143a70",
+        "reason": "Independently reviewed public ascending 16-hex sentinel already baselined at8767bbe;3420848 only moves it into VM storage and mocked login assertion. All fixture HTTP transport is synthetic; no live credential."
+      }
+    ],
+    "sourceEvidence": "Immutable3420848 lines15/73 match already-reviewed original8767bbe ascending synthetic sentinel at16/79; VM mocks all HTTP.",
+    "verifiedAtCommit": "b95bfb30bd924230cf5bac05fa3fc028cd474205",
+    "unreviewedFindings": 0
+  },
+  "verifiedReleaseEvidence": {
+    "head": "0545449bca7f3567c9a23bb1cb546fdc1991076a",
+    "testedMerge": "ff633c175ad875b964af90c22aebced75cf66236",
+    "ciRun": 39648372783,
+    "releaseRun": 39648373120,
+    "runtime": {
+      "artifactId": 12368332768,
+      "imageDigest": "sha256:47f941837c842d17c8679ee7c7a7e2e2d1fb9a0b83e8ec421a6c7f2a9fdb735a",
+      "artifactZipDigest": "sha256:9b4cac73633d9443cebbf69d627f4610eb55c2037b8eb47bd5e9657f9f68b430",
+      "highCritical": 0
+    },
+    "migration": {
+      "artifactId": 12367698428,
+      "imageDigest": "sha256:836f8c1277f34db05391c33a4e00bd117f75450b875e6eb9a24becd6d3682f83",
+      "artifactZipDigest": "sha256:821ba68309da1eee4001d77e64c0efb73b89a12c0e6d44a7ecde84027870d59d",
+      "highCritical": 0
+    },
+    "secretRun": "5/5 regressions pass; actual20matches18baseline2reviewedrelocations pendingfinalbaseline",
+    "archiveVerification": "Official artifact ZIP digests, OCI archive identities, graph-bound provenance, SBOM image binding and complete package inventories verified by integrator; durable compact JSON archive retained."
+  },
+  "finalChecks": {
+    "applicationSource": "independent_clear",
+    "fullDiscoveredUnit": {
+      "total": 1018,
+      "passed": 924,
+      "failed": 0,
+      "explicitOptInSkips": 94
+    },
+    "eachBaseIntegration": {
+      "transactions": 13,
+      "database": 54,
+      "browser": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "populatedProductionFlow": {
+      "root": "1/1 passed",
+      "subpath": "1/1 passed",
+      "layoutSamples": 26,
+      "browserErrors": 0
+    },
+    "images": "both_official_linux_amd64_pass_no_findings_no_exceptions",
+    "remaining": "Final checkpoint CI, authorized merge and requested idle-worktree cleanup."
+  }
+}

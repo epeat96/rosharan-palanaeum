@@ -1,4 +1,4 @@
-import type { TierLabel } from '../../lib/warConfig';
+import type { TierLabel } from "../../lib/warConfig";
 
 export interface MemberAttackMetrics {
   attackerId: number;
@@ -41,6 +41,28 @@ export interface ReportMeta {
 }
 
 export interface ReportData {
+  snapshotToken?: string;
+  snapshotId?: string;
+  warResult?: "unknown" | "victory" | "defeat";
+  report?: {
+    id: string;
+    name: string;
+    revision: number;
+    created_at: number | null;
+    updated_at: number | null;
+    archived_at: number | null;
+  };
+  provenance?: {
+    version: number;
+    from: number;
+    to: number;
+    factionId: number;
+    warId: string | number | null;
+    outcome: "unknown" | "victory" | "defeat";
+    trust?: string;
+    coverage?: unknown;
+  };
+
   meta: ReportMeta;
   attacks: {
     total: number;
@@ -51,7 +73,7 @@ export interface ReportData {
     invalidOutside: number;
     uniqueAttackers: number;
     members: MemberAttackMetrics[];
-    raw: any[];
+    raw?: any[];
   };
   revives: {
     total: number;
@@ -59,7 +81,7 @@ export interface ReportData {
     failed: number;
     uniqueRevivers: number;
     members: MemberReviveMetrics[];
-    raw: any[];
+    raw?: any[];
   };
   payout?: PayoutPlan;
 }
@@ -88,7 +110,7 @@ export interface PayoutPlan {
 }
 
 export interface PayoutPaymentEvent {
-  action: 'confirm' | 'correct';
+  action: "confirm" | "correct";
   actorId: number;
   actor: string;
   at: string;

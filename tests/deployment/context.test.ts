@@ -7,22 +7,28 @@ import { spawnSync } from 'node:child_process';
 
 test('Docker excludes synthetic secrets and local artifacts before COPY', { skip: process.env.DEPLOYMENT_RUN_DOCKER_TESTS !== '1', timeout: 60000 }, () => {
   const dir = mkdtempSync(resolve(tmpdir(), 'deployment-context-'));
-  const image = `deployment-context-validation:${process.pid}`;
   try {
     copyFileSync('.dockerignore', resolve(dir, '.dockerignore'));
-    for (const name of ['.env', '.env.production', '.npmrc', 'nested/.npmrc', 'nested/.env', 'nested/.env.local', 'nested/tls.key', 'nested/auth.htpasswd', '.git/config', 'node_modules/cache', 'backups/example.dump']) {
+    const excluded = ['.env', '.envBU', '.env.backup', '.env.local', '.env.example.backup', '.env.production', '.npmrc', 'nested/.npmrc', 'nested/.env', 'nested/.envBU', 'nested/.env.backup', 'nested/deeper/.env.local', 'nested/tls.key', 'nested/auth.htpasswd', '.git/config', 'node_modules/cache', 'backups/example.dump'];
+    for (const name of excluded) {
       mkdirSync(resolve(dir, name, '..'), { recursive: true });
       writeFileSync(resolve(dir, name), 'SYNTHETIC_SECRET_MUST_BE_EXCLUDED');
     }
-    writeFileSync(resolve(dir, 'keep.txt'), 'expected build artifact');
-    writeFileSync(resolve(dir, 'Dockerfile'), 'FROM busybox:latest\nCOPY . /context\nRUN test -f /context/keep.txt && test ! -e /context/.env && test ! -e /context/.npmrc && test ! -e /context/nested/.npmrc && test ! -e /context/.env.production && test ! -e /context/nested/.env && test ! -e /context/nested/.env.local && test ! -e /context/nested/tls.key && test ! -e /context/nested/auth.htpasswd && test ! -e /context/.git && test ! -e /context/node_modules && test ! -e /context/backups\n');
-    const limiter = '/tmp/rosharan-orca-wave1/run-check.py';
-    const command = existsSync(limiter) ? 'python3' : 'docker';
-    const args = existsSync(limiter) ? [limiter, '--cwd', dir, '--', 'docker', 'build', '-t', image, '.'] : ['build', '-t', image, dir];
-    const result = spawnSync(command, args, { encoding: 'utf8', timeout: 55000 });
-    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+    for (const name of ['keep.txt', '.env.example', 'nested/.env.example']) {
+      mkdirSync(resolve(dir, name, '..'), {recursive: true});
+      writeFileSync(resolve(dir,name),'expected synthetic context artifact');
+    }
+    // Scratch COPY plus local exporter validates Docker's real ignore matcher
+    // without fetching/executing an unrelated mutable fixture image.
+    writeFileSync(resolve(dir, 'Dockerfile'), 'FROM scratch\nCOPY . /context\n');
+    const output = resolve(dir, '..', `context-export-${process.pid}`);
+    try {
+      const result = spawnSync('docker', ['buildx','build','--output',`type=local,dest=${output}`,dir], {encoding:'utf8',timeout:55000});
+      assert.equal(result.status,0,`${result.stdout}\n${result.stderr}`);
+      for (const name of excluded) assert.equal(existsSync(resolve(output,'context',name)),false,name);
+      for (const name of ['keep.txt','.env.example','nested/.env.example']) assert.equal(existsSync(resolve(output,'context',name)),true,name);
+    } finally {rmSync(output,{recursive:true,force:true});}
   } finally {
-    spawnSync('docker', ['image', 'rm', image], { encoding: 'utf8' });
     rmSync(dir, { recursive: true, force: true });
   }
 });

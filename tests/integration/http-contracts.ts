@@ -1,53 +1,107 @@
-// Explicit standalone smoke against an owned local fixture; never production.
+// Focused handler/middleware integration. Actual listening production HTTP is
+// owned by tests/integration-final/product-browser.test.ts; no second server harness.
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SignJWT } from 'jose';
-const origin = process.env.INTEGRATION_TEST_ORIGIN || 'http://127.0.0.1:4514';
-assert.match(origin, /^http:\/\/(127\.0\.0\.1|localhost):4514$/);
-const base = (process.env.BASE_PATH || '/').replace(/\/$/, '');
-assert.ok(base === '' || base === '/palanaeum');
-const secret = process.env.JWT_SECRET;
-assert.ok(secret, 'Use the local fixture signing secret');
-const token = (position: string, factionId = 55523) => new SignJWT({ id: 714, name: 'Fixture', factionId, position })
-  .setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('5m').sign(new TextEncoder().encode(secret));
-const member = await token('Member'), leader = await token('Leader'), outsider = await token('Leader', 999);
-const request = (path: string, jwt?: string, body?: unknown, key?: string) => fetch(`${origin}${base}${path}`, {
-  redirect: 'manual', method: body === undefined ? 'GET' : 'POST',
-  headers: { Origin: origin, 'Content-Type': 'application/json', ...(jwt ? { Cookie: `rosharan_jwt=${jwt}` } : {}), ...(key ? { 'X-Torn-ApiKey': key } : {}) },
-  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-});
-const privateResponse = (response: Response) => {
-  assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
-  assert.match(response.headers.get('Vary') || '', /Cookie/);
-};
-for (const path of ['/', '/war', '/admin', '/guides/new']) {
-  const response = await request(path); privateResponse(response);
-  assert.equal(response.status, 302); assert.equal(response.headers.get('Location'), `${base}/login`);
-}
-for (const jwt of [undefined, outsider]) {
-  for (const path of ['/api/war/report?from=1&to=2', '/api/war/get-war-times?warId=42', '/api/war/reports', '/api/users/me']) {
-    const response = await request(path, jwt); privateResponse(response); assert.equal(response.status, 401);
-    const data = await response.json(); assert.equal(data.requestId, response.headers.get('X-Request-Id'));
-  }
-}
-for (const path of ['/api/war/reports', '/api/war/payouts']) {
-  const response = await request(path, member, { name: 'must-not-write', data: {} });
-  privateResponse(response); assert.equal(response.status, 403);
-}
-for (const jwt of [member, leader]) {
-  const retired = await request('/api/war/init-db', jwt, {}); privateResponse(retired); assert.equal(retired.status, 410);
-  const page = await request('/war', jwt); privateResponse(page); assert.equal(page.status, 200);
-  assert.doesNotMatch(await page.text(), /href="\/\/|\/palanaeum\/\//);
-}
-const invalid = await request('/api/war/report?from=3&to=2', member); privateResponse(invalid); assert.equal(invalid.status, 400);
-const data = await invalid.json(); assert.equal(data.requestId, invalid.headers.get('X-Request-Id'));
-const login = await request('/login'); privateResponse(login); assert.equal(login.status, 200);
-assert.doesNotMatch(await login.text(), /<main|Info &amp; Guides|Access Control/);
-assert.equal((await request('/favicon.svg')).status, 200);
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+import ts from 'typescript';
+import { legacyRouteFixture } from '../helpers/legacy-route-fixture';
 
-const rejectedImport = await request('/api/war/fetch-attacks', member, { from: 1, to: 100 }, 'invalid-key!');
-assert.equal(rejectedImport.status, 400); privateResponse(rejectedImport);
-const importData = await rejectedImport.json();
-assert.equal(importData.ok, false); assert.equal(importData.partial, false); assert.equal(importData.inserted, 0);
-assert.equal(importData.failedRows, 0); assert.deepEqual(importData.resume, { from: 1, to: 100 });
-assert.equal(importData.requestId, rejectedImport.headers.get('X-Request-Id'));
-console.log(`Integrated HTTP contracts passed at ${origin}${base || '/'}: private gates, member/leader/outsider policy, retired migrations, canonical routes and correlation errors`);
+const enabled = process.env.RUN_HTTP_CONTRACTS_POSTGRES === '1';
+test('current middleware and HTTP handlers preserve private gates, roles, faction scope and invalid bodies with DB sessions', {
+  skip: enabled ? false : 'Set RUN_HTTP_CONTRACTS_POSTGRES=1 for a fresh Docker/Postgres fixture; actual browser HTTP: npm run test:smoke', timeout: 60000,
+}, async t => {
+  const fixture = await legacyRouteFixture(t);
+  try {
+    const auth = await import('../../src/lib/auth');
+    const permissions = await import('../../src/lib/permissions');
+    const report = await import('../../src/pages/api/war/report');
+    const times = await import('../../src/pages/api/war/get-war-times');
+    const reports = await import('../../src/pages/api/war/reports/index');
+    const payouts = await import('../../src/pages/api/war/payouts');
+    const me = await import('../../src/pages/api/users/me');
+    const retired = await import('../../src/pages/api/war/init-db');
+    const imports = await import('../../src/pages/api/war/fetch-attacks');
+    const actor = { id: 714, name: 'Fixture', factionId: 55523, position: 'Leader' };
+    const leader = await fixture.session(actor);
+    const member = await fixture.session({ ...actor, position: 'Member' });
+    const outsider = await fixture.session({ ...actor, id: 715 });
+    // Corrupt/out-of-family authority must invalidate a correctly signed token,
+    // rather than teaching production to accept an actor-only JWT.
+    await fixture.admin.query("UPDATE sessions SET authority=jsonb_set(authority,'{factionId}','999') WHERE id=$1", [outsider.id]);
+    const require = createRequire(new URL('../../src/middleware.ts', import.meta.url));
+    const privateResponse = (response: Response) => {
+      assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+      assert.match(response.headers.get('Vary') ?? '', /Cookie/);
+    };
+    for (const base of ['', '/palanaeum']) {
+      // Same compile-time BASE_URL substitution used by current middleware CI tests.
+      const source = readFileSync(new URL('../../src/middleware.ts', import.meta.url), 'utf8')
+        .replaceAll('import.meta.env.BASE_URL', JSON.stringify(base || '/')).replaceAll('import.meta.env.DEV', 'false');
+      const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+      const module = { exports: {} as any };
+      vm.runInNewContext(compiled, { module, exports: module.exports, Response, console, require(id: string) {
+        if (id === 'astro:middleware') return require('astro/middleware');
+        if (id === './lib/auth') return auth;
+        if (id === './lib/permissions') return permissions;
+        return require(id);
+      } });
+      const request = async (path: string, handler: any, token?: string, body?: unknown) => {
+        const url = new URL(`https://fixture.test${base}${path}`);
+        const request = new Request(url, { method: body === undefined ? 'GET' : 'POST', headers: {
+          'Content-Type': 'application/json', ...(token ? { Cookie: `rosharan_jwt=${token}` } : {}),
+        }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+        return module.exports.onRequest({ url, request,
+          redirect: (location: string, status: number) => new Response(null, { status, headers: { Location: location } }),
+        }, () => handler({ request })) as Promise<Response>;
+      };
+      // Exercise the actual public middleware boundary; rendering/static
+      // transport is covered by the existing production browser harness.
+      for (const path of ['/login', '/favicon.svg']) {
+        const response = await request(path, () => new Response('public route reached'));
+        assert.equal(response.status, 200); assert.equal(await response.text(), 'public route reached');
+        if (path === '/login') privateResponse(response);
+      }
+      for (const path of ['/', '/war', '/admin', '/guides/new']) {
+        const response = await request(path, () => assert.fail('Anonymous page must not render'));
+        privateResponse(response); assert.equal(response.status, 302);
+        const location = new URL(response.headers.get('Location')!, 'https://fixture.test');
+        assert.equal(location.pathname, `${base}/login`);
+        assert.equal(location.searchParams.get('returnTo'), `${base}${path}`);
+      }
+      for (const token of [undefined, outsider.token]) {
+        for (const [path, handler] of [
+          ['/api/war/report?from=1&to=2', report.GET], ['/api/war/get-war-times?warId=42', times.GET],
+          ['/api/war/reports', reports.GET], ['/api/users/me', me.GET],
+        ] as const) {
+          const response = await request(path, handler, token); privateResponse(response); assert.equal(response.status, 401);
+          assert.equal((await response.json()).requestId, response.headers.get('X-Request-Id'));
+        }
+      }
+      for (const [path, handler] of [['/api/war/reports', reports.POST], ['/api/war/payouts', payouts.POST]] as const) {
+        const response = await request(path, handler, member.token, { name: 'must-not-write', data: {} });
+        privateResponse(response); assert.equal(response.status, 403);
+      }
+      for (const token of [member.token, leader.token]) {
+        const response = await request('/api/war/init-db', retired.ALL, token, {});
+        privateResponse(response); assert.equal(response.status, 410);
+        const profile = await request('/api/users/me', me.GET, token);
+        privateResponse(profile); assert.equal(profile.status, 200);
+        assert.equal((await profile.json()).position, token === member.token ? 'Member' : 'Leader');
+      }
+      const invalid = await request('/api/war/report?from=3&to=2', report.GET, member.token);
+      privateResponse(invalid); assert.equal(invalid.status, 400);
+      assert.equal((await invalid.json()).requestId, invalid.headers.get('X-Request-Id'));
+      // The compatibility import URL now enqueues durable jobs. Old raw-key
+      // headers/counters are obsolete; typed invalid input must still fail closed.
+      const rejected = await request('/api/war/fetch-attacks', imports.POST, member.token, { from: 3, to: 2 });
+      privateResponse(rejected); assert.equal(rejected.status, 400);
+      const error = await rejected.json(); assert.equal(error.ok, false);
+      assert.equal(error.requestId, rejected.headers.get('X-Request-Id'));
+    }
+    assert.equal(Number((await fixture.admin.query('SELECT count(*) FROM reports')).rows[0].count), 0);
+    assert.equal(Number((await fixture.admin.query('SELECT count(*) FROM import_jobs')).rows[0].count), 0);
+    assert.ok((await fixture.admin.query('SELECT revoked_at FROM sessions WHERE id=$1', [outsider.id])).rows[0].revoked_at);
+  } finally { await fixture.close(); }
+});

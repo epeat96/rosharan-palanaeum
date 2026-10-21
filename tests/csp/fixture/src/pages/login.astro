@@ -1,0 +1,7 @@
+---
+import BaseLayout from '../../../../../src/layouts/BaseLayout.astro';
+import { getUserAuth } from '../../auth';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+if (await getUserAuth(Astro.request)) return Astro.redirect(`${base}/`);
+---
+<BaseLayout title="CSP login fixture" />

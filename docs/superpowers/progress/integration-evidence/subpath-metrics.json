@@ -1,0 +1,99 @@
+{
+  "metrics": [
+    {
+      "label": "login-320",
+      "width": 320,
+      "scroll": 320,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "editor-320",
+      "width": 320,
+      "scroll": 320,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "library-320",
+      "width": 320,
+      "scroll": 320,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "roster-320",
+      "width": 320,
+      "scroll": 320,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "admin-320",
+      "width": 320,
+      "scroll": 320,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "library-blocked-storage-320",
+      "width": 320,
+      "scroll": 320,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "war-320",
+      "width": 320,
+      "scroll": 320,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "dashboard-320",
+      "width": 320,
+      "scroll": 320,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "war-390",
+      "width": 390,
+      "scroll": 390,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "dashboard-390",
+      "width": 390,
+      "scroll": 390,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "war-landscape",
+      "width": 667,
+      "scroll": 667,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "dashboard-landscape",
+      "width": 667,
+      "scroll": 667,
+      "main": 1,
+      "h1": 1
+    },
+    {
+      "label": "dashboard-text200",
+      "width": 390,
+      "scroll": 390,
+      "main": 1,
+      "h1": 1
+    }
+  ],
+  "errors": [],
+  "syntheticUpstream": true,
+  "strictCsp": true,
+  "realEncryptedSessions": true
+}

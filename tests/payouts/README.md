@@ -1,21 +1,28 @@
 # Payout regressions
 
-Unit tests (no external services):
+Unit tests need no external services:
 
 ```sh
 node --import tsx --test tests/payouts/*.test.ts
 ```
 
-Integration tests only use the explicitly named disposable local fixture and dummy credentials, never DATABASE_URL. Start the container, then the Astro server with matching dummy environment:
+The following opt-ins create and remove their own UUID-named pinned PostgreSQL containers, use dynamic loopback ports and apply the entire committed migration journal. They ignore external database URLs; no server or preexisting schema is needed.
 
 ```sh
-docker run --detach --rm --name rosharan-payouts-fixture-20261013 -e POSTGRES_PASSWORD=payout_fixture_dummy -e POSTGRES_DB=payout_fixture -p 127.0.0.1:55406:5432 postgres:16-alpine
-DATABASE_URL=postgresql://postgres:payout_fixture_dummy@127.0.0.1:55406/payout_fixture JWT_SECRET=payout-fixture-dummy-secret npm exec astro dev -- --background --port 4506
-PAYOUT_HTTP_TEST=1 PAYOUT_TEST_DATABASE_URL=postgresql://postgres:payout_fixture_dummy@127.0.0.1:55406/payout_fixture node --import tsx --test --test-concurrency=1 tests/payouts/*.test.ts
-npm exec astro dev stop
-docker stop rosharan-payouts-fixture-20261013
+RUN_PAYOUT_POSTGRES=1 node --import tsx --test tests/payouts/postgres.test.ts
+RUN_PAYOUT_ROUTES_POSTGRES=1 node --import tsx --test tests/payouts/http-smoke.test.ts
 ```
 
-Browser QA needs an already-installed Playwright module (no added repository dependency). While Astro dev runs on 4506, run `PAYOUT_PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs node tests/payouts/run-browser.mjs`. The harness mounts the real PayoutPanel, mocks the capability/mutation endpoint, prevents every external payment navigation, and exercises the same seven scenarios at desktop and mobile sizes; it creates screenshots and removes its temporary bundle.
+`http-smoke.test.ts` now tests the actual handler with genuine encrypted, revocable PostgreSQL sessions via `databaseSessionToken`, shared admission and synthetic Torn HTTP responses. It validates saved report UUID/revision, role/faction/body boundaries, concurrent confirmations, correction conflicts and payment history. It does not start a listening HTTP server. Actual production transport at both bases belongs to `npm run test:smoke` and `tests/integration-final/product-browser.test.ts` under the integrator's owned fixtures/builds.
 
-During the parallel Orca fix wave, route installations, Astro build/check and browser builds through `python3 /tmp/rosharan-orca-wave1/run-check.py --cwd "$PWD" -- <command>` to respect the shared resource limit.
+The old fixed55406/4506 setup, `PAYOUT_HTTP_TEST`, `PAYOUT_TEST_DATABASE_URL`, `run-browser.mjs` and its obsolete bundled browser fixture are retired. `run-browser.mjs` fails with a replacement command; retirement is not a pass. Current 500/network mutation failures require reloading because persistence may have succeeded; the old assertion permitting an immediate retry was invalid.
+
+Reuse the supported mobile view fixture for focused client behavior:
+
+```sh
+RUN_PAYOUT_BROWSER=1 MOBILE_BASE_URL=http://127.0.0.1:<owned-port> node --test tests/payouts/browser.test.mjs
+```
+
+Start/stop that server with `tests/helpers/isolated-dev-server.mjs` as shown in [the theme fixture instructions](../theme/README.md). The test intercepts API responses, blocks external network/payment navigation, and checks member controls, editable 4xx drafts, payment navigation without mutation, and reflow at desktop/mobile widths. This is view evidence; the PG tests establish server authority and payment history. Current pending/uncertain acknowledgement/correction keyboard behavior is covered by `tests/mobile-design/browser.test.mjs`; actual persisted unknown acknowledgement is covered by `tests/integration-final/product-browser.test.ts`.
+
+Full coverage mapping and flags: [legacy fixture report](../../docs/superpowers/progress/2026-10-21-legacy-fixtures.md).

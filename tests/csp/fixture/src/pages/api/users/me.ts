@@ -1,0 +1,1 @@
+export const GET = () => Response.json({ id: 714, name: 'CSP fixture member', factionId: 55523, position: 'Leader', hasCredential: true, can_edit_guides: true, can_manage_reports: true, can_manage_payouts: true, can_manage_permissions: true });

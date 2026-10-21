@@ -1,72 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useSession, logoutSession } from '../lib/client-session';
 import { warControlsUrl } from '../lib/war-controls-state';
-
-const LS_VERIFIED   = 'rosharan_auth_verified';
-const LS_API_KEY    = 'rosharan_torn_api_key';
-const LS_PLAYER     = 'rosharan_player_name';
-const LS_PLAYER_ID  = 'rosharan_player_id';
-const LS_FACTION    = 'rosharan_faction_name';
-const LS_POSITION   = 'rosharan_faction_position';
-
 export default function UserProfile() {
-  const [playerName, setPlayerName] = useState<string | null>(null);
-
-  useEffect(() => {
-    const checkAuth = () => {
-      try {
-        if (localStorage.getItem(LS_VERIFIED) === 'true') {
-          setPlayerName(localStorage.getItem(LS_PLAYER));
-        } else {
-          setPlayerName(null);
-        }
-      } catch {
-        // ignore
-      }
-    };
-
-    checkAuth();
-    window.addEventListener('rosharan_auth_success', checkAuth);
-    return () => window.removeEventListener('rosharan_auth_success', checkAuth);
-  }, []);
-
-  const handleLogout = async () => {
-    try {
-      const apiKey = localStorage.getItem(LS_API_KEY);
-      await fetch(warControlsUrl(import.meta.env.BASE_URL, '/api/auth/logout'), {
-        method: 'POST',
-        headers: apiKey ? { 'X-Torn-ApiKey': apiKey } : {},
-      });
-
-      localStorage.removeItem(LS_VERIFIED);
-      localStorage.removeItem(LS_API_KEY);
-      localStorage.removeItem(LS_PLAYER);
-      localStorage.removeItem(LS_PLAYER_ID);
-      localStorage.removeItem(LS_FACTION);
-      localStorage.removeItem(LS_POSITION);
-      localStorage.removeItem('rosharan_faction_id');
-      localStorage.removeItem('rosharan_can_edit_guides');
-    } catch {}
-    // Reload the page so AuthGate reappears
-    window.location.reload();
-  };
-
-  if (!playerName) return null;
-
-  return (
-    <div className="flex items-center gap-3 text-sm">
-      <div className="text-right hidden sm:block">
-        <p className="font-bold text-base-content">{playerName}</p>
-        <p className="text-[0.65rem] tracking-widest uppercase opacity-80 font-cinzel text-primary">
-          Archivist
-        </p>
-      </div>
-      <button
-        onClick={handleLogout}
-        className="btn btn-ghost btn-sm font-cinzel text-xs tracking-wider uppercase"
-        title="Logout and clear API Key"
-      >
-        Leave
-      </button>
-    </div>
-  );
+  const session=useSession();const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  const base=import.meta.env.BASE_URL;
+  async function leave() {
+    setBusy(true);setError('');
+    const result=await logoutSession();
+    if(result.isCurrent()) {
+      if(result.success)window.location.assign(warControlsUrl(base,'/login'));
+      else setError('Local credentials cleared. Your server session may still be active. Retry sign-out.');
+    }
+    setBusy(false);
+  }
+  if(session.status==='loading')return <p role="status" className="text-sm">Checking session…</p>;
+  return <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm">
+    {session.user ? <p className="min-w-0 break-words font-bold">{session.user.name}</p> : !error && <a className="link min-h-11 inline-flex items-center" target="_blank" rel="noreferrer" title="Sign in in a new tab to keep your unsaved work here" href={warControlsUrl(base,`/login?reauth=1&returnTo=${encodeURIComponent(typeof window==='undefined'?'/':window.location.pathname+window.location.search)}`)}>Verify session</a>}
+    {(session.user || error) && <button onClick={leave} disabled={busy} className="btn btn-ghost min-h-11">{busy?'Leaving…':error?'Retry sign-out':'Leave'}</button>}
+    {error && <p role="alert" className="basis-full text-error break-words">{error}</p>}
+  </div>;
 }
