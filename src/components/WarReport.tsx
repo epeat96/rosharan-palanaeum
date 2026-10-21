@@ -705,10 +705,12 @@ export default function WarReport() {
       });
       // Compare the live updater's ID as well: an old A closure cannot archive B.
       setCurrentSaved((current) =>
-        current?.id === id && outcome === 'archived'
+        isArchiveOriginCurrent() && current?.id === id &&
+        visibleSavedContext.current.id === id && !visibleSavedContext.current.historical && outcome === 'archived'
           ? { ...current, archived_at: Date.now() } : current,
       );
-      setReport((current) => current && visibleSavedContext.current.id === id ? { ...current } : current);
+      setReport((current) => isArchiveOriginCurrent() && current && visibleSavedContext.current.id === id &&
+        !visibleSavedContext.current.historical ? { ...current } : current);
     },
     [isArchiveOriginCurrent],
   );
