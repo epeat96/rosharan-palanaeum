@@ -107,6 +107,10 @@ export const guides = pgTable('guides', {
   tags: jsonb('tags').$type<string[]>().default([]),
   featured: boolean('featured').default(false),
   content: text('content').notNull(),
+  revision: integer('revision').notNull().default(1),
+  updatedAt: bigint('updated_at', { mode: 'number' }),
+  updatedBy: bigint('updated_by', { mode: 'number' }),
+  updatedByName: text('updated_by_name'),
 });
 
 export { sessions } from "./session-schema";

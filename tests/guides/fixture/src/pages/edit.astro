@@ -1,0 +1,5 @@
+---
+export const prerender = false;
+import GuideEditor from '../../../../../src/components/GuideEditor';
+---
+<html lang="en"><head><title>Guide edit fixture</title></head><body><a href="/away">Leave editor</a><GuideEditor client:only="react" owner={{ id: 123, factionId: 55523 }} initialData={{ title:'Published title', slug:'stable', description:'Summary', content:'Original content', tags:['war'], featured:false, revision:Number(Astro.url.searchParams.get('revision') || 3) }} /></body></html>

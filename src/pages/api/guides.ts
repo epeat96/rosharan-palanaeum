@@ -1,29 +1,51 @@
 import type { APIRoute } from 'astro';
-import { getUserAuth } from '../../lib/auth';
+import { authRequestId, requireFreshUserAuth } from '../../lib/auth';
 import { db } from '../../lib/db';
-import { guides } from '../../lib/schema';
-import { apiError, getCanEditGuides, jsonResponse, serverError } from '../../lib/permissions';
+import { apiError, getCanEditGuides, jsonResponse, serverError, type UserAuth } from '../../lib/permissions';
+import { readJsonBody, RequestBodyError } from '../../lib/request-body';
+import { parseGuideFields, ValidationError, GUIDE_WRITE_MAX_BYTES } from '../../lib/api-validation';
+import { createGuide, updateGuide } from '../../lib/guide-store';
+import { recordSecurityEvent } from '../../lib/security-events';
 
-export const POST: APIRoute = async ({ request }) => {
+async function save(request: Request, editing: boolean): Promise<Response> {
+  const requestId = authRequestId(request);
+  let actor: UserAuth | null = null;
+  const finish = async (response: Response) => {
+    await recordSecurityEvent({ event: 'guide', action: editing ? 'guide_update' : 'guide_create',
+      outcome: response.ok ? 'success' : response.status >= 500 ? 'failure' : 'denied', requestId,
+      ...(actor ? { actorId: actor.id, factionId: actor.factionId } : {}), scope: { type: 'family' } });
+    return response;
+  };
+  const error = (message: string, status: number) => finish(apiError(message, status, requestId));
   try {
-    const auth = await getUserAuth(request);
-    if (!auth) return apiError('Unauthorized', 401);
-    if (!await getCanEditGuides(auth)) return apiError('Forbidden', 403);
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== 'object' || Array.isArray(body)) return apiError('Invalid JSON body', 400);
-    const { slug, title, description, tags = [], featured = false, content } = body;
-    if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 200 || slug === 'new'
-      || typeof title !== 'string' || !title.trim() || title.length > 300
-      || typeof description !== 'string' || !description.trim() || description.length > 2000
-      || typeof content !== 'string' || !content.trim() || content.length > 1000000
-      || !Array.isArray(tags) || tags.length > 30 || tags.some(tag => typeof tag !== 'string' || tag.length > 100)
-      || typeof featured !== 'boolean') {
-      return apiError('Invalid guide fields', 400);
+    actor = await requireFreshUserAuth(request);
+    if (!actor) return error('Unauthorized', 401);
+    if (!await getCanEditGuides(actor)) return error('Forbidden', 403);
+    const body = await readJsonBody(request, { maxBytes: GUIDE_WRITE_MAX_BYTES, timeoutMs: 10000 });
+    if (!editing && body && typeof body === 'object' && ('originalSlug' in body || 'expectedRevision' in body)) {
+      return error('Use Save Changes to update an existing guide', 400);
     }
-    await db.insert(guides).values({ slug, title, description, author: auth.name, pubDate: Date.now(), tags, featured, content })
-      .onConflictDoUpdate({ target: guides.slug, set: { title, description, tags, featured, content } });
-    return jsonResponse({ success: true, slug });
-  } catch {
-    return serverError('Save guide');
+    const fields = parseGuideFields(body);
+    if (!editing) {
+      const created = await createGuide(db, fields, actor);
+      return created ? finish(jsonResponse({ success: true, slug: created.slug, revision: created.revision }, 201, requestId))
+        : error('That URL slug already exists. Choose another slug; the existing guide was not changed.', 409);
+    }
+    const envelope = body as Record<string, unknown>;
+    if (typeof envelope.originalSlug !== 'string' || envelope.originalSlug !== fields.slug) {
+      return error('Published URL slugs are permanent. Keep the original slug.', 400);
+    }
+    if (!Number.isSafeInteger(envelope.expectedRevision) || Number(envelope.expectedRevision) < 1
+      || Number(envelope.expectedRevision) >= 2147483647) return error('A valid original guide revision is required', 400);
+    const result = await updateGuide(db, envelope.originalSlug, Number(envelope.expectedRevision), fields, actor);
+    if (result.kind === 'missing') return error('Guide not found', 404);
+    if (result.kind === 'conflict') return error('This guide changed since you opened it. Your draft is kept. Open the latest guide and compare before applying your changes.', 409);
+    if (result.kind === 'invalid-identity') return error('Published URL slugs are permanent', 400);
+    return finish(jsonResponse({ success: true, slug: result.guide.slug, revision: result.guide.revision, unchanged: result.kind === 'unchanged' }, 200, requestId));
+  } catch (caught) {
+    return caught instanceof RequestBodyError || caught instanceof ValidationError
+      ? error(caught.message, caught.status) : finish(serverError('Save guide', requestId));
   }
-};
+}
+export const POST: APIRoute = ({ request }) => save(request, false);
+export const PATCH: APIRoute = ({ request }) => save(request, true);
