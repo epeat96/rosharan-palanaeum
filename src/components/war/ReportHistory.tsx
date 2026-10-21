@@ -55,12 +55,14 @@ export function ReportHistory({
   onLoad,
   refreshKey,
   onArchived,
+  isOriginCurrent,
 }: {
   canManage: boolean;
   disabled: boolean;
   onLoad: (entry: SavedReportEntry, revision?: number) => void;
   refreshKey: number;
-  onArchived: (id: string) => void;
+  onArchived: (id: string, outcome?: 'archived' | 'unknown') => void;
+  isOriginCurrent: () => boolean;
 }) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -86,6 +88,21 @@ export function ReportHistory({
   } | null>(null);
   const [historyStatus, setHistoryStatus] = useState("");
   const historyAttempt = useRef(0);
+  const mounted = useRef(true);
+  const archiveAttempt = useRef(0);
+  const origin = useRef(isOriginCurrent);
+  origin.current = isOriginCurrent;
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; archiveAttempt.current++; historyAttempt.current++; };
+  }, []);
+  useEffect(() => {
+    archiveAttempt.current++;
+    operation.current = false;
+    setPending(false);
+    setConfirm(null);
+    setMessage('');
+  }, [isOriginCurrent]);
   useEffect(() => {
     const timer = setTimeout(() => {
       setQuery(search.trim());
@@ -124,8 +141,12 @@ export function ReportHistory({
     return () => controller.abort();
   }, [query, sort, direction, archived, offset, retry, refreshKey]);
   const changeArchive = async (entry: SavedReportEntry) => {
-    if (operation.current || disabled) return;
+    if (operation.current || disabled || !mounted.current || !isOriginCurrent()) return;
     operation.current = true;
+    const attempt = ++archiveAttempt.current;
+    const owner = isOriginCurrent;
+    const current = () => mounted.current && archiveAttempt.current === attempt && origin.current === owner && owner();
+    let uncertain = true;
     setPending(true);
     setMessage("");
     try {
@@ -139,11 +160,17 @@ export function ReportHistory({
           }),
         },
       );
+      if (!current()) return;
+      // A bounded 4xx refusal is known; transport/body/5xx failures may follow COMMIT.
+      uncertain = !(response.status >= 400 && response.status < 500 && response.status !== 408);
       const data = await response.json();
+      if (!current()) return;
       if (!response.ok)
         throw new Error(
           data.error || "Report changed. Reload history before trying again.",
         );
+      if (data?.ok !== true || data.id !== entry.id || !Number.isSafeInteger(data.revision))
+        throw new Error('Report update response could not be verified.');
       setConfirm(null);
       setRetry((value) => value + 1);
       if (!entry.archived_at) onArchived(entry.id);
@@ -153,16 +180,19 @@ export function ReportHistory({
           : "Report archived; it remains available in archived history.",
       );
     } catch (err) {
+      if (!current()) return;
+      if (uncertain) onArchived(entry.id, 'unknown');
       setConfirm(null);
       setMessage(
-        err instanceof Error
+        uncertain
+          ? 'Report update outcome is unconfirmed. Reload the saved report and history to reconcile before continuing.'
+          : err instanceof Error
           ? err.message
           : "Report update outcome unavailable. Reload history to reconcile.",
       );
       setRetry((value) => value + 1);
     } finally {
-      operation.current = false;
-      setPending(false);
+      if (current()) { operation.current = false; setPending(false); }
     }
   };
   const loadHistory = async (entry: SavedReportEntry, pageOffset = 0) => {

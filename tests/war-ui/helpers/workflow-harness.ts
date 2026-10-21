@@ -93,7 +93,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
       const name=decodeURIComponent(endpoint.split('/').at(-1)!);
       const body=JSON.parse(String(options.body));
       reports[name].archived_at=body.operation==='archive'?100:null;
-      return Response.json({ok:true,report:{id:name,name,revision:2,archived_at:reports[name].archived_at}});
+      return Response.json({ok:true,id:name,name,revision:2,archived_at:reports[name].archived_at});
     }
     if (endpoint.startsWith('/api/war/reports/')) {
       const name = decodeURIComponent(endpoint.split('?')[0].split('/').at(-1)!);

@@ -129,10 +129,12 @@ export default function WarReport() {
   const payoutOperation = useRef(0);
   const visibleIdentity = useRef<string | null>(null);
   const visibleSavedContext = useRef({
+    id: currentSaved?.id,
     name: currentReportName,
     historical: Boolean(historicalRevision),
   });
   visibleSavedContext.current = {
+    id: currentSaved?.id,
     name: currentReportName,
     historical: Boolean(historicalRevision),
   };
@@ -689,15 +691,26 @@ export default function WarReport() {
     Boolean(currentSaved?.archived_at) ||
     Boolean(payoutEntry?.requiresReload);
   const scopeKey = [warId, startDate, startTime, endDate, endTime].join("|");
+  const archiveGeneration = identityGeneration.current;
+  const isArchiveOriginCurrent = useCallback(() =>
+    mounted.current && Boolean(sessionIdentity) && sessionIdentityRef.current === sessionIdentity &&
+    identityGeneration.current === archiveGeneration, [sessionIdentity, archiveGeneration]);
   const onArchived = useCallback(
-    (id: string) => {
-      if (currentSaved?.id === id) {
-        setCurrentSaved((current) =>
-          current ? { ...current, archived_at: Date.now() } : null,
-        );
-      }
+    (id: string, outcome: 'archived' | 'unknown' = 'archived') => {
+      if (!isArchiveOriginCurrent() || visibleSavedContext.current.id !== id || visibleSavedContext.current.historical) return;
+      const identity = visibleIdentity.current;
+      const cached = identity ? payoutCache.current.get(identity) : undefined;
+      if (identity && cached) payoutCache.current.set(identity, {
+        ...cached, requiresReload: true, revision: cached.revision + 1,
+      });
+      // Compare the live updater's ID as well: an old A closure cannot archive B.
+      setCurrentSaved((current) =>
+        current?.id === id && outcome === 'archived'
+          ? { ...current, archived_at: Date.now() } : current,
+      );
+      setReport((current) => current && visibleSavedContext.current.id === id ? { ...current } : current);
     },
-    [currentSaved?.id],
+    [isArchiveOriginCurrent],
   );
 
   return (
@@ -1086,6 +1099,7 @@ export default function WarReport() {
         onLoad={loadSavedReport}
         refreshKey={historyRefresh}
         onArchived={onArchived}
+        isOriginCurrent={isArchiveOriginCurrent}
       />
       {canManageReports && (
         <RawDataDangerZone

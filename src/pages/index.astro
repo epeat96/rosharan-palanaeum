@@ -12,19 +12,21 @@ const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 <BaseLayout title="Info & Guides" description="Rosharan Alliance combat strategies and faction guides" activeNav="/">
   <div class="mb-6">
     <div class="divider text-xs tracking-widest uppercase font-['Cinzel',serif] text-primary mb-4">Knowledge Archives</div>
-    <h2 class="header-title text-3xl font-black text-center mb-4">Info & Guides</h2>
+    <h1 class="header-title text-3xl font-black text-center mb-4">Info & Guides</h1>
   </div>
 
   <GuideControls client:only="react" />
   <GuideLibrary guides={allGuides} searchParams={Astro.url.searchParams} base={base} />
 
   <script>
+    import { getSessionSnapshot, subscribeSession, refreshSession } from '../lib/client-session';
     function showGuideEditLinks() {
-      if (localStorage.getItem('rosharan_can_edit_guides') === 'true') {
-        document.querySelectorAll('.guide-edit-btn').forEach(el => el.classList.remove('hidden'));
-      }
+      const session = getSessionSnapshot();
+      const allowed = session.status === 'authenticated' && session.user?.can_edit_guides === true;
+      document.querySelectorAll('.guide-edit-btn').forEach(el => el.classList.toggle('hidden', !allowed));
     }
+    subscribeSession(showGuideEditLinks);
     showGuideEditLinks();
-    window.addEventListener('rosharan_auth_success', showGuideEditLinks);
+    void refreshSession();
   </script>
 </BaseLayout>
