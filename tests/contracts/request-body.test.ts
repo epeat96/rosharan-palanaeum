@@ -93,3 +93,23 @@ test('invalid programmer limits are rejected before reading', async () => {
     await assert.rejects(readJsonBody(new Request('http://fixture.test'), options), RangeError);
   }
 });
+
+test('endless immediately available empty chunks yield so a client abort can run', async () => {
+  const { readJsonBody } = await contract();
+  const abort = new AbortController();
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(0)); }, cancel() { cancelled = true; } });
+  const timer = setTimeout(() => abort.abort(), 5);
+  try {
+    await rejectsStatus(readJsonBody(request(stream, { signal: abort.signal }), { maxBytes: 100, timeoutMs: 200 }), 499);
+    assert.equal(cancelled, true);
+  } finally { clearTimeout(timer); }
+});
+
+test('endless empty chunks remain bounded by the wall-clock deadline', async () => {
+  const { readJsonBody } = await contract();
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(0)); }, cancel() { cancelled = true; } });
+  await rejectsStatus(readJsonBody(request(stream), { maxBytes: 100, timeoutMs: 20 }), 408);
+  assert.equal(cancelled, true);
+});

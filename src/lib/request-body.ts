@@ -42,7 +42,16 @@ export async function readJsonBody(request: Request, options: { maxBytes: number
     const consume = async () => {
       const buffer = new Uint8Array(maxBytes);
       let used = 0;
+      let yieldAt = performance.now() + 4;
       while (true) {
+        // Ready/empty chunks can otherwise monopolize the microtask queue and
+        // prevent network abort events or timer callbacks from ever running.
+        if (performance.now() >= yieldAt) {
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          yieldAt = performance.now() + 4;
+        }
+        if (request.signal.aborted) throw new RequestBodyError(499);
+        if (performance.now() >= deadline) throw new RequestBodyError(408);
         const { done, value } = await reader!.read();
         if (request.signal.aborted) throw new RequestBodyError(499);
         if (performance.now() >= deadline) throw new RequestBodyError(408);
