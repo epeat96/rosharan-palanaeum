@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import { readFile } from 'node:fs/promises';
+import { ReportStore } from '../../src/lib/report-store';
+import { generateSnapshot } from '../../src/lib/report-snapshot';
+import { updatePayoutLocked } from '../../src/lib/payout-store';
+import { applyPayoutMutation } from '../../src/lib/payout-service';
+const url = process.env.REPORT_TEST_DATABASE_URL;
+const actor = {id:99,name:'Leader',factionId:55523,position:'Leader'};
+const snapshot = () => generateSnapshot([], [], {factionId:55523,from:100,to:200,warId:null,outcome:'victory',outcomeSource:'leadership-override',generatedAt:200,rosterAt:200,roster:[{id:7,name:'Recruit',role:'Recruit'}],coverage:{status:'unknown',attacks:0,revives:0}});
+test('real PG conflicts, immutable revisions, archive recovery, bounded history and payout locks', {skip:!url}, async () => {
+  assert.equal(url, 'postgresql://postgres:reports_fixture_dummy@127.0.0.1:5463/reports_fixture');
+  const pool = new pg.Pool({connectionString:url});
+  try {
+    await pool.query('DROP TABLE IF EXISTS reports');
+    await pool.query('CREATE TABLE reports(name text NOT NULL,faction_id bigint NOT NULL,created_at bigint,data jsonb,war_result text DEFAULT \'unknown\',PRIMARY KEY(name,faction_id))');
+    await pool.query(await readFile(new URL('../../drizzle/pending/reports.sql',import.meta.url),'utf8'));
+    const store = new ReportStore(pool);
+    const created = await store.save(actor,{operation:'create',name:'War',snapshot:snapshot()});
+    await assert.rejects(store.save(actor,{operation:'create',name:'War',snapshot:snapshot()}),{status:409});
+    const results = await Promise.allSettled([1,2].map(() => store.save(actor,{operation:'replace',id:created.id,name:'War',expectedRevision:1,snapshot:snapshot()})));
+    assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+    assert.equal((results.find(r=>r.status==='rejected') as PromiseRejectedResult).reason.status,409);
+    assert.equal((await store.load(actor.factionId,created.id,1)).report.revision,1);
+    assert.equal((await store.history(actor.factionId,created.id,{limit:1,offset:0})).length,1);
+    await assert.rejects(store.load(53765,created.id),{status:404});
+    await store.archive(actor,created.id,2,true);
+    assert.equal((await store.list(actor.factionId,{limit:10,offset:0,q:'',sort:'updated',direction:'desc',archived:'active'})).rows.length,0);
+    assert.equal((await store.load(actor.factionId,created.id)).report.archived_at !== null,true);
+    await store.archive(actor,created.id,3,false);
+    const payout = {action:'accept',budget:10,remainder:0,distribution:[{memberId:7,amount:10,enabled:true,shares:1}]};
+    await updatePayoutLocked(pool,'War',actor.factionId,data=>applyPayoutMutation(data,payout,actor,'2026-10-21'));
+    await assert.rejects(store.save(actor,{operation:'replace',id:created.id,name:'War',expectedRevision:4,snapshot:snapshot()}),{status:409});
+    const version = await store.save(actor,{operation:'version',id:created.id,name:'War v2',expectedRevision:4,snapshot:snapshot()});
+    assert.notEqual(version.id,created.id);
+    await store.archive(actor,created.id,4,true);
+    await updatePayoutLocked(pool,'War',actor.factionId,data=>applyPayoutMutation(data,{action:'confirm',memberId:7,expectedRevision:0},actor,'2026-10-21'));
+    assert.equal((await store.load(actor.factionId,created.id)).payout.distribution[0].paid,true);
+    assert.equal((await store.list(actor.factionId,{limit:1,offset:0,q:'War',sort:'name',direction:'asc',archived:'all'})).hasMore,true);
+    const first = await store.load(actor.factionId,created.id,1);
+    assert.equal(first.payout,undefined);
+  } finally { await pool.end(); }
+});

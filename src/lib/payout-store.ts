@@ -12,9 +12,14 @@ export async function updatePayoutLocked(
   mutate: (report: unknown) => PayoutPlan,
 ): Promise<PayoutPlan> {
   return runDbTransaction(pool, async connection => {
-    const result = await connection.query('SELECT data FROM reports WHERE name = $1 AND faction_id = $2 FOR UPDATE', [name, factionId]);
+    const result = await connection.query('SELECT data, snapshot_trust, archived_at FROM reports WHERE name = $1 AND faction_id = $2 FOR UPDATE', [name, factionId]);
     if (!result.rows.length) throw new PayoutError(404, 'Report not found. Save the report before accepting payouts.');
-    const payout = mutate(result.rows[0].data);
+    const row = result.rows[0];
+    // Trust comes from the server-owned column, never arbitrary legacy JSON.
+    const payout = mutate({ ...row.data,
+      provenance: { ...row.data?.provenance, trust: row.snapshot_trust === 'server-generated' ? 'server-generated' : 'legacy-unverified' },
+      reportArchived: row.archived_at != null,
+    });
     await connection.query("UPDATE reports SET data = jsonb_set(data, '{payout}', $3::jsonb, true) WHERE name = $1 AND faction_id = $2", [name, factionId, JSON.stringify(payout)]);
     return payout;
   });

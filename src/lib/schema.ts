@@ -1,4 +1,4 @@
-import { pgTable, bigint, text, integer, doublePrecision, boolean, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, bigint, text, integer, doublePrecision, boolean, jsonb } from 'drizzle-orm/pg-core';
 
 export const attacks = pgTable('attacks', {
   id: bigint('id', { mode: 'number' }).primaryKey(),
@@ -65,6 +65,15 @@ export const revives = pgTable('revives', {
 import { primaryKey } from 'drizzle-orm/pg-core';
 
 export const reports = pgTable('reports', {
+  id: uuid('id').defaultRandom().notNull().unique(),
+  revision: integer('revision').notNull().default(1),
+  updated_at: bigint('updated_at', { mode: 'number' }),
+  created_by: bigint('created_by', { mode: 'number' }),
+  updated_by: bigint('updated_by', { mode: 'number' }),
+  archived_at: bigint('archived_at', { mode: 'number' }),
+  parent_id: uuid('parent_id'),
+  snapshot_trust: text('snapshot_trust').notNull().default('legacy-unverified'),
+  versions: jsonb('versions').notNull().default([]),
   name: text('name').notNull(),
   faction_id: bigint('faction_id', { mode: 'number' }).notNull(),
   created_at: bigint('created_at', { mode: 'number' }),
