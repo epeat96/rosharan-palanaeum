@@ -87,6 +87,8 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | final B1/B2 fix wave | `9ed22fa505956f902f02a40abf5844806bf6d8bf` | `b2ddd5f7aed5efcb3f622d03653f306cad7c0293` |
 | final B1/B2 fix wave | `47625f4550e1e991e0a1254e60036d6f35094dcd` | `8c2a938c46e43dc2aa9482891bb7c1c99b97e6e9` |
 | final B1/B2 fix wave | `9267b3cfe89c8b02ae4a91f64d12ed0bc9f6fc86` | `dc2bd4006a50d62a119b38e6ed2048c1c40362fc` |
+| final archive/library fix wave | `6a96b62a56ee791627a813f2ee4dac3f526bffb3` | `82dfc9346eeb3f70818ea7acd3b03ecc54ff7fb2` |
+| final archive/library fix wave | `666c6579c021804f44eb4e31111d935bd42a4d27` | `ac322793481635766d208cb01bc93186d1970b9d` |
 
 ## Checkpoints
 
@@ -134,6 +136,10 @@ Generated `0004_audit_completion.sql` once from merged exports: all 14 tables. R
 Report backfill changes only the provenance member in object snapshots. All accepted payout distribution, acknowledgement, uncertain-outcome and revision JSON fields remain byte-equivalent as JSON values; actual pg_dump restoration tests passed, including exact nested payout values. Generated unique constraint for reports.id is equivalent to proposed unique index. Descending nullable indexes explicitly use NULLS LAST to match final exported schema. No new ownership or editors are invented.
 
 ## Validation and resources
+
+- Actual combined production source at `ac322793481635766d208cb01bc93186d1970b9d`: root and `/palanaeum` production builds + bundled worker exit0; `INTEGRATION_BROWSER=1 BASE_PATH=<base> CI_TEST_DATABASE_URL=postgresql://rosharan_ci:ci-only@127.0.0.1:5459/rosharan_ci node --import tsx --test tests/integration-final/product-browser.test.ts`: each1/1 pass,0skip (19.1s each). All13 layout metrics per base: width=scrollWidth, one main and one h1; errors=[] at320/390/667x320 and200% text. Native screenreader and physical-device behavior remain UNVERIFIED.
+- Actual production test covers all prepared populated seams, including new stale payout acceptance409, current acceptance/unknown confirmation acknowledgment barrier, real bundled DML worker for both faction jobs and conservative dual-owner/legacy purges, root library edit controls with blocked storage, heading adapters, reauthentication and cross-tab account changes. Actual middleware/recorder HTTP negatives cover anonymous/invalid cookies, expired session durable revoke, denied refresh, repository42501 failure with shared response/access/operation/lifecycle UUIDs; all Torn calls synthetic and no real payment navigation/recipient contact.
+- Inspected actual root screenshot evidence for200% text dashboard and blocked-storage library: content reflows within width and verified Add/Edit affordances render. Provisional pre-fix h1 screenshot retained separately under integration-evidence/provisional, not treated as final acceptance.
 
 - `npm run audit:prod`: exit0, found0vulnerabilities on final installed upstream dependency lock.
 
