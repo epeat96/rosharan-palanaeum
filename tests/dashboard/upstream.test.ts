@@ -18,3 +18,19 @@ for (const [status, data, kind] of [
   await assert.rejects(() => loadDashboardRoster(55523, 'synthetic', async () => Response.json(data, { status })),
     (error: unknown) => error instanceof DashboardSourceError && error.kind === kind);
 });
+
+for (const [status, kind] of [[401, 'reconnect'], [403, 'permission']] as const) {
+  for (const [format, body] of [['empty', ''], ['HTML', '<html><body>Access denied</body></html>']] as const) {
+    test(`upstream ${status} with ${format} body has explicit ${kind} recovery`, async () => {
+      await assert.rejects(() => loadDashboardRoster(55523, 'synthetic', async () => new Response(body, { status })),
+        (error: unknown) => error instanceof DashboardSourceError && error.kind === kind);
+    });
+  }
+}
+
+for (const status of [200, 503]) {
+  test(`upstream ${status} with malformed JSON remains unavailable`, async () => {
+    await assert.rejects(() => loadDashboardRoster(55523, 'synthetic', async () => new Response('<html>Unavailable</html>', { status })),
+      (error: unknown) => error instanceof DashboardSourceError && error.kind === 'unavailable');
+  });
+}

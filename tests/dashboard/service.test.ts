@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createDashboardService, createDashboardHandler, DashboardSourceError } from '../../src/lib/dashboard-service';
+import { loadDashboardRoster } from '../../src/lib/dashboard-upstream';
 
 const auth = { id: 101, name: 'Fixture member', factionId: 55523, position: 'Member' };
 const member = (status: string, action: string) => ({ status: { state: status }, last_action: { status: action } });
@@ -55,6 +56,31 @@ test('permission loss never serves stale counts and missing credentials never re
   const reconnect = await f.service.read(auth, null);
   assert.equal(reconnect.state, 'reconnect'); assert.equal(reconnect.counts, null);
 });
+
+for (const [status, state] of [[401, 'reconnect'], [403, 'permission']] as const) {
+  for (const [format, body] of [['empty', ''], ['HTML', '<html><body>Access denied</body></html>']] as const) {
+    test(`${format} HTTP ${status} clears a populated snapshot and backs off in ${state} state`, async () => {
+      let now = 1_800_000_000_000, calls = 0;
+      const service = createDashboardService({ now: () => now, loadRoster: (factionId, key) =>
+        loadDashboardRoster(factionId, key, async () => ++calls === 1
+          ? Response.json({ members: [member('Hospital', 'Online')] })
+          : new Response(body, { status })) });
+      const fresh = await service.read(auth, 'synthetic-key');
+      assert.equal(fresh.state, 'fresh');
+      assert.deepEqual(fresh.counts, { members: 1, online: 1, hospitalized: 1 });
+      assert.equal(fresh.updatedAt, 1_800_000_000_000);
+
+      now += 60_001;
+      const denied = await service.read(auth, 'synthetic-key');
+      assert.equal(denied.state, state);
+      assert.equal(denied.counts, null);
+      assert.equal(denied.updatedAt, null);
+      assert.equal(denied.retryAt, 1_800_000_120_001);
+      assert.deepEqual(await service.read(auth, 'synthetic-key'), denied);
+      assert.equal(calls, 2);
+    });
+  }
+}
 
 test('malformed roster is unavailable, never invented zeros; cache evicts oldest entries', async () => {
   const f = fixture(); f.payload({ members: [{ status: {}, last_action: {} }] });
