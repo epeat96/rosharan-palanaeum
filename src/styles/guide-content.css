@@ -64,7 +64,7 @@
   border: 1px solid rgba(245, 230, 200, 0.1);
   color: var(--color-base-content, #f5e6c8);
 }
-.prose-guide tr:nth-child(even td) {
+.prose-guide tr:nth-child(even) td {
   background: rgba(255, 255, 255, 0.03);
 }
 .prose-guide code {

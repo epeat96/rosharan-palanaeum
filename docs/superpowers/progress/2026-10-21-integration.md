@@ -80,12 +80,13 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | sessions generation/cookie fix | `360ee14ecc81e90fa05482d77135562e798eb686` | `8a44ddf165393390ce247921b3d060900e20d83f` |
 | upstream accepted dependencies (authorized merge) | `02059f1ef2859082b79ceaa3f096c68d7f846bda` | `9fd5fdbeb601726588c6a39dbd9c509d1eebe887` |
 | reports numeric boundary fix (scoped review cleared53c6fa2) | `b4c678ed72c87e6cab354229ae82cdcb2053a783` | `c77b1cb068868dc7d73c351903633a56be3a24a5` |
+| build-trust provenance/scan fix | `c68abf3fe77d2d1d99ec9f3b6c3c17487359e120` | `429987282c51d23f37f171129a8863fa302d8669` |
 
 ## Checkpoints
 
 - Independent cross-layer review2d8e968 clears F1/F2/F3 and consolidated0004; R1 found permission handler unknown-intent paths still labelled grant. Narrow authorized seam fix sets neutral guide_edit_change until schema validation; documents corrected. Actual recorder regression RED grant-vs-neutral, then12/12 focused handler/middleware cases GREEN, no skips. Covers null/member/auth exception/malformed JSON/schema, untouched body before auth, no credential/upstream/write before validation, specific validated grant/revoke and postcommit success.
 - First combined check after upstream update: `NODE_ENV=development DATABASE_URL=<guarded disposable5459> npm run check`:390files,0errors,0warnings,24hints, exit0.
-- First root production build at a2f4b88 failed at minification: guide-owned CSS sourcec8cd1f7 line67 has malformed `.prose-guide tr:nth-child(even td)`. Direct actual Vite LightningCSS1.33 parser and new own styles regression reproduce RED; routed to coordinator/source owner without disabling minification or downgrading accepted dependencies. Awaiting immutable selector fix.
+- First root production build at a2f4b88 failed at minification: guide-owned CSS sourcec8cd1f7 line67 has malformed `.prose-guide tr:nth-child(even td)`. Direct actual Vite LightningCSS1.33 parser and new own styles regression reproduce RED; routed to coordinator/source owner without disabling minification or downgrading accepted dependencies. Coordinator authorized the single-selector integration adapter in msg_af4d2d2d124e because source owner was released. Changed to `.prose-guide tr:nth-child(even) td`; actual minifier test GREEN1/1 and actual root production build exit0 (1.40s). Accepted upstream versions/minifier preserved; no fallback introduced.
 
 - Integration operator adoption updates README, explicit example settings and production Compose: independent keys, durable worker, CSP runtime mode, separate optional web/worker audit mounts, migration/backfill/recovery and release-evidence limits. Synthetic `docker compose --env-file /dev/null ... config --format json` contract test passes 1/1, including no owner/migration credentials in either runtime service.
 - API payout bound/Recheck and session generation/logout cookie-ordering fix candidates have been adopted with source mapping. Reports numeric-read fix was independently cleared at53c6fa2 and adopted; new war UI account-switch/history/outcome findings are being fixed by the source owner. No final source/image gate may pass before these arrive.
@@ -113,9 +114,11 @@ Generated `0004_audit_completion.sql` once from merged exports: all 14 tables. R
 | guides.sql | revision default 1 and nullable update metadata; original author/publication untouched |
 | war-ui.sql | three participant/time/id pagination indexes |
 
-Report backfill changes only the provenance member in object snapshots. All accepted payout distribution, acknowledgement, uncertain-outcome and revision JSON fields remain byte-equivalent as JSON values; restoration tests pending. Generated unique constraint for reports.id is equivalent to proposed unique index. Descending nullable indexes explicitly use NULLS LAST to match final exported schema. No new ownership or editors are invented.
+Report backfill changes only the provenance member in object snapshots. All accepted payout distribution, acknowledgement, uncertain-outcome and revision JSON fields remain byte-equivalent as JSON values; actual pg_dump restoration tests passed, including exact nested payout values. Generated unique constraint for reports.id is equivalent to proposed unique index. Descending nullable indexes explicitly use NULLS LAST to match final exported schema. No new ownership or editors are invented.
 
 ## Validation and resources
+
+- `npm run audit:prod`: exit0, found0vulnerabilities on final installed upstream dependency lock.
 
 - After authorized dependency merge: clean `npm ci --include=dev --no-fund --no-audit` exit0,415packages. Installed versions (lockfile): Astro7.4.0, @astrojs/node11.1.8, @astrojs/react7.1.0, React/ReactDOM19.3.1, Playwright1.64.1, dotenv18.0.8, sanitize-html2.18.1. Dependency-only upstream source retained rather than overwritten.
 - Integration CI adapter now serially enables the new actual encrypted-session/import commit-fence PostgreSQL regressions in test:db; no production bypass or legacy bare-JWT authority restored.
@@ -124,7 +127,7 @@ Clean local `npm ci --include=dev --no-fund --no-audit`: 415 packages, exit 0; o
 
 - Schema export regression: RED omitted eight durable tables; GREEN 1/1 after exports.
 - Refresh reservation failure actual service/cipher/recorder: RED zero events, GREEN 1/1; preserves exception, no upstream/cached authority fallback.
-- Scheduled cleanup recording tests: 2/2 GREEN; success follows completed persistence, already-revoked cleanup excluded by store, failure logs no invented successful revocation. Real PostgreSQL coverage pending.
+- Scheduled cleanup recording tests: 2/2 GREEN; success follows completed persistence, already-revoked cleanup excluded by store, failure logs no invented successful revocation. Actual PostgreSQL idle/absolute/already-revoked and SQL42501 failure coverage passed in migrations fixture.
 - Disposable PostgreSQL container `audit2-integration-pg-33758696` is running at 127.0.0.1:5459, pinned to Compose's recorded PostgreSQL digest. An initial mistyped digest pull failed before container creation; corrected to the committed pin, no other resources touched.
 - `INTEGRATION_FINAL_DB=1 CI_TEST_DATABASE_URL=postgresql://rosharan_ci:ci-only@127.0.0.1:5459/rosharan_ci node --import tsx --test tests/integration-final/migrations.test.ts`: 1/1 pass, no skips. Fresh/idempotent + actual pg_dump/psql restored tracked baseline, all 14 tables, conservative legacy backfills, payout preservation, real runtime DML/no DDL/no ledger access, future default grants, real session sweep and persistence failure.
 - Cross-layer audit/CSP seam focused run: 19/19 pass, no skips. Root/subpath anonymous/invalid/revoked/refresh-denied/lookup-error requests preserve shared UUID across refresh/access/operation/response; no body read, no secret/private path in events, actual alert threshold reached once, no double-logged handled success.
