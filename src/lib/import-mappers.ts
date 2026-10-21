@@ -125,4 +125,3 @@ export function flattenReviveToDrizzle(r: TornRevive) {
     result: r.result ?? null,
   };
 }
-

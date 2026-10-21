@@ -37,7 +37,7 @@ tests/war-ui/fixture/src/LegacyRaw.tsx:2:8 - warning ts(6133): 'React' is declar
 2 import React, { useState } from "react";
          ~~~~~
 
-Result (209 files): 
+Result (209 files):
 - 0 errors
 - 0 warnings
 - 23 hints

@@ -206,4 +206,3 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     budget(value: string) { find('input', node => node.props.placeholder === '0').onChange({ target: { value } }); render(); },
   };
 }
-
