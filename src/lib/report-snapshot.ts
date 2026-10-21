@@ -102,7 +102,9 @@ export function overrideOutcome(snapshot: Snapshot, outcome: WarOutcome): Snapsh
   return { ...snapshot, warResult: outcome, provenance: { ...snapshot.provenance, outcome, outcomeSource: 'leadership-override' } };
 }
 export async function sealSnapshot(snapshot: Snapshot, secret: Uint8Array, ttl = 7200): Promise<string> {
-  return new SignJWT({snapshot}).setProtectedHeader({alg: 'HS256'}).setAudience('war-report-snapshot-v1').setIssuedAt().setExpirationTime(Math.floor(Date.now()/1000)+ttl).sign(secret);
+  const token = await new SignJWT({snapshot}).setProtectedHeader({alg: 'HS256'}).setAudience('war-report-snapshot-v1').setIssuedAt().setExpirationTime(Math.floor(Date.now()/1000)+ttl).sign(secret);
+  if (token.length > 1_500_000) throw new ReportError(413, 'Snapshot is too large to save. Choose a narrower range.');
+  return token;
 }
 export async function openSnapshot(token: string, factionId: number, secret: Uint8Array): Promise<Snapshot> {
   try {

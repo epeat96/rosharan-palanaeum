@@ -64,3 +64,7 @@ test('unsupported snapshot versions and malformed metadata are rejected at saved
  assert.throws(()=>readSnapshot({...report,provenance:{...report.provenance,version:2}},55523),{status:422});
  assert.throws(()=>readSnapshot({...report,meta:{...report.meta,factionMeanValidScore:'not-a-number'}},55523),{status:422});
 });
+test('live server refuses to mint a token larger than the save boundary',async()=>{
+ const oversized:any={...generateSnapshot([],[],source),extra:'x'.repeat(1200000)};
+ await assert.rejects(sealSnapshot(oversized,secret),{status:413});
+});
