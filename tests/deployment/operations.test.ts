@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readdirSync, readFileSync, statSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -45,7 +46,7 @@ test('restore refuses a target without an explicit matching confirmation', () =>
 });
 
 test('startup rejects configuration before attempting to load any server', () => {
-  const env = { ...process.env, NODE_ENV: 'production', JWT_SECRET: 'replace_with_secure_random_jwt_secret', DATABASE_URL: 'postgresql://runtime:fixture-strong-db-secret@localhost/app' };
+  const env = { ...process.env, NODE_ENV: 'production', JWT_SECRET: 'replace_with_secure_random_jwt_secret', SESSION_ENCRYPTION_KEY:randomBytes(32).toString('base64'), SESSION_ENCRYPTION_PREVIOUS_KEYS:'', DATABASE_URL: 'postgresql://runtime:fixture-strong-db-secret@localhost/app' };
   const result = spawnSync(process.execPath, ['scripts/deployment-start.mjs'], { env, encoding: 'utf8' });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /JWT_SECRET/);

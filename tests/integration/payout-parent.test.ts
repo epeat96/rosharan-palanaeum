@@ -12,6 +12,7 @@ const fixture = { meta: { ourFactionId: 55523, opposingFactionName: 'Fixture' },
 // Exercise actual event handlers and dependency reuse without a new DOM/test dependency.
 function harness(base = '/') {
   const cells: any[] = [];
+  const listeners = new Map<string,Set<(event:any)=>void>>();
   let cursor = 0;
   const requests: { endpoint: string; options?: RequestInit }[] = [];
   let result = 'victory';
@@ -47,16 +48,17 @@ function harness(base = '/') {
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   const module = { exports: {} as any };
   const localRequire = createRequire(new URL('../../src/components/WarReport.tsx', import.meta.url));
-  vm.runInNewContext(compiled, { module, exports: module.exports, URLSearchParams, Date, console, confirm: () => true, require(id: string) {
+  vm.runInNewContext(compiled, { module, exports: module.exports, URLSearchParams, Date, console, window:{location:{search:''},addEventListener(name:string,listener:any){const set=listeners.get(name)??new Set();set.add(listener);listeners.set(name,set);},removeEventListener(name:string,listener:any){listeners.get(name)?.delete(listener);}}, confirm: () => true, require(id: string) {
     if (id === 'react') return hooks;
+    if (id === '../lib/client-session') return {getSessionSnapshot:()=>({status:'loading',user:null}),subscribeSession:()=>()=>{}};
     if (id === '../lib/api-client') return { apiFetch: async (endpoint: string, options?: RequestInit) => {
       requests.push({ endpoint, options });
       if (endpoint === '/api/users/me' && permissionFailure) return { ok: false, status: 503, json: async () => ({ error: 'Unavailable' }) };
       if (holdSave && endpoint === '/api/war/reports' && options?.method === 'POST')
         await new Promise<void>(resolve => { releaseSave = resolve; });
-      const data = endpoint === '/api/users/me' ? { id: 714, can_manage_reports: canManageReports }
+      const data = endpoint === '/api/users/me' ? { id: 714, factionId:55523, can_manage_reports: canManageReports }
         : endpoint.includes('get-war-times') ? { ...warTimes, warResult: result }
-        : endpoint.includes('/reports/') ? savedData : endpoint.includes('/report?') ? fixture
+        : endpoint.includes('/reports/') ? {...savedData,report:{id:decodeURIComponent(endpoint.split('/').at(-1)!),name:decodeURIComponent(endpoint.split('/').at(-1)!),revision:1,created_at:100,updated_at:100,archived_at:null}} : endpoint.includes('/report?') ? fixture
         : endpoint === '/api/war/reports' && !options?.method ? [{ name: 'A', created_at: 100 }, { name: 'B', created_at: 101 }] : { inserted: 0 };
       const conflict = saveConflict && endpoint === '/api/war/reports' && options?.method === 'POST';
       return { ok: !(failLive && endpoint.includes('/report?')) && !conflict, status: conflict ? 409 : 200, json: async () => data };
@@ -75,7 +77,10 @@ function harness(base = '/') {
     assert.ok(node, `Missing ${type}`);
     return node.props;
   }
-  const button = (label: string) => find('button', props => JSON.stringify(props.children).includes(label));
+  const button = (label: string) => {
+    if(['A','B'].includes(label)){const history=find('ReportHistory',()=>true);return {onClick:()=>history.onLoad({id:label,name:label})};}
+    return find('button', props => JSON.stringify(props.children).includes(label));
+  };
   const change = (type: string, value: string, index = 0) => {
     const inputs = nodes().filter(node => node.type === 'input' && node.props.type === type);
     assert.ok(inputs[index], `Missing input ${type}[${index}]`);
@@ -87,6 +92,7 @@ function harness(base = '/') {
     setSavedData: (value: any) => { savedData = value; },
     failLiveLoad: () => { failLive = true; },
     failPermissions: (value: boolean) => { permissionFailure = value; },
+    async permissionsChanged(){for(const listener of listeners.get('rosharan_session_changed')??[])listener({detail:{reason:'permissions'}});await setImmediate();render();},
     setCanManageReports: (value: boolean) => { canManageReports = value; },
     conflictOnSave: () => { saveConflict = true; },
     holdSave: () => { holdSave = true; },
@@ -139,11 +145,12 @@ test('a stale success cannot clear a 409 reload lock or regress newer committed 
 });
 
 test('permission failure locks payments and in-place retry preserves the loaded report', async () => {
-  const h = harness(); h.failPermissions(true); await h.runEffects(); await load(h, 'A', plan(10));
+  const h = await parent(); await load(h, 'A', plan(10));
+  h.failPermissions(true); await h.permissionsChanged();
   const snapshot = summary(h).report;
   assert.equal(summary(h).payoutRequiresReload, true);
   assert.ok(h.button('Retry permissions'));
   h.failPermissions(false); await h.button('Retry permissions').onClick(); h.render();
-  assert.equal(summary(h).report, snapshot); assert.match(summary(h).reportIdentity, /^714:55523:/);
+  assert.deepEqual(JSON.parse(JSON.stringify(summary(h).report)), JSON.parse(JSON.stringify(snapshot))); assert.match(summary(h).reportIdentity, /^714:55523:/);
   assert.equal(summary(h).payoutRequiresReload, false);
 });

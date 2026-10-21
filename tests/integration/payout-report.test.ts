@@ -22,11 +22,12 @@ test('integrated trusted reports preserve faction isolation, frozen payouts, two
  const actor={id:714,name:'Admin One',factionId:55523,position:'Leader'};
  const post=async(handler:any,body:any,identity=actor)=>handler({request:new Request('https://fixture.test/api/war/reports',{method:'POST',headers:{Cookie:`rosharan_jwt=${await unitSessionToken(identity)}`,'Content-Type':'application/json'},body:JSON.stringify(body)})}) as Promise<Response>;
  const read=async(factionId:number)=>named.GET({params:{name},request:new Request('https://fixture.test/api/war/reports/name',{headers:{Cookie:`rosharan_jwt=${await unitSessionToken({...actor,factionId,position:'Member'})}`}})} as any) as Promise<Response>;
- const accept={name,action:'accept',budget:10,remainder:0,distribution:[1,2].map(memberId=>({memberId,amount:5,shares:1,enabled:true}))};
+ let accept:any={name,action:'accept',budget:10,remainder:0,distribution:[1,2].map(memberId=>({memberId,amount:5,shares:1,enabled:true}))};
  try {
   const create={name,snapshotToken,operation:'create'};
   assert.equal((await post(reports.POST,create,{...actor,position:'Member'})).status,403);
   const createdResponse=await post(reports.POST,create);assert.equal(createdResponse.status,200);const created=await createdResponse.json();
+  accept={...accept,reportId:created.id,expectedReportRevision:created.revision};
   const collision=await post(reports.POST,create);assert.equal(collision.status,409);assert.equal((await collision.json()).existing.id,created.id);
   assert.equal((await read(53765)).status,404);assert.deepEqual((await(await read(55523)).json()).provenance,snapshot.provenance);
   assert.equal((await post(payouts.POST,accept,{...actor,position:'Member'})).status,403);
