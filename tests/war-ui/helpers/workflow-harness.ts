@@ -16,6 +16,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   let mounted=true;
   let importJob:any=null;
   let importFailure=false;
+  let archiveJSONFailure=false;
   const busy:boolean[]=[];
   const listeners = new Set<(event:any)=>void>();
   let actor = {id:12345,factionId:55523};
@@ -75,6 +76,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     http.push({endpoint,options,actor:{...actor}});
     const response = await respond(endpoint,options);
     const key = `${options?.method??'GET'} ${endpoint}`;
+    if(options?.method==='PATCH'&&archiveJSONFailure)return {ok:true,status:200,headers:response.headers,json:async()=>{throw new TypeError('Synthetic archive response lost');}};
     const wait = holds.get(key);
     if (wait) return {ok:response.ok,status:response.status,headers:response.headers,json:async()=>{await wait.promise;return response.json();}};
     return response;
@@ -87,6 +89,12 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     if (endpoint.startsWith('/api/war/import-jobs')) return Response.json({ok:true,jobs:importJob?[importJob]:[],job:importJob});
     if (endpoint==='/api/war/reports' && options?.method==='POST') return Response.json({id:'A',revision:1});
     if (endpoint.startsWith('/api/war/reports?')) return Response.json(['A','B'].map((name,i)=>({id:name,name,revision:1,created_at:i+1,updated_at:i+1,archived_at:null,war_result:'unknown'})));
+    if (endpoint.startsWith('/api/war/reports/') && options?.method==='PATCH') {
+      const name=decodeURIComponent(endpoint.split('/').at(-1)!);
+      const body=JSON.parse(String(options.body));
+      reports[name].archived_at=body.operation==='archive'?100:null;
+      return Response.json({ok:true,report:{id:name,name,revision:2,archived_at:reports[name].archived_at}});
+    }
     if (endpoint.startsWith('/api/war/reports/')) {
       const name = decodeURIComponent(endpoint.split('?')[0].split('/').at(-1)!);
       const response = Response.json({...reports[name],report:{id:name,name,revision:1,created_at:1,updated_at:1,archived_at:reports[name].archived_at??null}});
@@ -166,7 +174,8 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   return { reports, requests, http, busy, render,
     unmount(){mounted=false;render();},
     job(value:any){importJob=value;},
-    failImport(){importFailure=true;}, flush, button, find,
+    failImport(){importFailure=true;},
+    failArchiveJSON(){archiveJSONFailure=true;}, flush, button, find,
     actor(id:number,factionId:number){actor={id,factionId};},
     publishSession(){sessionSnapshot={status:"authenticated",user:{...actor,can_manage_reports:true}};for(const observer of [...sessionObservers])observer();render();},
     outcome(value:string){warResult=value;},
