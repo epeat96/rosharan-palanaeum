@@ -1,0 +1,6 @@
+---
+import Dashboard from '../../../../src/components/dashboard/Dashboard';
+import '../fixture.css';
+const base = Astro.url.searchParams.get('base') === 'root' ? '/' : '/palanaeum/';
+---
+<html lang="en" data-theme="rosharan"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Dashboard disposable fixture</title></head><body><main style="max-width:1100px;margin:auto;padding:16px"><Dashboard client:load base={base} /></main></body></html>

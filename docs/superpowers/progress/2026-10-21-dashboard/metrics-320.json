@@ -1,0 +1,40 @@
+{
+  "viewport": {
+    "width": 320,
+    "height": 844
+  },
+  "controls": [
+    {
+      "text": "Refresh dashboard",
+      "height": 44
+    },
+    {
+      "text": "Open family roster",
+      "height": 44
+    },
+    {
+      "text": "Open war reports",
+      "height": 44
+    },
+    {
+      "text": "Long saved war report with useful faction context",
+      "height": 64
+    },
+    {
+      "text": "Browse all guides",
+      "height": 44
+    },
+    {
+      "text": "War preparation and member handbook",
+      "height": 64
+    },
+    {
+      "text": "Connection settings",
+      "height": 44.78125
+    }
+  ],
+  "horizontalOverflow": false,
+  "apiKeyHeaderAbsent": true,
+  "browserStorageBlocked": true,
+  "rootAndSubpathLinks": true
+}
