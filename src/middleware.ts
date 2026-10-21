@@ -12,23 +12,28 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const path = routePath(context.url.pathname, base);
   const publicRoute = !outsideBase && (path === '/api/csp-report' || isPublicRoute(path, import.meta.env.DEV));
   const privateResponse = !publicRoute || path === '/login' || path.startsWith('/api/auth/');
-  const auth = publicRoute || outsideBase ? null : await getUserAuth(context.request);
+  let auth: Awaited<ReturnType<typeof getUserAuth>> = null;
   let response: Response;
-  if (outsideBase) {
-    response = apiError('Not found', 404);
-  } else if (!publicRoute && !auth) {
-    response = path.startsWith('/api/')
-      ? apiError('Unauthorized', 401)
-      : context.redirect(`${base}/login?returnTo=${encodeURIComponent(safeReturnTarget(context.url.pathname + context.url.search, base))}`, 302);
-  } else {
-    try {
-      response = await next();
-    } catch {
-      const failure = serverError('Request');
-      response = path.startsWith('/api/') ? failure : new Response('Unable to load page', {
-        status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Request-Id': failure.headers.get('X-Request-Id')! },
-      });
+  try {
+    if (outsideBase) {
+      response = apiError('Not found', 404);
+    } else {
+      // Session resolution can fail when its repository is unavailable. Keep it
+      // inside the same safe, correlated boundary as private route rendering.
+      auth = publicRoute ? null : await getUserAuth(context.request);
+      if (!publicRoute && !auth) {
+        response = path.startsWith('/api/')
+          ? apiError('Unauthorized', 401)
+          : context.redirect(`${base}/login?returnTo=${encodeURIComponent(safeReturnTarget(context.url.pathname + context.url.search, base))}`, 302);
+      } else {
+        response = await next();
+      }
     }
+  } catch {
+    const failure = serverError('Request');
+    response = path.startsWith('/api/') ? failure : new Response('Unable to load page', {
+      status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Request-Id': failure.headers.get('X-Request-Id')! },
+    });
   }
   response = new Response(response.body, { status: response.status, statusText: response.statusText, headers: response.headers });
   if (privateResponse) {

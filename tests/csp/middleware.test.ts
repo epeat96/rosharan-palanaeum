@@ -7,7 +7,7 @@ import ts from 'typescript';
 import * as permissions from '../../src/lib/permissions';
 
 // Real production middleware and redirect/CSP helpers. Only identity resolution is a synthetic seam.
-function middleware(base = '/', signed = false) {
+function middleware(base = '/', signed = false, failAuth = false) {
   let authCalls = 0;
   const source = readFileSync(new URL('../../src/middleware.ts', import.meta.url), 'utf8')
     .replaceAll('import.meta.env.BASE_URL', JSON.stringify(base)).replaceAll('import.meta.env.DEV', 'false');
@@ -16,7 +16,7 @@ function middleware(base = '/', signed = false) {
   const require = createRequire(new URL('../../src/middleware.ts', import.meta.url));
   vm.runInNewContext(compiled, { module, exports: module.exports, Response, console, require(id: string) {
     if (id === 'astro:middleware') return require('astro/middleware');
-    if (id === './lib/auth') return { getUserAuth: async () => { authCalls++; return signed ? { id: 714, factionId: 55523 } : null; } };
+    if (id === './lib/auth') return { getUserAuth: async () => { authCalls++; if (failAuth) throw new Error('SQL password private authentication internals'); return signed ? { id: 714, factionId: 55523 } : null; } };
     if (id === './lib/permissions') return permissions;
     return require(id);
   } });
@@ -77,3 +77,20 @@ test('private API redaction, correlation, retry and confirmed import recovery su
   const unmarked = await middleware('/', true).run('/api/private', async () => Response.json({ error: 'SQL password secret' }, { status: 500 }));
   assert.equal((await unmarked.json()).error, 'Unable to complete request');
 });
+
+for (const base of ['/', '/palanaeum', '/palanaeum/']) {
+  test(`authentication repository failures remain correlated, private and fail closed under ${base}`, async () => {
+    const prefix = base.replace(/\/+$/, '');
+    for (const path of ['/api/users/me', '/war']) {
+      const response = await middleware(base, false, true).run(prefix + path, async () => assert.fail('No private load after auth failure'));
+      assert.equal(response.status, 500);
+      const body = await response.text();
+      assert.doesNotMatch(body, /SQL|password|internals/);
+      const requestId = response.headers.get('X-Request-Id'); assert.ok(requestId);
+      if (path.startsWith('/api/')) assert.equal(JSON.parse(body).requestId, requestId);
+      assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+      assert.match(response.headers.get('Vary')!, /Cookie/);
+      assert.match(response.headers.get('Content-Security-Policy')!, /object-src 'none'/);
+    }
+  });
+}
