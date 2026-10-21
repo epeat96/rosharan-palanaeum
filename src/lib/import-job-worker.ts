@@ -70,7 +70,9 @@ export async function runImportJob(store:ImportJobStore,job:ClaimedImportJob,opt
         if(leaseLost)return;
         await store.commitPage(job.id,job.leaseToken,stage,rows,nextCursor);
         cursor=nextCursor;
-        if(cursor!==null)await delay(1500);
+        // Three requests per page (two identity proofs and the data request) stay below
+        // the shared 60/minute owner budget during sustained imports.
+        if(cursor!==null||stage==='attacks')await delay(3500);
       }
     }
   }catch(error){

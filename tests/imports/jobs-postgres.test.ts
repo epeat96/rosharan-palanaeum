@@ -209,3 +209,28 @@ test('purge API emits correlated safe failure after real rollback, then success 
  assert.deepEqual(event.scope,{type:'faction',from:1,to:100,attacks:1,revives:1});
  assert.ok(!lines.join('').includes('private-fixture-name'));assert.ok(!lines.join('').includes('synthetic-forbidden-header'));assert.ok(!lines.join('').includes(preview.confirmation));
 });
+
+test('preview confirmations bind range, expiry and faction revision even when counts stay unchanged',{skip:!enabled},async()=>{
+ await pool!.query('TRUNCATE import_jobs,import_ownership,import_clear_previews,import_faction_state,import_legacy_retention,attacks,revives');
+ const store=new Store(pool),range={from:1,to:100},preview=await store.previewClear(ownerA,range);
+ const {job}=await store.start(ownerA,range);await assert.rejects(store.previewClear(ownerA,range),(e:any)=>e.status===409);
+ const c=await store.claim('preview-revision');assert.equal(c.id,job.id);
+ await store.commitPage(c.id,c.leaseToken,'attacks',[],null);await store.commitPage(c.id,c.leaseToken,'revives',[],null);
+ await assert.rejects(store.clear(ownerA,range,preview.confirmation),(e:any)=>e.status===409,'new committed coverage invalidates old previews even at unchanged zero counts');
+ const next=await store.previewClear(ownerA,range);
+ await assert.rejects(store.clear(ownerA,{from:1,to:99},next.confirmation),(e:any)=>e.status===409);
+ await pool!.query('UPDATE import_clear_previews SET expires_at=0 WHERE id=$1',[next.confirmation]);
+ await assert.rejects(store.clear(ownerA,range,next.confirmation),(e:any)=>e.status===409);
+});
+
+test('a concurrent family-B import and family-A clear retain B raw data and its ingestion association',{skip:!enabled},async()=>{
+ await pool!.query('TRUNCATE import_jobs,import_ownership,import_clear_previews,import_faction_state,import_legacy_retention,attacks,revives');
+ const store=new Store(pool),range={from:1,to:100};
+ await store.start(ownerA,range);const a=await store.claim('concurrent-a');
+ await store.commitPage(a.id,a.leaseToken,'attacks',[{id:2001,started:10}],null);await store.commitPage(a.id,a.leaseToken,'revives',[],null);
+ const preview=await store.previewClear(ownerA,range);await store.start(ownerB,range);const b=await store.claim('concurrent-b');
+ await Promise.all([store.clear(ownerA,range,preview.confirmation),store.commitPage(b.id,b.leaseToken,'attacks',[{id:2001,started:10}],null)]);
+ await store.commitPage(b.id,b.leaseToken,'revives',[],null);
+ assert.equal((await pool!.query('SELECT id FROM attacks WHERE id=2001')).rowCount,1);
+ assert.deepEqual((await pool!.query('SELECT faction_id::integer AS faction_id FROM import_ownership WHERE event_id=2001')).rows,[{faction_id:53765}]);
+});
