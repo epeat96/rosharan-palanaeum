@@ -37,6 +37,13 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
     await context.addInitScript(()=>{(window as any).__csp=[];document.addEventListener('securitypolicyviolation',event=>{(window as any).__csp.push({directive:event.effectiveDirective,disposition:event.disposition});});});
     const page=await context.newPage();currentPage=page;page.on('pageerror',error=>errors.push(error.message));page.on('dialog',dialog=>void dialog.accept());
     const login=async(target:string,key=identities[0].key)=>{await page.goto(`${origin}${base}/login?reauth=1&returnTo=${encodeURIComponent(base+target)}`);await page.getByLabel('Torn API key',{exact:true}).fill(key);await page.getByRole('button',{name:'Verify & Enter',exact:true}).click();await page.waitForURL(`${origin}${base}${target}`);};
+    const denied=async(client:any,path:string,status:number,extraHeaders:Record<string,string>={})=>{
+      const response=await client.post(`${origin}${base}${path}`,{headers:{...extraHeaders,'Content-Type':'application/json'},data:'private-malformed-body'});assert.equal(response.status(),status);const id=response.headers()['x-request-id'];assert.match(id,/^[a-f\d-]{36}$/);
+      let events:any[]=[];for(let i=0;i<20;i++){events=serverLogs.split('\n').flatMap(line=>{try{return [JSON.parse(line)];}catch{return [];}}).filter(event=>event.requestId===id);if(events.some(event=>event.event==='permission'||event.event==='purge'))break;await delay(10);}
+      assert.ok(events.some(event=>event.event==='auth'&&event.action==='access'&&event.outcome===(status===500?'failure':'denied')));
+      assert.ok(events.some(event=>event.event===(path==='/api/admin/users'?'permission':'purge')));assert.doesNotMatch(JSON.stringify(events),/private-malformed|\/api\/|credential|rosharan_jwt/);return events;
+    };
+    for(const path of ['/api/admin/users','/api/war/clear']){await denied(page.request,path,401);await denied(page.request,path,401,{Cookie:'rosharan_jwt=invalid-test-cookie'});}
     await page.goto(`${origin}${base}/guides/new`);assert.equal(new URL(page.url()).pathname,`${base}/login`);
     await page.setViewportSize({width:320,height:780});await layout(page,'login-320');
     const loginResponse=await page.request.get(`${origin}${base}/login`);assert.doesNotMatch(loginResponse.headers()['content-security-policy']??'',/script-src[^;]*unsafe-inline/);
@@ -111,7 +118,9 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
     assert.equal(await page.evaluate(()=>(window as any).integrationUnapproved),undefined);assert.equal(await page.evaluate(()=>(window as any).integrationHandler),undefined);
     const violations=await page.evaluate(()=>(window as any).__csp);assert.ok(violations.some((event:any)=>event.directive==='script-src-elem'));assert.ok(violations.some((event:any)=>event.directive==='script-src-attr'));
     await page.goto(`${origin}${base}/guides/integration-disposable-guide/edit`);await page.getByLabel('Title',{exact:true}).fill('Unsaved after expiry');
-    await pool.query('UPDATE sessions SET revoked_at=$2,credential=NULL WHERE id=$1',[payload.sid,Date.now()]);
+    await pool.query('UPDATE sessions SET expires_at=$2 WHERE id=$1',[payload.sid,Date.now()-1]);
+    const expiredEvents=await denied(page.request,'/api/admin/users',401);assert.ok(expiredEvents.some(event=>event.action==='revoke'&&event.outcome==='success'));
+    const expired=(await pool.query('SELECT credential,revoked_at FROM sessions WHERE id=$1',[payload.sid])).rows[0];assert.equal(expired.credential,null);assert.ok(expired.revoked_at);
     await page.getByRole('button',{name:'Save Changes',exact:true}).click();await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor();assert.equal(await page.getByLabel('Title',{exact:true}).inputValue(),'Unsaved after expiry');
     await login('/guides/integration-disposable-guide/edit');await page.getByRole('button',{name:'Recover draft',exact:true}).click();assert.equal(await page.getByLabel('Title',{exact:true}).inputValue(),'Unsaved after expiry');
     await second.bringToFront();await second.reload();await second.getByText(identities[0].name,{exact:true}).waitFor();await second.getByRole('button',{name:'Leave',exact:true}).click();await second.waitForURL(`${origin}${base}/login`);
@@ -119,6 +128,10 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
     await page.bringToFront();await login('/tools/dashboard');await second.goto(`${origin}${base}/tools/dashboard`);await second.getByText(identities[0].name,{exact:true}).waitFor();
     await login('/tools/dashboard',identities[1].key);await second.getByText(identities[1].name,{exact:true}).waitFor();
     const switched=await page.request.get(`${origin}${base}/api/dashboard`);assert.equal((await switched.json()).faction.id,53765);
+    identities[1].factionId=999;await writeFile(statePath,JSON.stringify({identities}));await pool.query("UPDATE sessions SET verified_at=$1 WHERE authority->>'id'='710002' AND revoked_at IS NULL",[Date.now()-300001]);
+    const rejectedRefresh=await denied(page.request,'/api/admin/users',401);assert.ok(rejectedRefresh.some(event=>event.action==='refresh'&&event.outcome==='denied'));assert.ok(rejectedRefresh.some(event=>event.action==='revoke'&&event.outcome==='success'));
+    await pool.query('REVOKE SELECT ON sessions FROM rosharan_ci_runtime');
+    try{await denied(page.request,'/api/admin/users',500);}finally{await pool.query('GRANT SELECT ON sessions TO rosharan_ci_runtime');}
     assert.deepEqual(errors,[]);await context.close();
     await writeFile(`${evidence}/${base?'subpath':'root'}-metrics.json`,JSON.stringify({metrics,errors,syntheticUpstream:true,strictCsp:true,realEncryptedSessions:true},null,2)+'\n');
   }catch(error){await currentPage?.screenshot({path:`${evidence}/${base?'subpath':'root'}-failure.png`,fullPage:true}).catch(()=>{});throw error;}
