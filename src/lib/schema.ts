@@ -93,3 +93,5 @@ export const guides = pgTable('guides', {
   featured: boolean('featured').default(false),
   content: text('content').notNull(),
 });
+
+export { sessions } from "./session-schema";

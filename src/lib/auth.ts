@@ -1,47 +1,26 @@
 import { verifyJwt } from './jwt';
-import { isFamilyMember, type UserAuth } from './permissions';
-
-// Backwards-compatible empty Map exports to prevent breaking external imports
-/** @deprecated In-memory caching is replaced by stateless JWT verification */
+import { sessionService } from './sessions';
+import type { UserAuth } from './permissions';
+export type { UserAuth } from './permissions';
+/** @deprecated Credentials and authority are never cached in these compatibility maps. */
 export const keyToFactionCache = new Map<string, { factionId: number; expires: number }>();
-/** @deprecated In-memory caching is replaced by stateless JWT verification */
-export const userAuthCache = new Map<string, { data: { id: number, name: string, factionId: number, position: string }, expires: number }>();
-
-function extractJwtFromCookie(request: Request): string | null {
-  const cookieHeader = request.headers.get('cookie');
-  if (!cookieHeader) return null;
-
-  const match = cookieHeader.match(/(?:^|;\s*)rosharan_jwt=([^;]+)/);
+/** @deprecated Server sessions replace bearer-claim caching. */
+export const userAuthCache = new Map<string, { data: UserAuth; expires: number }>();
+export function extractJwtFromCookie(request: Request): string | null {
+  const match = request.headers.get('cookie')?.match(/(?:^|;\s*)rosharan_jwt=([^;]+)/);
   if (!match) return null;
-
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return match[1];
-  }
+  try { return decodeURIComponent(match[1]); } catch { return null; }
 }
-
-export async function getFactionId(request: Request): Promise<number | null> {
-  return (await getUserAuth(request))?.factionId ?? null;
+export async function getRequestSession(request: Request, fresh = false) {
+  const token = extractJwtFromCookie(request); if (!token) return null;
+  const claims = await verifyJwt(token); if (!claims) return null;
+  const session = await sessionService.resolve(claims.sid, claims.jti, fresh);
+  // Token identity claims are never an authority source; DB session scope is immutable.
+  return session && session.auth.id === claims.id && session.auth.factionId === claims.factionId ? session : null;
 }
-
-export async function getUserAuth(request: Request): Promise<UserAuth | null> {
-  const jwt = extractJwtFromCookie(request);
-  if (!jwt) return null;
-
-  const payload = await verifyJwt(jwt);
-  if (
-    !payload ||
-    !isFamilyMember(payload)
-  ) {
-    return null;
-  }
-
-  return {
-    id: payload.id,
-    name: payload.name,
-    factionId: payload.factionId,
-    position: payload.position,
-  };
-}
-
+export async function getUserAuth(request: Request): Promise<UserAuth | null> { return (await getRequestSession(request))?.auth ?? null; }
+export async function getFactionId(request: Request): Promise<number | null> { return (await getUserAuth(request))?.factionId ?? null; }
+export async function requireFreshUserAuth(request: Request): Promise<UserAuth | null> { return (await getRequestSession(request, true))?.auth ?? null; }
+/** Explicit legacy headers are ignored: only the live session's proven credential is used. */
+export async function getRequestTornKey(request: Request): Promise<string | null> { return (await getRequestSession(request))?.key ?? null; }
+export async function getRequestSessionId(request: Request): Promise<string | null> { return (await getRequestSession(request))?.id ?? null; }
