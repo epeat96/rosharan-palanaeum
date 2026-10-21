@@ -1063,6 +1063,7 @@ export default function WarReport() {
               key={reportIdentity ?? "live"}
               report={report}
               reportName={currentReportName}
+              savedReport={currentSaved ? { reportId: currentSaved.id, expectedReportRevision: currentSaved.revision } : undefined}
               reportIdentity={reportIdentity ?? undefined}
               payoutRequiresReload={payoutLocked}
               payoutPending={payoutEntry?.pendingOperation !== undefined}

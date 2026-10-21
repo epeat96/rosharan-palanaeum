@@ -4,8 +4,8 @@ import { requireFreshUserAuth } from '../../../lib/auth';
 import { createPayoutHandler } from '../../../lib/payout-handler';
 import { updatePayoutLocked } from '../../../lib/payout-store';
 
-const handlePayout = createPayoutHandler(requireFreshUserAuth, (name, factionId, mutate) =>
-  updatePayoutLocked(getPool(), name, factionId, mutate),
+const handlePayout = createPayoutHandler(requireFreshUserAuth, (name, factionId, mutate, expectedReport) =>
+  updatePayoutLocked(getPool(), name, factionId, mutate, expectedReport),
 );
 
 export const POST: APIRoute = ({ request }) => handlePayout(request);

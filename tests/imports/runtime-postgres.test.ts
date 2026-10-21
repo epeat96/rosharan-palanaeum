@@ -8,7 +8,7 @@ import {spawn,spawnSync} from 'node:child_process';
 import pg from 'pg';
 const enabled=process.env.IMPORT_TEST_DATABASE_URL;
 test('real encrypted sessions authorize job routes and production worker starts, reports health, and stops',{skip:!enabled,timeout:30000},async()=>{
- const admin=new pg.Pool({connectionString:enabled}),name=`imports_runtime_${process.pid}`,password=randomBytes(24).toString('hex');
+ const admin=new pg.Pool({connectionString:enabled}),name=`imports_runtime_${process.pid}`,runtimeName=`${name}_dml`,password=randomBytes(24).toString('hex');
  const url=new URL(enabled!);url.username=name;url.password=password;url.pathname=`/${name}`;
  let pool:pg.Pool|undefined,applicationPool:pg.Pool|undefined,child:ReturnType<typeof spawn>|undefined;
  const temp=await mkdtemp(join(tmpdir(),'imports-runtime-'));
@@ -18,8 +18,11 @@ test('real encrypted sessions authorize job routes and production worker starts,
   pool=new pg.Pool({connectionString:url.toString()});
   await pool.query('CREATE TABLE attacks(id bigint PRIMARY KEY,started bigint);CREATE TABLE revives(id bigint PRIMARY KEY,timestamp bigint)');
   for(const path of ['imports.sql','shared-torn-budget.sql','sessions.sql'])await pool.query(await readFile(new URL(`../../drizzle/pending/${path}`,import.meta.url),'utf8'));
+  await admin.query(`CREATE ROLE ${runtimeName} LOGIN PASSWORD '${password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`);
+  await pool.query(`REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO ${runtimeName}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO ${runtimeName}; GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO ${runtimeName}`);
+  const runtimeUrl=new URL(url);runtimeUrl.username=runtimeName;
   process.env.NODE_ENV='production';process.env.JWT_SECRET=randomBytes(40).toString('hex');process.env.SESSION_ENCRYPTION_KEY=randomBytes(32).toString('base64');
-  process.env.DATABASE_URL=url.toString();process.env.TORN_LIMIT_MODE='single-instance';
+  process.env.DATABASE_URL=runtimeUrl.toString();process.env.TORN_LIMIT_MODE='single-instance';
   let position='Leader',factionId=55523;const upstreamKeys:string[]=[];
   globalThis.fetch=async input=>{const u=new URL(String(input));upstreamKeys.push(u.searchParams.get('key')??'');return new Response(JSON.stringify({profile:{id:7,name:'Synthetic private name'},faction:{id:factionId,position}}));};
   const {sessionService}=await import('../../src/lib/sessions');const {signJwt}=await import('../../src/lib/jwt');
@@ -62,6 +65,6 @@ test('real encrypted sessions authorize job routes and production worker starts,
   child.kill('SIGTERM');assert.equal(await exited,0,stderr);assert.equal((await stat(healthFile).catch(()=>null)),null);
  }finally{
   globalThis.fetch=originalFetch;if(child&&child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');
-  await applicationPool?.end();await pool?.end();await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);await admin.query(`DROP ROLE IF EXISTS ${name}`);await admin.end();await rm(temp,{recursive:true,force:true});
+  await applicationPool?.end();await pool?.end();await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);await admin.query(`DROP ROLE IF EXISTS ${runtimeName}`);await admin.query(`DROP ROLE IF EXISTS ${name}`);await admin.end();await rm(temp,{recursive:true,force:true});
  }
 });

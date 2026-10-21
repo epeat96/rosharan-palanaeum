@@ -3,6 +3,7 @@ import { apiFetch } from '../../lib/api-client';
 import { submitPayoutMutation, createPayoutMutationGate, loadPayoutCapability, PayoutMutationError, type PayoutChange, type PayoutOrigin } from '../../lib/payout-client';
 import { isPayoutInteger } from '../../lib/payout-service';
 import { Icon } from '../ui/Icon';
+import type { ExpectedPayoutReport } from '../../lib/payout-store';
 import type { MemberAttackMetrics, ReportMeta, PayoutRow, PayoutPlan } from './types';
 
 interface PayoutPanelProps {
@@ -11,6 +12,7 @@ interface PayoutPanelProps {
   reportName: string | null;
   initialPayout?: PayoutPlan;
   reportIdentity?: string;
+  savedReport?: ExpectedPayoutReport;
   payoutRequiresReload?: boolean;
   payoutPending?: boolean;
   onPayoutBegin?: (origin: PayoutOrigin) => number | undefined;
@@ -76,7 +78,7 @@ function FormattedNumberInput({
   );
 }
 
-export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportIdentity, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
+export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportIdentity, savedReport, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
   const panelId = useId();
   const helpId = `${panelId}-help`;
   const statusId = `${panelId}-status`;
@@ -218,13 +220,13 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   );
 
   const handleAcceptPayout = async () => {
-    if (!isCurrentView() || !canManagePayouts || !reportName || isSaved || busy || paymentStateStale) return;
+    if (!isCurrentView() || !canManagePayouts || !reportName || !savedReport || isSaved || busy || paymentStateStale) return;
     await mutationGate.current.run('mutation', async () => {
       const operationId = onPayoutBegin?.({ reportIdentity: identity, reportName });
       if (onPayoutBegin && operationId === undefined) return;
       setIsSaving(true); setSaveMsg(''); setSaveError(false);
       try {
-        const payout = await sendMutation({ action: 'accept', name: reportName, budget: Number(budgetInput), distribution: rows, remainder: Number(budgetInput) - rows.reduce((sum, r) => sum + r.amount, 0) });
+        const payout = await sendMutation({ action: 'accept', name: reportName, ...savedReport, budget: Number(budgetInput), distribution: rows, remainder: Number(budgetInput) - rows.reduce((sum, r) => sum + r.amount, 0) });
         onPayoutChange?.({ reportIdentity: identity, reportName, operationId, payout, requiresReload: false });
         if (!isCurrentView()) return;
         setRows(payout.distribution); setBudgetInput(String(payout.budget));
@@ -519,11 +521,11 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
         <button 
           className="btn btn-primary btn-sm" 
           onClick={handleAcceptPayout} 
-          disabled={!reportName || busy || isSaved || !validBudget || paymentStateStale}
+          disabled={!reportName || !savedReport || busy || isSaved || !validBudget || paymentStateStale}
         >
           {isSaving ? <><span aria-hidden="true" className="loading loading-spinner loading-xs"></span> Saving payout…</> : isSaved ? <><Icon name="check" /> Saved</> : saveError ? 'Retry Accept Payout' : <><Icon name="check" /> Accept Payout</>}
         </button>
-        {!reportName && (
+        {(!reportName || !savedReport) && (
           <span className="text-error text-xs">Cannot save payout unless the current report is saved.</span>
         )}
         <div id={statusId} role={saveError ? "alert" : "status"} aria-live={saveError ? "assertive" : "polite"} aria-atomic="true" className={`${saveMsg ? "theme-status" : "text-sm"} ${saveError ? "text-error" : "theme-text-muted"}`}>{isSaving || pendingMember !== null ? 'Saving payout change…' : saveMsg}{saveError && <button className="btn btn-xs btn-ghost ml-2" disabled={busy} onClick={() => window.location.reload()}>Reload report</button>}</div>

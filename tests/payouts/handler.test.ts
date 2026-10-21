@@ -4,7 +4,7 @@ const api: any = await import('../../src/lib/payout-handler.ts').catch(() => ({}
 const request = (body: any) => new Request('http://localhost/api/war/payouts', { method: 'POST', body: JSON.stringify(body) });
 const actor = { id: 99, name: 'Kaladin', factionId: 55523, position: 'Leader' };
 const report = { provenance: { trust: 'server-generated' }, meta: { ourFactionId: 55523 }, attacks: { members: [{ attackerId: 1, member: 'Adolin', effectiveShares: 1 }] } };
-const body = { name: 'war', action: 'accept', budget: 10, remainder: 0, distribution: [{ memberId: 1, shares: 1, amount: 10, enabled: true }] };
+const body = { name: 'war', action: 'accept', reportId: '11111111-1111-4111-8111-111111111111', expectedReportRevision: 1, budget: 10, remainder: 0, distribution: [{ memberId: 1, shares: 1, amount: 10, enabled: true }] };
 const handler = (auth: any, update: any) => { assert.equal(typeof api.createPayoutHandler, 'function'); return api.createPayoutHandler(async () => auth, update, () => '2026-10-13T12:00:00.000Z'); };
 
 test('payout HTTP authorization rejects unauthenticated, member and non-Rosharan actors before storage', async () => {
@@ -14,8 +14,8 @@ test('payout HTTP authorization rejects unauthenticated, member and non-Rosharan
   }
 });
 test('payout handler derives faction and actor from auth rather than request body', async () => {
-  const response = await handler(actor, async (name: string, faction: number, mutate: any) => {
-    assert.equal(name, 'war'); assert.equal(faction, 55523); return mutate(report);
+  const response = await handler(actor, async (name: string, faction: number, mutate: any, expected: any) => {
+    assert.equal(name, 'war'); assert.equal(faction, 55523); assert.deepEqual(expected, { reportId: body.reportId, expectedReportRevision: 1 }); return mutate(report);
   })(request({ ...body, factionId: 999, paidBy: 'Forged' }));
   assert.equal(response.status, 200);
   const result = await response.json(); assert.equal(result.ok, true); assert.equal(result.payout.acceptedBy, 'Kaladin');

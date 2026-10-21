@@ -1,5 +1,6 @@
 import { readFile, writeFile, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+import { validateRuntimeDatabase } from './deployment-db-role.mjs';
 const healthFile=process.env.IMPORT_WORKER_HEALTH_FILE??'/tmp/palanaeum-import-worker.json';
 if(process.argv.includes('--healthcheck')){
   try{
@@ -8,6 +9,14 @@ if(process.argv.includes('--healthcheck')){
     process.kill(health.pid,0);
   }catch{process.exitCode=1;}
 }else{
+  // Discard an earlier process's marker before validation. Healthcheck-only mode
+  // stays independent of configuration and does not connect to the database.
+  await unlink(healthFile).catch(()=>{});
+  try { await validateRuntimeDatabase(); }
+  catch {
+    console.error('Import worker startup rejected: database configuration or role is unsafe or unavailable');
+    process.exit(1);
+  }
   const [{getPool},{ImportJobStore},{runImportJob},{getSessionTornKey}]=await Promise.all([
     import('../src/lib/db'),import('../src/lib/import-job-store'),import('../src/lib/import-job-worker'),import('../src/lib/sessions'),
   ]);

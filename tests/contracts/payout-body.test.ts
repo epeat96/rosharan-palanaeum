@@ -16,7 +16,7 @@ function supportedDraft(name: string) {
   }));
   return {
     report: { provenance: { trust: 'server-generated' }, meta: { ourFactionId: actor.factionId }, attacks: { members } } as { provenance: { trust: string }; meta: { ourFactionId: number }; attacks: { members: typeof members }; payout?: PayoutPlan },
-    body: { action: 'accept', name: '\ud800'.repeat(200), budget: Number.MAX_SAFE_INTEGER, remainder: 991,
+    body: { action: 'accept', reportId: '11111111-1111-4111-8111-111111111111', expectedReportRevision: 1, name: '\ud800'.repeat(200), budget: Number.MAX_SAFE_INTEGER, remainder: 991,
       distribution: members.map(m => ({ memberId: m.attackerId, member: m.member,
         shares: 0.0000012345678901234567, amount: 9_007_199_254_740, enabled: true, paid: false })) },
   };

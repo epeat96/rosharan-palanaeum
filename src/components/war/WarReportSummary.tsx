@@ -1,4 +1,5 @@
 import React, { useCallback } from "react";
+import type { ExpectedPayoutReport } from '../../lib/payout-store';
 import type { ReportData } from "./types";
 import { KpiTile } from "./KpiTile";
 import { ReportCharts } from "./ReportCharts";
@@ -13,6 +14,7 @@ export interface WarReportSummaryProps {
   report: ReportData;
   reportName: string | null;
   reportIdentity?: string;
+  savedReport?: ExpectedPayoutReport;
   payoutRequiresReload?: boolean;
   payoutPending?: boolean;
   onPayoutBegin?: (origin: PayoutOrigin) => number | undefined;
@@ -23,6 +25,7 @@ export function WarReportSummary({
   report,
   reportName,
   reportIdentity,
+  savedReport,
   payoutRequiresReload,
   payoutPending,
   onPayoutBegin,
@@ -65,6 +68,7 @@ export function WarReportSummary({
           reportName={reportName}
           initialPayout={report.payout}
           reportIdentity={reportIdentity}
+          savedReport={savedReport}
           payoutRequiresReload={payoutRequiresReload}
           payoutPending={payoutPending}
           onPayoutBegin={onPayoutBegin}
