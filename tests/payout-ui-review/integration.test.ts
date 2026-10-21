@@ -26,6 +26,8 @@ function harness() {
   let conflict = false;
   let failure: '500' | 'network' | undefined, committed = true;
   const requests: any[] = [];
+  const savedIds: Record<string,string> = { A: '11111111-1111-4111-8111-111111111111', B: '22222222-2222-4222-8222-222222222222' };
+  const reportRevisions: Record<string,number> = { A: 1, B: 1 };
   const row = (amount: number, paid = false) => ({ memberId: 1, member: 'Same member', shares: 1, amount, enabled: true, paid, paymentRevision: paid ? 1 : 0 });
   const plan = (amount: number, paid = false) => ({ version: 1, budget: amount, remainder: 0, distribution: [row(amount, paid)] });
   const reports: any = Object.fromEntries(['A', 'B'].map((name, i) => [name, {
@@ -63,10 +65,11 @@ function harness() {
   async function apiFetch(endpoint: string, options?: RequestInit) {
     if (endpoint === '/api/users/me') return permissionsUnavailable ? Response.json({error:'Unavailable'},{status:503}) : Response.json({ id: 12345, factionId: 55523, can_manage_reports: true, can_manage_payouts: true });
     if (endpoint.startsWith('/api/war/import-jobs')) return Response.json({ok:true,jobs:[]});
-    if (endpoint.startsWith('/api/war/reports?')) return Response.json(['A','B'].map((name,i)=>({id:name,name,revision:1,created_at:i+1,updated_at:i+1,archived_at:null,war_result:'unknown'})));
+    if (endpoint.startsWith('/api/war/reports?')) return Response.json(['A','B'].map((name,i)=>({id:savedIds[name],name,revision:reportRevisions[name],created_at:i+1,updated_at:i+1,archived_at:null,war_result:'unknown'})));
     if (endpoint.startsWith('/api/war/reports/')) {
-      const name = decodeURIComponent(endpoint.split('?')[0].split('/').at(-1)!);
-      const response = Response.json({...reports[name],report:{id:name,name,revision:1,created_at:1,updated_at:1,archived_at:reports[name].archived_at??null}});
+      const id = decodeURIComponent(endpoint.split('?')[0].split('/').at(-1)!);
+      const name = Object.keys(savedIds).find(name=>savedIds[name]===id) ?? id;
+      const response = Response.json({...reports[name],report:{id:savedIds[name],name,revision:reportRevisions[name],created_at:1,updated_at:1,archived_at:reports[name].archived_at??null}});
       if (heldReport === name) await new Promise<void>(done => { releaseReport = done; });
       return response;
     }
@@ -139,10 +142,10 @@ function harness() {
   const button = (label: string) => find('button', node => text(node).replace(/^[^A-Za-z]+/u,'').toLowerCase() === label.replace(/^[^A-Za-z]+/u,'').toLowerCase());
   async function flush() { await setImmediate(); render(); await setImmediate(); render(); }
   render();
-  return { reports, requests, render, flush, button, find, clearFrames: () => { frames.length = 0; },
+  return { reports, requests, savedIds, reportRevisions, render, flush, button, find, clearFrames: () => { frames.length = 0; },
     frameLinks: () => frames.flatMap(frame => nodes(frame).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props)), summary: () => summaryProps, text: () => text(tree),
     links: () => nodes(tree).filter(node => node.type === 'a' && text(node) === 'Open payment').map(node => node.props),
-    async openRevision(name:string,revision:number) {const pending=historyProps.onLoad({id:name},revision);render();await pending;await flush();},
+    async openRevision(name:string,revision:number) {const pending=historyProps.onLoad({id:savedIds[name]},revision);render();await pending;await flush();},
     async click(label: string) { const pending = button(label).onClick(); render(); await pending; await flush(); },
     hold(action: string, afterCommit = false) { hold = action; holdAfterCommit = afterCommit; }, release() { hold = undefined; release?.(); }, conflict() { conflict = true; },
     fail(mode: '500' | 'network', commit = true) { failure = mode; committed = commit; }, recover() { failure = undefined; refused = false; conflict = false; },
@@ -466,4 +469,23 @@ test('confirmation acknowledged during a permissions outage is reconciled before
  assert.ok(h.frameLinks().every(link=>!link.href),'no recovery render can expose an older unpaid link');
  assert.equal(h.links().length,0,'a known paid recipient never regains an unpaid payment link after capability recovery');
  assert.equal(h.summary().report.payout.distribution[0].paid,true);
+});
+
+
+test('actual parent/Summary/Panel sends displayed saved UUID and report revision on accept and reconciles 409 before another accept', async () => {
+  const h=harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
+  // Another leader replaces the same-named saved report while this panel is open.
+  h.reportRevisions.A=2; h.conflict(); await h.click('✅ Accept Payout');
+  assert.equal(h.requests[0].reportId,'11111111-1111-4111-8111-111111111111');
+  assert.equal(h.requests[0].expectedReportRevision,1);
+  assert.equal(h.requests[0].expectedRevision,undefined,'recipient revision is not the report revision');
+  assert.equal(h.summary().payoutRequiresReload,true); assert.equal(h.button('Retry Accept Payout').disabled,true);
+  assert.equal(h.find('input',node=>node.props.placeholder==='0').value,'12');
+  assert.equal(h.find('input',node=>node.props.className?.includes('w-28')).value,'9');
+  assert.ok(h.links().every(link=>!link.href));
+  h.recover(); await h.click('A'); await h.click('✅ Accept Payout');
+  assert.equal(h.requests[1].reportId,h.savedIds.A); assert.equal(h.requests[1].expectedReportRevision,2);
+  assert.equal(h.summary().payoutRequiresReload,false);
+  await h.click('Confirm paid');
+  assert.equal(h.requests[2].expectedRevision,0,'confirmation still uses the recipient payment revision');
 });
