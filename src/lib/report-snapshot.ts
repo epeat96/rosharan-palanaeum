@@ -66,7 +66,10 @@ export function readSnapshot(value: unknown, factionId: number, trusted?: boolea
       if (key === 'attacks' && (typeof member.rank !== 'string' || typeof member.shareTier !== 'string')) return fail();
       // Older legitimate snapshots predate accolade aggregations.
       for (const field of ['defensiveHosps', 'defensiveRevives', 'offensiveRevives', 'avgFairFight', 'avgFairFightLosses', 'retaliationHits', 'groupAttacks', 'overseasAttacks', 'chainBonusHits', 'mugs', 'stalemates']) {
-        if (key === 'attacks' && member[field] === undefined) member[field] = 0;
+        if (key === 'attacks') {
+          if (member[field] === undefined) member[field] = 0;
+          if (!finite(member[field])) return fail();
+        }
       }
       if (Object.values(member).some(x => typeof x === 'number' && !Number.isFinite(x))) return fail();
     }
