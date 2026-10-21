@@ -12,8 +12,63 @@ Only immutable listed owned commits are integrated, in audit → API → session
 
 | Track | Source | Integration |
 | --- | --- | --- |
+| audit-events | `500f8aff8cb1b5674d34925a04c2d8c54842cbba` | `19fdc4ebeed1425cb6c982eb4a344527b82810fe` |
+| audit-events | `204761421c511638a288158bda923997e1e6bc5d` | `f9ca759e43aedc51621c334b15c1090cf5040454` |
+| audit-events | `ac29899714e999bfa82459756a72ac933ea0dcb4` | `4e0c09b3177edfb8ca1e54be08e40c83c2d86d17` |
+| audit-events | `c6c445f372ca4785f5ee64eebe05ffc8c93ee420` | `cf06eec67fbb91d2352d459d6d317ef2649faf88` |
+| audit-events | `e84f32a0cf4a067935f52210a8cea844204e7ea5` | `49f3e4f0c02d85947b34062e7d4e3f68939f9095` |
+| audit-events | `99dd96a22f7f42bad549afa405b13126fba7c526` | `81319617bc4f800c647f081a7569f995aa64baea` |
+| api-contracts | `7581d3ef2c132c57510932ecf29db1c1df37b7c9` | `116966452893689a2f935dfe078823380c454879` |
+| api-contracts | `a08114a6ac487262a02dd63fecbb9e731b5c09f8` | `02ef58f5ca15fb043d299edb8760f711b35c002c` |
+| api-contracts | `447823dca3eec8316a33293424922cbd3d65e125` | `2f7f4c9af126a3669624c06b7ffe3f0bd764eb60` |
+| api-contracts | `d84071ccd1a41e18b0a76ed18a75f4c5f6ad4314` | `601369aa38be25e2c257ab29873f0b2810bb3fee` |
+| api-contracts | `fd2896f8f244e60b21e5cb53221a47cb01fb0613` | `48e8e4b7d6a100da4b4c3b3c6a653e1bdf7c3119` |
+| api-contracts | `95eb58c76472a059995e1e9813afb702ac757911` | `f69454f23252825c7d2e61c20fe13848b310099d` |
+| api-contracts | `e1c5ffc71dfc764c3831b410eb48250be1da1091` | `6ee9e0100c97dfd9c778d63d32c5e818d3e64fb7` |
+| sessions | `baf85c81a759c80a4c146cc22536d46ffcea43ac` | `fa11566c61bc324f1eded429f900c2d10b23b15d` |
+| sessions | `0900187d312f42499b47de92aa2229131c581276` | `29274198912d8dcac5288bdb597541a0e2461c26` |
+| sessions | `836707b96d8a6b101261eff39b6794f181e4422e` | `8fafba95d058864a84dee7ababe061d2c4c1d4db` |
+| sessions | `81d317cf323f311055dfc1d65029b3d4831aa6d5` | `81c6f61bd23db644a31771ce1a73510852a2dcb4` |
+| sessions | `20a090533754f5c24f5ead7af0beefe36d5fe167` | `4dae96caa587b0d04c91ce729ff220578b627f08` |
+| sessions | `4dec048dd84682104cbe84c22ad5d3b3278b6e01` | `cb7afe7a866f8a1c6dc99d19fa6d9b1d5b0a84b6` |
+| imports | `bc496b83d4d7b271f6d0067e116a307fe20279ae` | `728e33e8bc165b87692a41f0ec67e756e6486e78` |
+| imports | `1d16e4e4c36f26a56d223eb585c038430d7c28eb` | `06b9a65e00140cbc8126b3f5b2757fbe4ddd09fc` |
+| imports | `676177f873d7836c5253dcd509c9e595da300ab4` | `5ef78e07c48ba829ed7817278a178aef2957415e` |
+| imports | `122e6ba277bd7b672d48716f434eff0e493590a2` | `d8345be0c4491344b94eb1b39d7938881a8732b3` |
+| imports | `944a4e5cc93a406f3cf541c4dbd7581e728c25a5` | `6103769a89f7041947153d33dd9752d597997975` |
+| reports | `0d8e42f76a6f9e8f88ddfaf5f1b0601ce18c015a` | `4a565ee6ccdbe934d9219adcde4751a598632bb7` |
+| reports | `d206a042ac20a450c891d9f3585754ca7c19506b` | `8d1c36b0b8e6ef1f04197ed73e177eabe75b29e2` |
+| reports | `352545d9f5479e3bef4e9371f2c5e5edaef0804d` | `0f8d1b42c5a8e0dd30a09e07e5dbdbaf9bdbd9d0` |
+| reports | `3b09c397e0a2714f0cc233394e4d5a7a4547343e` | `77a58e5203e9324f55e537dd76ff9e44493bc152` |
+| reports | `e62f916cc4afaf51350f83ce6f1fd1a5e4b16864` | `a473eece187b0a1ead084a211bd5f30b64f486fa` |
+| reports | `4b9793e3dd773a1795fe53ea467bc509704a5a09` | `615884b4c53427e33522711f0ab7f4ae54f73eb2` |
+| reports | `6a827f4c1a923ebd8e136b5f1f29f4df8926eecd` | `507c216bce33459b14042fd1252952927355ea2f` |
+| reports | `1003f9ff4e49817b1c14789e4d3c69c0cfb042eb` | `d609f96c667722a9cd47b0c8d17a08f326414675` |
+| reports | `62c61cc18bcb0d22914f7dd982cb5df371c75943` | `81359ea8ba6e3e703ebfdc1a1c82f239e8d9a88b` |
+| reports | `851ae2e2031053d6d6c9bdd6c2835ec7112fb932` | `b1906a622bf10967c56081fa03260cc41495acd4` |
+| guides | `c8cd1f70fadb4048518b03a21a635ebafb27b221` | `bcf931c68fd1bc37a487a75ab954b2179f4ac53d` |
+| guides | `e7c25d65f317f6802ec3710a175a01cbf21ced29` | `d63688c4cddfbef52fe65c54b386b7ee1ce07234` |
+| mobile-design | `cb3138cf298a83726ee7e8bdaf44316c046c212c` | `3822ba07a96ac2de74fc5ad6e7b2acc842489c28` |
+| mobile-design | `b03f0039181ef9cd7db1e7021f3b90e09456934f` | `c48f31c6361b8d9d04b56e52ab448b6c3cc36a26` |
+| mobile-design | `43e2fbdffed26aef46469f469a5f5f4eb9b73b7f` | `c4552b3c78083f94e7ae5753531459eb89ab905e` |
+| dashboard | `93c2588dd2481bb09a23f6e0a4c3b7a3ba647ace` | `c9ea803cd083b439542c7865a0de1f09f4d12938` |
+| dashboard | `11ed6f799eac40cadab22c47634259968d0f3e96` | `be33898e67beffd76b4d8f24c8ae178ec9872fde` |
+| dashboard | `6d9db6359d43e257a6496faa23eed32f1f8e2b89` | `b226de27fea259a26eae80b3fbde5cbe7fefecc3` |
+| dashboard | `54cb042f0ff31f1a29ed4ff54cba8d3a6d472558` | `22995613d810eff1080ce151666d8ac9521c99c5` |
+| dashboard | `44f09ee19000d8b204ef156aca3d254fabea44f8` | `bb1c2024ce36366094c1b6022906e05161a13bed` |
+| war-ui | `99798a8b3c66d84188d16c766fbeacf804464143` | `be4bc2ab87da5edd6359d63d9f9cc8fea9d6bfce` |
+| csp | `b768d513dc0e776e0c0eccd4b92a6f90a2184972` | `253d0b4026dfc771b9d05b0d1da087d30832ce98` |
+| csp | `ddec3456318f36992501184d1784680f9497a9f4` | `6139c772b5aa5635ef7f7b46facc75bd7c2fcc8c` |
+| csp | `41d8a05ac4d0143daccef2c2b1305ca5ce020b04` | `1b1664084df374278857641c38ac9a83f9f3121f` |
+| build-trust-preliminary | `70b73ad4240ff3ab665fc827f03b8d4500eea9f5` | `9eb3587b38900cea04ecc9c9c91e8519ff966111` |
+| build-trust-preliminary | `30b60e919aec98d56b074ad86bbd2d6deb81d6a2` | `679ee5c87ef80fa7ae648f5b4ee5c0226b47e3dd` |
+| build-trust-preliminary | `4c08e20af08293c09e56e270f89cb930cce919c5` | `ea4c0fab60175292ca9b1c1a64beb66b07bacfb5` |
 
 ## Checkpoints
+
+- War UI schema import conflict: retained reports uuid import and existing index/check import, plus all war UI indexes. Both scoped schema changes preserved.
+
+- Mobile final report modify/delete conflict: listed 43e2fbd modifies a report absent from prior listed commits; retained its immutable complete report file as a documentation-only mechanical resolution. No missing source commit inferred.
 
 - Initial repository clean; no node_modules installed in this worktree. Read global constraints and slim manifest at initial base.
 - Final audit review report, final owned infrastructure/war UI heads, guide fixes, and remaining review gates requested through Orca.
