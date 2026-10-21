@@ -23,7 +23,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
   let serverLogs='';for(const stream of [server.stdout,server.stderr])stream?.on('data',data=>{serverLogs=(serverLogs+data).slice(-10000);});
   const browser=await chromium.launch();let currentPage:Page|undefined;
   const evidence='docs/superpowers/progress/integration-evidence';await mkdir(evidence,{recursive:true});
-  const errors:string[]=[];const metrics:any[]=[];
+  const errors:string[]=[];const metrics:any[]=[];let reportId:string|undefined;let versionId:string|undefined;const workers:ReturnType<typeof spawn>[]=[];
   const layout=async(page:Page,label:string)=>{
     await page.locator('main').waitFor();
     const metric=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,main:document.querySelectorAll('main').length,h1:document.querySelectorAll('h1').length}));
@@ -54,10 +54,56 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
     // Real persistence, then a stale concurrent edit must fail without replacing either editor's text.
     await page.getByRole('button',{name:'Publish Guide',exact:true}).click();await page.waitForURL(`${origin}${base}/guides/integration-disposable-guide`);
     const saved=(await pool.query("SELECT revision FROM guides WHERE slug='integration-disposable-guide'")).rows[0];assert.equal(saved.revision,1);
+    const runWorker=async()=>{
+      const worker=spawn(process.execPath,['--import',new URL('./upstream.mjs',import.meta.url).pathname,'dist/import-worker/runner.mjs','--once'],{env:{...process.env,NODE_ENV:'production',DATABASE_URL:runtimeUrl,JWT_SECRET:secret,SESSION_ENCRYPTION_KEY:encryption,TORN_LIMIT_MODE:'single-instance',TORN_CLIENT_IP_MODE:'shared',INTEGRATION_UPSTREAM_STATE:statePath,IMPORT_WORKER_HEALTH_FILE:`${temporary}/worker.json`,SECURITY_ALERT_WEBHOOK_URL:'',SECURITY_AUDIT_DIR:''},stdio:['ignore','pipe','pipe']});workers.push(worker);
+      const result=await Promise.race([once(worker,'exit').then(([code])=>code),delay(20000).then(()=>{throw new Error('Production worker deadline');})]);assert.equal(result,0,'actual bundled worker exits cleanly');
+    };
+    const startJob=async(client:any)=>{const response=await client.post(`${origin}${base}/api/war/import-jobs`,{data:{from:1000,to:1100}});assert.equal(response.status(),202);return (await response.json()).job;};
+    const queued=await startJob(page.request);assert.equal(queued.status,'queued');assert.equal((await startJob(page.request)).id,queued.id);
+    await page.goto(`${origin}${base}/war`);await page.getByText(`Import ${queued.id}: queued`,{exact:true}).waitFor();await page.reload();await page.getByText(`Import ${queued.id}: queued`,{exact:true}).waitFor();
+    await runWorker();const completed=await page.request.get(`${origin}${base}/api/war/import-jobs/${queued.id}`);assert.equal(completed.status(),200);const imported=(await completed.json()).job;assert.equal(imported.status,'completed');assert.equal(imported.stages.attacks.inserted,2);assert.equal(imported.stages.revives.inserted,1);
+    const other=await browser.newContext();const otherLogin=await other.request.post(`${origin}${base}/api/auth/login`,{data:{apiKey:identities[1].key}});assert.equal(otherLogin.status(),200);
+    assert.equal((await other.request.get(`${origin}${base}/api/war/import-jobs/${queued.id}`)).status(),404,'job reads bind exact faction/session owner');
+    const otherQueued=await startJob(other.request);await runWorker();assert.equal((await (await other.request.get(`${origin}${base}/api/war/import-jobs/${otherQueued.id}`)).json()).job.status,'completed');
+    assert.equal((await pool.query("SELECT count(*)::int n FROM import_ownership WHERE event_id IN (720100,720101,720200)")).rows[0].n,6);
+    await pool.query("INSERT INTO import_legacy_retention(kind,event_id) VALUES('attacks',720101)");
+    const clear=async(client:any)=>{const preview=await client.post(`${origin}${base}/api/war/clear`,{data:{action:'preview',from:1000,to:1100}});assert.equal(preview.status(),200);const detail=await preview.json();assert.deepEqual(detail.counts,{attacks:2,revives:1});const result=await client.post(`${origin}${base}/api/war/clear`,{data:{action:'clear',from:1000,to:1100,confirmation:detail.confirmation}});assert.equal(result.status(),200);return result.json();};
+    const removedA=await clear(page.request);assert.deepEqual(removedA.deleted,{attacks:0,revives:0});assert.equal((await pool.query('SELECT count(*)::int n FROM attacks WHERE id IN(720100,720101)')).rows[0].n,2);
+    const removedB=await clear(other.request);assert.deepEqual(removedB.deleted,{attacks:1,revives:1});assert.equal((await pool.query('SELECT id FROM attacks WHERE id IN(720100,720101)')).rows[0].id,'720101');
+    await other.close();await page.goto(`${origin}${base}/guides/integration-disposable-guide`);
+    const guideFields={slug:'integration-disposable-guide',originalSlug:'integration-disposable-guide',expectedRevision:1,title:'Integration edited guide',description:'Synthetic integrated preview and persistence',content:'Published safe content',tags:[],featured:false};
+    const changed=await page.request.patch(`${origin}${base}/api/guides`,{data:guideFields});assert.equal(changed.status(),200);
+    const stale=await page.request.patch(`${origin}${base}/api/guides`,{data:{...guideFields,title:'Must not overwrite'}});assert.equal(stale.status(),409);
+    assert.equal((await pool.query("SELECT title FROM guides WHERE slug='integration-disposable-guide'")).rows[0].title,'Integration edited guide');
+    for(let i=0;i<8;i++)await pool.query(`INSERT INTO attacks(id,started,attacker_id,attacker_name,attacker_faction_id,defender_id,defender_name,defender_faction_id,defender_faction_name,mod_war,chain,result,respect_gain,mod_fair_fight,mod_group,mod_retaliation,mod_overseas,mod_chain)
+      VALUES($1,$2,710001,'Integration Archivist',55523,999,'Synthetic opponent',999,'Synthetic opponent',2,$2,'Hospitalized',1,2,1,1,1,1)`,[710100+i,i+1]);
+    const live=await page.request.get(`${origin}${base}/api/war/report?from=1&to=100&warResult=victory`);assert.equal(live.status(),200);const snapshot=await live.json();assert.equal(snapshot.attacks.raw.length,0);assert.equal(snapshot.provenance.factionId,55523);
+    const create={name:'Integration disposable report',operation:'create',snapshotToken:snapshot.snapshotToken};
+    const save=await page.request.post(`${origin}${base}/api/war/reports`,{data:create});assert.equal(save.status(),200);const savedReport=await save.json();reportId=savedReport.id;
+    const conflict=await page.request.post(`${origin}${base}/api/war/reports`,{data:create});assert.equal(conflict.status(),409);assert.equal((await conflict.json()).existing.id,reportId);
+    const replace=await page.request.post(`${origin}${base}/api/war/reports`,{data:{...create,operation:'replace',id:reportId,expectedRevision:1}});assert.equal(replace.status(),200);assert.equal((await replace.json()).revision,2);
+    assert.equal((await page.request.post(`${origin}${base}/api/war/reports`,{data:{...create,operation:'replace',id:reportId,expectedRevision:1}})).status(),409);
+    const loaded=await page.request.get(`${origin}${base}/api/war/reports/id/${reportId}?revision=1`);assert.equal(loaded.status(),200);assert.deepEqual((await loaded.json()).attacks,snapshot.attacks);
+    const archived=await page.request.patch(`${origin}${base}/api/war/reports/id/${reportId}`,{data:{operation:'archive',expectedRevision:2}});assert.equal(archived.status(),200);
+    const archivedData=await archived.json();const restored=await page.request.patch(`${origin}${base}/api/war/reports/id/${reportId}`,{data:{operation:'restore',expectedRevision:archivedData.revision}});assert.equal(restored.status(),200);
+    const restoredData=await restored.json();const version=await page.request.post(`${origin}${base}/api/war/reports`,{data:{...create,name:'Integration disposable report v2',operation:'version',id:reportId,expectedRevision:restoredData.revision}});assert.equal(version.status(),200);versionId=(await version.json()).id;
+    const history=await page.request.get(`${origin}${base}/api/war/reports/id/${reportId}/history?limit=10`);assert.equal(history.status(),200);assert.ok((await history.json()).length>=3);
+    const eligible=snapshot.attacks.members.find((member:any)=>member.effectiveShares>0);assert.ok(eligible,'populated trusted report has a payable synthetic member');
+    const accepted=await page.request.post(`${origin}${base}/api/war/payouts`,{data:{name:create.name,action:'accept',budget:100,remainder:0,distribution:[{memberId:eligible.attackerId,amount:100,shares:1,enabled:true}]}});assert.equal(accepted.status(),200);assert.equal((await accepted.json()).payout.distribution[0].paid,false);
+    assert.equal((await page.request.post(`${origin}${base}/api/war/reports`,{data:{...create,operation:'replace',id:reportId,expectedRevision:restoredData.revision}})).status(),409,'accepted payout history cannot be replaced');
+    await page.goto(`${origin}${base}/war?reportId=${reportId}`);await page.getByRole('button',{name:`Confirm paid for ${eligible.member}`,exact:true}).waitFor();
+    await page.route('**/api/war/payouts',async route=>{const persisted=await route.fetch();assert.equal(persisted.status(),200);await route.abort('failed');},{times:1});
+    await page.getByRole('button',{name:`Confirm paid for ${eligible.member}`,exact:true}).click();await page.getByRole('alert').filter({hasText:/Payment state changed or could not be verified/}).waitFor();
+    assert.equal(await page.locator('a[href*="addMoneyTo="]').count(),0,'unknown acknowledgement removes money links');
+    const confirmed=(await pool.query('SELECT data FROM reports WHERE id=$1',[reportId])).rows[0].data.payout.distribution[0];assert.equal(confirmed.paid,true);assert.equal(confirmed.paymentRevision,1);assert.equal(confirmed.paymentHistory.length,1);
+    await page.reload();await page.getByRole('button',{name:`Correct status for ${eligible.member}`,exact:true}).waitFor();assert.equal(await page.locator('a[href*="addMoneyTo="]').count(),0,'reconciled paid member cannot be paid again');
+    const staleConfirmation=await page.request.post(`${origin}${base}/api/war/payouts`,{data:{name:create.name,action:'confirm',memberId:eligible.attackerId,expectedRevision:0}});assert.equal(staleConfirmation.status(),409);
+    const raw=await page.request.get(`${origin}${base}/api/war/raw-events?kind=attacks&from=1&to=100&limit=3`);assert.equal(raw.status(),200);const rawPage=await raw.json();assert.equal(rawPage.rows.length,3);assert.ok(rawPage.nextCursor);
+    const next=await page.request.get(`${origin}${base}/api/war/raw-events?kind=attacks&from=1&to=100&limit=3&cursor=${rawPage.nextCursor}`);assert.equal(next.status(),200);assert.ok(!(await next.json()).rows.some((row:any)=>rawPage.rows.some((prior:any)=>prior.id===row.id)));
     const second=await context.newPage();second.on('pageerror',error=>errors.push(error.message));await second.goto(`${origin}${base}/tools/dashboard`);await second.locator('[data-dashboard]').waitFor();await second.getByRole('button',{name:'Refresh dashboard',exact:true}).waitFor();
     const dash=await second.request.get(`${origin}${base}/api/dashboard`);assert.equal(dash.status(),200);const dashboard=await dash.json();assert.equal(dashboard.faction.id,55523);
     for(const size of [{width:320,height:780,name:'320'},{width:390,height:844,name:'390'},{width:667,height:320,name:'landscape'}]){
-      await page.setViewportSize(size);await page.goto(`${origin}${base}/war`);await page.getByRole('button',{name:'Load Report',exact:true}).waitFor();await layout(page,`war-${size.name}`);
+      await page.setViewportSize(size);await page.goto(`${origin}${base}/war`);await page.getByRole('button',{name:'Load Report',exact:true}).waitFor();if(size.name==='390'){await page.getByRole('button',{name:'Open Integration disposable report',exact:true}).click();await page.getByRole('button',{name:'Show charts',exact:true}).click();await page.locator('.recharts-surface').first().waitFor();}await layout(page,`war-${size.name}`);
       await page.goto(`${origin}${base}/tools/dashboard`);await page.locator('[data-dashboard]').waitFor();await layout(page,`dashboard-${size.name}`);
     }
     await page.setViewportSize({width:390,height:844});await page.addStyleTag({content:'html {font-size:200% !important}'});await layout(page,'dashboard-text200');
@@ -69,13 +115,13 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
     await page.getByRole('button',{name:'Save Changes',exact:true}).click();await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor();assert.equal(await page.getByLabel('Title',{exact:true}).inputValue(),'Unsaved after expiry');
     await login('/guides/integration-disposable-guide/edit');await page.getByRole('button',{name:'Recover draft',exact:true}).click();assert.equal(await page.getByLabel('Title',{exact:true}).inputValue(),'Unsaved after expiry');
     await second.bringToFront();await second.reload();await second.getByText(identities[0].name,{exact:true}).waitFor();await second.getByRole('button',{name:'Leave',exact:true}).click();await second.waitForURL(`${origin}${base}/login`);
-    await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor();assert.equal(await page.getByLabel('Title',{exact:true}).inputValue(),'');
+    await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor();assert.notEqual(await page.getByLabel('Title',{exact:true}).inputValue(),'Unsaved after expiry');assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('rosharan-guide-draft:')).length),0);
     await page.bringToFront();await login('/tools/dashboard');await second.goto(`${origin}${base}/tools/dashboard`);await second.getByText(identities[0].name,{exact:true}).waitFor();
     await login('/tools/dashboard',identities[1].key);await second.getByText(identities[1].name,{exact:true}).waitFor();
     const switched=await page.request.get(`${origin}${base}/api/dashboard`);assert.equal((await switched.json()).faction.id,53765);
     assert.deepEqual(errors,[]);await context.close();
     await writeFile(`${evidence}/${base?'subpath':'root'}-metrics.json`,JSON.stringify({metrics,errors,syntheticUpstream:true,strictCsp:true,realEncryptedSessions:true},null,2)+'\n');
   }catch(error){await currentPage?.screenshot({path:`${evidence}/${base?'subpath':'root'}-failure.png`,fullPage:true}).catch(()=>{});throw error;}
-  finally{await browser.close();if(server.exitCode===null){const exited=once(server,'exit');server.kill('SIGTERM');if(!await Promise.race([exited.then(()=>true),delay(5000).then(()=>false)])){server.kill('SIGKILL');await exited;}}
-    await pool.query("DELETE FROM guides WHERE slug='integration-disposable-guide'");await pool.query('DELETE FROM sessions WHERE (authority->>\'id\')::bigint=ANY($1::bigint[])',[identities.map(user=>user.id)]);await pool.end();await rm(temporary,{recursive:true,force:true});}
+  finally{for(const worker of workers)if(worker.exitCode===null)worker.kill('SIGKILL');await browser.close();if(server.exitCode===null){const exited=once(server,'exit');server.kill('SIGTERM');if(!await Promise.race([exited.then(()=>true),delay(5000).then(()=>false)])){server.kill('SIGKILL');await exited;}}
+    await pool.query("DELETE FROM guides WHERE slug='integration-disposable-guide'");for(const id of [reportId,versionId])if(id)await pool.query('DELETE FROM reports WHERE id=$1',[id]);await pool.query('DELETE FROM attacks WHERE id BETWEEN 710100 AND 710107 OR id IN(720100,720101)');await pool.query('DELETE FROM revives WHERE id=720200');await pool.query('DELETE FROM import_ownership WHERE event_id IN(720100,720101,720200)');await pool.query('DELETE FROM import_legacy_retention WHERE event_id=720101');await pool.query('DELETE FROM import_jobs WHERE user_id=ANY($1::bigint[])',[identities.map(user=>user.id)]);await pool.query('DELETE FROM sessions WHERE (authority->>\'id\')::bigint=ANY($1::bigint[])',[identities.map(user=>user.id)]);await pool.end();await rm(temporary,{recursive:true,force:true});}
 });

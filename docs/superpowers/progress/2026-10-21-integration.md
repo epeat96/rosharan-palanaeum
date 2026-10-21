@@ -74,11 +74,18 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | mobile label fix | `3e2d411fa0119befbe916e065b85889e4986d025` | `e7b55c0d15913b67b2d8b7edad1a5143b036d7a9` |
 | imports atomic guard fix | `628844cf5c391140256ece74ad6a4b854061fd81` | `97d2b9c4ad2a92e3a56b5a80720ff38fcf4e3fd7` |
 | build-trust report | `bbd12ccd397c2008123a500dad87ff98483662bd` | `f86ae41e388483e96438323698984bd1d2400bb8` |
+| API payout bound fix | `6b59387cf04e8b74334087f650ed734442c7bc5b` | `ae52896bf1b7dbd47882726bc3c301146c962ce2` |
+| API permission Recheck fix | `0a4dfdccacce6ee30f474b393d519aa6bd838116` | `5118864d18a5e7ca340ea4f86d8f34d61e94f2cf` |
+| API fix report | `202ba7372b803980bdbeccf59a083848ff80ea5a` | `0f707c4090ea545f7a1e01cd5ed1111670ddb5e8` |
+| sessions generation/cookie fix | `360ee14ecc81e90fa05482d77135562e798eb686` | `8a44ddf165393390ce247921b3d060900e20d83f` |
 
 ## Checkpoints
 
 - Integration operator adoption updates README, explicit example settings and production Compose: independent keys, durable worker, CSP runtime mode, separate optional web/worker audit mounts, migration/backfill/recovery and release-evidence limits. Synthetic `docker compose --env-file /dev/null ... config --format json` contract test passes 1/1, including no owner/migration credentials in either runtime service.
-- Source fix gates still pending for API payout bounds/Recheck, sessions generation/cookie ordering, and reports numeric read-boundary; imported candidates are not accepted by integration.
+- API payout bound/Recheck and session generation/logout cookie-ordering fix candidates have been adopted with source mapping. Reports numeric-read fix is held for its explicit scoped review gate; new war UI account-switch/history/outcome findings are being fixed by the source owner. No final source/image gate may pass before these arrive.
+- Native keyboard/browser AX reviewer reported 1280/320/390 coverage on immutable candidate97d2b9c. Actual VoiceOver remains UNVERIFIED: native provider could not see/focus the isolated Chromium window. No manual assistive-technology pass is claimed.
+- Pinned committed-history scan at8a44ddf:18 findings,7 unreviewed matches/6unique fingerprints, values redacted. Three map byte-identically to already-reviewed70b source fixtures but new integration hash; remaining match synthetic mobile build evidence, CI payout signing test and Torn browser identity fixtures. Exact safe provenance sent to coordinator for independent classification before baseline adoption; no path/value-wide exclusions.
+- Upstream dependency updates at02059f1 requested by coordinator before final gates. Narrow candidate-only merge exception requested because original task forbids merge; parent main remains untouched.
 
 - War UI schema import conflict: retained reports uuid import and existing index/check import, plus all war UI indexes. Both scoped schema changes preserved.
 
@@ -113,7 +120,7 @@ Clean local `npm ci --include=dev --no-fund --no-audit`: 415 packages, exit 0; o
 - `INTEGRATION_FINAL_DB=1 CI_TEST_DATABASE_URL=postgresql://rosharan_ci:ci-only@127.0.0.1:5459/rosharan_ci node --import tsx --test tests/integration-final/migrations.test.ts`: 1/1 pass, no skips. Fresh/idempotent + actual pg_dump/psql restored tracked baseline, all 14 tables, conservative legacy backfills, payout preservation, real runtime DML/no DDL/no ledger access, future default grants, real session sweep and persistence failure.
 - Cross-layer audit/CSP seam focused run: 19/19 pass, no skips. Root/subpath anonymous/invalid/revoked/refresh-denied/lookup-error requests preserve shared UUID across refresh/access/operation/response; no body read, no secret/private path in events, actual alert threshold reached once, no double-logged handled success.
 - Targeted strict TypeScript for integration/session/middleware: exit 0 after fixing trusted pre-reservation identity typing. Audit enums arrived in audit owner's immutable fix, never edited in integration.
-- Existing CSP auth seam and session PG count assertion received narrow adapters for authRequestId and the new structured sweep result, coordinated with build-trust. Production browser test is prepared but not executed. No production server or image build yet.
+- Existing CSP auth seam and session PG count assertion received narrow adapters for authRequestId and the new structured sweep result, coordinated with build-trust. Production browser test is prepared but not executed: actual web startup and bundled worker; two-faction durable import/reload/ownership/purge and legacy retention; live trusted snapshot/save/replace/version/conflict/history/archive/restore; bounded raw cursor; accepted payout/lost response after real confirmation commit/revision/reload lock; guide create/preview/stale edit; dashboard, strict CSP and responsive/cross-tab/reauth. All external network is synthetic/blocked and no money link is clicked. No production server or image build yet.
 
 ## Rollout limits and acceptance gates
 
