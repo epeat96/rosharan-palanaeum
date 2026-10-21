@@ -45,3 +45,17 @@ test('explicit outcome changes preserve metrics and use frozen accolade variants
   assert.deepEqual(changed.attacks, report.attacks);
   assert.deepEqual(changed.accolades, report.accolades);
 });
+test('populated metrics and accolades survive signed JSON and PostgreSQL key ordering',async()=>{
+ const attack:any={id:1,started:150,attacker_id:7,attacker_name:'Old',attacker_faction_id:55523,defender_id:8,defender_name:'Enemy',defender_faction_id:42,defender_faction_name:'Enemy',mod_war:2,chain:1,result:'Hospitalized',respect_gain:1,mod_fair_fight:2,mod_retaliation:1,mod_group:1,mod_overseas:1,mod_chain:1};
+ const report=generateSnapshot([attack],[],source);
+ assert.equal(report.attacks.members[0].validScore,1);
+ assert.ok(report.accolades.victory.length>0);
+ const saved=JSON.parse(JSON.stringify(report));
+ assert.deepEqual(await openSnapshot(await sealSnapshot(report,secret),55523,secret),saved);
+ assert.deepEqual(readSnapshot(saved,55523).accolades,report.accolades);
+});
+test('legacy accolades have stable presentation across repeated reads',()=>{
+ const attack:any={id:1,started:150,attacker_id:7,attacker_name:'Old',attacker_faction_id:55523,defender_id:8,defender_name:'Enemy',defender_faction_id:42,defender_faction_name:'Enemy',mod_war:2,chain:1,result:'Hospitalized',respect_gain:1,mod_fair_fight:2};
+ const report:any=generateSnapshot([attack],[],source);delete report.provenance;delete report.accolades;
+ const first=readSnapshot(report,55523);for(let i=0;i<10;i++)assert.deepEqual(readSnapshot(report,55523).accolades,first.accolades);
+});

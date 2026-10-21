@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const service: any = await import('../../src/lib/payout-service.ts').catch(() => ({}));
 const client: any = await import('../../src/lib/payout-client.ts').catch(() => ({}));
 const actor = { id: 99, name: 'Kaladin', factionId: 1, position: 'Leader' };
-const report = { meta: { ourFactionId: 1 }, attacks: { members: [
+const report = { provenance: { trust: 'server-generated' }, meta: { ourFactionId: 1 }, attacks: { members: [
   { attackerId: 1, member: 'Adolin', effectiveShares: 1 },
   { attackerId: 2, member: 'Shallan', effectiveShares: 1 },
   { attackerId: 3, member: 'Inactive', effectiveShares: 0 },

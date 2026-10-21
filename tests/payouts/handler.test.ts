@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const api: any = await import('../../src/lib/payout-handler.ts').catch(() => ({}));
 const request = (body: any) => new Request('http://localhost/api/war/payouts', { method: 'POST', body: JSON.stringify(body) });
 const actor = { id: 99, name: 'Kaladin', factionId: 55523, position: 'Leader' };
-const report = { meta: { ourFactionId: 55523 }, attacks: { members: [{ attackerId: 1, member: 'Adolin', effectiveShares: 1 }] } };
+const report = { provenance: { trust: 'server-generated' }, meta: { ourFactionId: 55523 }, attacks: { members: [{ attackerId: 1, member: 'Adolin', effectiveShares: 1 }] } };
 const body = { name: 'war', action: 'accept', budget: 10, remainder: 0, distribution: [{ memberId: 1, shares: 1, amount: 10, enabled: true }] };
 const handler = (auth: any, update: any) => { assert.equal(typeof api.createPayoutHandler, 'function'); return api.createPayoutHandler(async () => auth, update, () => '2026-10-13T12:00:00.000Z'); };
 

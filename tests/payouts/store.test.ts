@@ -5,7 +5,7 @@ const store: any = await import('../../src/lib/payout-store.ts').catch(() => ({}
 
 // Simulates row-level transaction locks, rejecting whole-report writes. No DB connection.
 function fixture() {
-  let data: any = { meta: { ourFactionId: 1 }, attacks: { members: [1, 2].map(attackerId => ({ attackerId, member: `Member ${attackerId}`, effectiveShares: 1 })) }, unrelated: { keep: true } };
+  let data: any = { provenance: { trust: 'server-generated' }, meta: { ourFactionId: 1 }, attacks: { members: [1, 2].map(attackerId => ({ attackerId, member: `Member ${attackerId}`, effectiveShares: 1 })) }, unrelated: { keep: true } };
   let tail = Promise.resolve(); const queries: string[] = [];
   return {
     get data() { return data; }, queries,
@@ -23,14 +23,14 @@ function fixture() {
             const previous = tail; tail = new Promise<void>(r => { unlock = r; }); await previous;
             locked = true; original = structuredClone(data);
             assert.deepEqual(values, ['war', 1]);
-            return { rows: [{ data: structuredClone(data) }] };
+            return { rows: [{ data: structuredClone(data), snapshot_trust: 'server-generated', archived_at: null }] };
           }
           if (sql.startsWith('UPDATE')) {
             assert.equal(locked, true);
             assert.match(sql, /jsonb_set\(data, '\{payout\}'/);
             assert.deepEqual(values?.slice(0, 2), ['war', 1]);
             data = { ...data, payout: JSON.parse(values![2]) };
-            return { rows: [{ data: structuredClone(data) }], rowCount: 1 };
+            return { rows: [{ data: structuredClone(data), snapshot_trust: 'server-generated', archived_at: null }], rowCount: 1 };
           }
           if (sql === 'COMMIT' || sql === 'ROLLBACK') {
             if (sql === 'ROLLBACK' && locked) data = original;

@@ -73,8 +73,8 @@ export class ReportStore {
   }
   async history(factionId:number,id:string,q:{limit:number;offset:number}) {
     pagination(q);
-    const rows=await this.pool.query(`SELECT v FROM reports r CROSS JOIN LATERAL (SELECT jsonb_build_object('id',id,'name',name,'revision',revision,'updated_at',updated_at,'updated_by',updated_by,'created_at',created_at,'archived_at',archived_at,'war_result',war_result,'trust',snapshot_trust) AS v UNION ALL SELECT value-'data' FROM jsonb_array_elements(r.versions)) h WHERE r.id=$1 AND faction_id=$2 ORDER BY (v->>'revision')::integer DESC LIMIT $3 OFFSET $4`,[id,factionId,q.limit,q.offset]);
+    const rows=await this.pool.query(`SELECT v FROM reports r CROSS JOIN LATERAL (SELECT jsonb_build_object('id',id,'name',name,'revision',revision,'updated_at',updated_at,'updated_by',updated_by,'created_at',created_at,'archived_at',archived_at,'war_result',war_result,'trust',snapshot_trust) AS v UNION ALL SELECT value-'data' FROM jsonb_array_elements(r.versions)) h WHERE r.id=$1 AND faction_id=$2 ORDER BY (v->>'revision')::integer DESC LIMIT $3 OFFSET $4`,[id,factionId,q.limit+1,q.offset]);
     if(!rows.rows.length) { const exists=await this.pool.query('SELECT 1 FROM reports WHERE id=$1 AND faction_id=$2',[id,factionId]); if(!exists.rows.length) throw new ReportError(404,'Report not found.'); }
-    return rows.rows.map(r=>r.v);
+    return Object.assign(rows.rows.slice(0,q.limit).map(r=>r.v),{hasMore:rows.rows.length>q.limit});
   }
 }

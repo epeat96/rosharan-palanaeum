@@ -24,6 +24,13 @@ const finite = (v: any) => typeof v === 'number' && Number.isFinite(v);
 const integer = (v: any) => Number.isSafeInteger(v) && v >= 0;
 export const isOutcome = (v: any): v is WarOutcome => ['unknown', 'victory', 'defeat'].includes(v);
 
+function frozenAccolades(metrics: WarMetricsResult, victory: boolean) {
+  return JSON.parse(JSON.stringify(assignAccolades(metrics, victory).map(member => ({...member,
+    assigned: member.assigned.map(award => ({...award, title:award.titles[0], description:award.descriptions[0], icon:award.icons[0]})),
+    applicable: member.applicable.map(award => ({...award, title:award.titles[0], description:award.descriptions[0], icon:award.icons[0]})),
+  }))));
+}
+
 export function generateSnapshot(attacks: RawAttack[], revives: RawRevive[], source: SnapshotSource): Snapshot {
   const metrics = buildWarMetrics(attacks, revives, source.factionId,
     new Map(source.roster.map(m => [m.id, m.role])), new Map(source.roster.map(m => [m.id, m.name])));
@@ -33,8 +40,8 @@ export function generateSnapshot(attacks: RawAttack[], revives: RawRevive[], sou
   const result: Snapshot = { ...metrics, warResult: source.outcome,
     provenance: { ...structuredClone(source), version: 1, trust: 'server-generated',
       scoring: { version: 'war-metrics-v1', hash: createHash('sha256').update(canonical(config)).digest('hex'), config } },
-    accolades: { victory: assignAccolades(metrics, true), defeat: assignAccolades(metrics, false) } };
-  return readSnapshot(result, source.factionId);
+    accolades: { victory: frozenAccolades(metrics, true), defeat: frozenAccolades(metrics, false) } };
+  return readSnapshot(JSON.parse(JSON.stringify(result)), source.factionId);
 }
 
 /** Deep read boundary, including legacy rows. Never infer trust solely from old client JSON. */
@@ -65,7 +72,7 @@ export function readSnapshot(value: unknown, factionId: number, trusted?: boolea
   if (trusted === false || !p || p.trust !== 'server-generated') {
     v.provenance = { version: 1, trust: 'legacy-unverified' };
     v.warResult = isOutcome(v.warResult) ? v.warResult : 'unknown';
-    v.accolades = { victory: assignAccolades(v as Snapshot, true), defeat: assignAccolades(v as Snapshot, false) };
+    v.accolades = JSON.parse(JSON.stringify({ victory: frozenAccolades(v as Snapshot, true), defeat: frozenAccolades(v as Snapshot, false) }));
   } else {
     if (!object(p) || p.version !== 1 || p.factionId !== factionId || !integer(p.from) || !integer(p.to) || p.to < p.from || p.to - p.from > 31 * 86400
       || !integer(p.generatedAt) || !integer(p.rosterAt) || !(p.warId === null || (integer(p.warId) && p.warId > 0))

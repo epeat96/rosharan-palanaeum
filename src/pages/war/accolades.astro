@@ -1,121 +1,54 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { Icon } from 'astro-icon/components';
-import { db } from '../../lib/db';
-import { reports, attacks, revives } from '../../lib/schema';
-import { asc } from 'drizzle-orm';
-import { buildWarMetrics, type RawAttack, type RawRevive, type WarMetricsResult } from '../../lib/warMetrics';
-import { assignAccolades } from '../../lib/accolades';
-import { getUserAuth } from '../../lib/auth';
-import { parseReportRange, scopedReport, scopedAttacks, scopedRevives, serverError } from '../../lib/permissions';
+import { getUserAuth, getRequestTornKey } from '../../lib/auth';
+import { reportStore, liveSnapshot } from '../../lib/report-runtime';
+import { liveSnapshotCache } from '../../lib/report-cache';
+import { ReportError, type Snapshot } from '../../lib/report-snapshot';
+import { parseReportRange, serverError } from '../../lib/permissions';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const auth = await getUserAuth(Astro.request);
 if (!auth) return Astro.redirect(`${base}/login`);
-const ourFactionId = auth.factionId;
-
-const reportName = Astro.url.searchParams.get('reportName');
-const fromParam = Astro.url.searchParams.get('from');
-const toParam = Astro.url.searchParams.get('to');
-const warResultParam = Astro.url.searchParams.get('warResult');
-const isVictoryParam = Astro.url.searchParams.get('isVictory');
-
-let metricsResult: WarMetricsResult | null = null;
+let metricsResult: Snapshot | null = null;
 let error: string | null = null;
 let warResult = 'unknown';
-
+const isVictoryParam = Astro.url.searchParams.get('isVictory');
 try {
-  // If we have a saved report name, load it directly
-  if (reportName) {
-    if (reportName.length > 200) return new Response('Invalid report name', { status: 400 });
-    const reportList = await db.select().from(reports).where(scopedReport(reportName, ourFactionId)).limit(1);
-    if (reportList.length > 0 && reportList[0].data) {
-      metricsResult = reportList[0].data as unknown as WarMetricsResult;
-      warResult = reportList[0].war_result || 'unknown';
-    } else {
-      Astro.response.status = 404;
-      error = "Report not found.";
-    }
-  } else if (fromParam && toParam) {
-    const range = parseReportRange(fromParam, toParam);
-    if (!range) return new Response('Invalid report time range', { status: 400 });
-    const { from, to } = range;
-    
-    // Simulate what the API does to fetch members (we'll just use what's in DB to avoid torn api calls here)
-    const memberRoles = new Map<number, string>();
-    const memberNames = new Map<number, string>();
-
-    const attacksResult = await db.select({
-      id: attacks.id,
-      started: attacks.started,
-      attacker_id: attacks.attacker_id,
-      attacker_name: attacks.attacker_name,
-      attacker_faction_id: attacks.attacker_faction_id,
-      defender_id: attacks.defender_id,
-      defender_name: attacks.defender_name,
-      defender_faction_id: attacks.defender_faction_id,
-      defender_faction_name: attacks.defender_faction_name,
-      mod_war: attacks.mod_war,
-      chain: attacks.chain,
-      result: attacks.result,
-      respect_gain: attacks.respect_gain,
-      mod_fair_fight: attacks.mod_fair_fight,
-      mod_retaliation: attacks.mod_retaliation,
-      mod_group: attacks.mod_group,
-      mod_overseas: attacks.mod_overseas,
-      mod_chain: attacks.mod_chain
-    }).from(attacks)
-      .where(scopedAttacks(ourFactionId, from, to))
-      .orderBy(asc(attacks.started));
-
-    const revivesResult = await db.select({
-      id: revives.id,
-      timestamp: revives.timestamp,
-      reviver_id: revives.reviver_id,
-      reviver_name: revives.reviver_name,
-      reviver_faction_id: revives.reviver_faction_id,
-      reviver_skill: revives.reviver_skill,
-      target_id: revives.target_id,
-      target_name: revives.target_name,
-      target_faction_id: revives.target_faction_id,
-      target_faction_name: revives.target_faction_name,
-      success_chance: revives.success_chance,
-      result: revives.result
-    }).from(revives)
-      .where(scopedRevives(ourFactionId, from, to))
-      .orderBy(asc(revives.timestamp));
-
-    metricsResult = buildWarMetrics(
-      attacksResult as RawAttack[],
-      revivesResult as RawRevive[],
-      ourFactionId,
-      memberRoles,
-      memberNames
-    );
-    if (warResultParam) {
-      warResult = warResultParam;
-    }
+  const p = Astro.url.searchParams;
+  if (p.has('reportId')) {
+    const id = p.get('reportId')!;
+    if (!/^[a-f\d-]{36}$/i.test(id)) throw new ReportError(400, 'Invalid report ID.');
+    const revision = p.has('revision') ? Number(p.get('revision')) : undefined;
+    metricsResult = await reportStore.load(auth.factionId, id, revision);
+  } else if (p.has('reportName')) {
+    const name = p.get('reportName')!;
+    if (!name || name.length > 200) throw new ReportError(400, 'Invalid report name.');
+    metricsResult = await reportStore.load(auth.factionId, name, undefined, true);
+  } else if (p.has('snapshotId')) {
+    metricsResult = liveSnapshotCache.get(p.get('snapshotId')!, auth.factionId);
   } else {
-    Astro.response.status = 400;
-    error = "Missing parameters. Please provide reportName or from/to timestamps.";
+    const range = parseReportRange(p.get('from'), p.get('to'));
+    if (!range) throw new ReportError(400, 'Provide a report, live snapshot, or valid time range.');
+    metricsResult = await liveSnapshot(auth, await getRequestTornKey(Astro.request), range);
   }
-} catch {
-  const failure = serverError('Load accolades');
-  Astro.response.status = 500;
-  Astro.response.headers.set('X-Request-Id', failure.headers.get('X-Request-Id')!);
-  error = 'Unable to load accolades.';
+  warResult = metricsResult!.warResult;
+} catch (failure) {
+  Astro.response.status = failure instanceof ReportError ? failure.status : 500;
+  if (failure instanceof ReportError) error = failure.message;
+  else {
+    const response = serverError('Load accolades');
+    Astro.response.headers.set('X-Request-Id', response.headers.get('X-Request-Id')!);
+    error = 'Unable to load accolades. Reconnect your credential or retry.';
+  }
 }
+// A known saved outcome cannot be changed by an unrelated query parameter.
+let isVictory = warResult !== 'defeat';
+if (warResult === 'unknown' && isVictoryParam !== null) isVictory = isVictoryParam === 'true';
 
-let isVictory = true;
-if (isVictoryParam !== null) {
-  isVictory = isVictoryParam === 'true';
-} else if (warResult === 'defeat') {
-  isVictory = false;
-}
-
-let assignedData: ReturnType<typeof assignAccolades> = [];
+let assignedData: Snapshot['accolades']['victory'] = [];
 if (metricsResult) {
-  assignedData = assignAccolades(metricsResult, isVictory);
+  assignedData = metricsResult.accolades[isVictory ? 'victory' : 'defeat'];
   // Sort the members from highest prestige to lowest
   assignedData.sort((a, b) => {
     const aMaxPrestige = Math.max(...a.assigned.map(acc => acc.prestige), 0);
@@ -134,14 +67,14 @@ defeatUrl.searchParams.set('isVictory', 'false');
 <BaseLayout title="War Accolades" description="Rosharan Alliance — War Accolades" activeNav="/war">
   <div class="max-w-6xl mx-auto px-4 py-8">
     
-    <div class="flex flex-col md:flex-row items-center gap-4 mb-8 justify-between">
+    <div class="theme-actions mb-8 justify-between">
       <a href={`${base}/war`} class="btn btn-ghost btn-sm shrink-0">
         <Icon name="game-icons:previous-button" class="size-4" />
         Back to War Report
       </a>
-      <h2 class="header-title text-2xl md:text-3xl font-black uppercase tracking-wider text-center">
-        🏆 War Accolades
-      </h2>
+      <h1 class="header-title text-2xl md:text-3xl font-black uppercase tracking-wider text-center">
+        War Accolades
+      </h1>
       
       {warResult === 'unknown' ? (
         <div class="join shrink-0">
@@ -157,16 +90,24 @@ defeatUrl.searchParams.set('isVictory', 'false');
       )}
     </div>
 
+    {metricsResult && (
+      <p class="theme-status text-sm mb-6">
+        {metricsResult.provenance.trust === 'server-generated'
+          ? `Snapshot generated ${new Date(metricsResult.provenance.generatedAt * 1000).toLocaleString('en-GB', {timeZone:'UTC'})} UTC. Coverage: ${metricsResult.provenance.coverage.status}. Scoring: ${metricsResult.provenance.scoring.version}.`
+          : 'Legacy report: unverified provenance; regenerate before creating a new payout.'}
+        {warResult === 'unknown' && ' Outcome unknown; victory/defeat buttons preview frozen variants.'}
+      </p>
+    )}
     {error && (
-      <div class="alert alert-error">
+      <div class="theme-status alert alert-error">
         <Icon name="game-icons:hazard-sign" class="size-6" />
         <span>{error}</span>
       </div>
     )}
 
     {!error && assignedData.length === 0 && (
-      <div class="text-center py-16 text-base-content/60">
-        <Icon name="game-icons:empty-chessboard" class="size-16 mx-auto mb-4 opacity-50" />
+      <div class="text-center py-16 theme-muted">
+        <Icon name="game-icons:empty-chessboard" class="size-16 mx-auto mb-4 " />
         <p>No accolades awarded for this report.</p>
         <p class="text-sm mt-2">Make sure there is enough valid data to compute accolades.</p>
       </div>
@@ -175,8 +116,8 @@ defeatUrl.searchParams.set('isVictory', 'false');
     {!error && assignedData.length > 0 && (
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {assignedData.map((member) => (
-          <div class="card bg-base-200 shadow-xl border border-base-content/10 overflow-hidden">
-            <div class="card-body p-5">
+          <div class="theme-panel overflow-hidden">
+            <div class="p-4 sm:p-6">
               
               <h3 class="card-title text-lg font-cinzel text-primary mb-4 flex items-center gap-3 border-b border-base-content/10 pb-2">
                 {member.memberName}
@@ -184,16 +125,16 @@ defeatUrl.searchParams.set('isVictory', 'false');
 
               <div class="flex flex-col gap-3">
                 {member.assigned.map((accolade) => (
-                  <div class="flex items-start gap-3 bg-base-100 p-3 rounded-lg border border-primary/20 shadow-sm relative group">
+                  <div class="theme-panel-raised flex items-start gap-3 p-3 relative">
                     <div class="text-primary shrink-0 mt-1">
                       <Icon name={accolade.icon || 'game-icons:stars-stack'} class="size-8" />
                     </div>
                     <div class="flex-1 flex flex-col justify-between">
                       <div>
                         <h4 class="font-bold text-sm tracking-wide">{accolade.title}</h4>
-                        <p class="text-xs text-base-content/70 mt-1 leading-relaxed">{accolade.description}</p>
+                        <p class="text-xs theme-muted mt-1 leading-relaxed">{accolade.description}</p>
                       </div>
-                      <div class="mt-2 text-[10px] font-mono text-base-content/40 uppercase tracking-wider bg-base-200/50 inline-block px-1.5 py-0.5 rounded w-fit border border-base-content/5">
+                      <div class="mt-2 text-xs font-mono theme-muted uppercase tracking-wider bg-base-200/50 inline-block px-1.5 py-0.5 rounded w-fit border border-base-content/5">
                         Awarded for: {accolade.metric}
                       </div>
                     </div>
@@ -205,18 +146,18 @@ defeatUrl.searchParams.set('isVictory', 'false');
                 <div class="collapse collapse-arrow bg-base-100 border border-base-content/10 mt-4 rounded-lg">
                   <input type="checkbox" /> 
                   <div class="collapse-title text-sm font-medium flex items-center gap-2">
-                    <Icon name="game-icons:tied-scroll" class="size-4 opacity-70" />
+                    <Icon name="game-icons:tied-scroll" class="size-4 " />
                     Other Applicable Accolades ({member.applicable.length})
                   </div>
                   <div class="collapse-content"> 
                     <ul class="space-y-3 pt-2">
                       {member.applicable.map((accolade) => (
                         <li class="flex items-start gap-2 text-xs">
-                          <Icon name={accolade.icon || 'game-icons:stars-stack'} class="size-4 text-base-content/50 shrink-0 mt-0.5" />
+                          <Icon name={accolade.icon || 'game-icons:stars-stack'} class="size-4 theme-muted shrink-0 mt-0.5" />
                           <div class="flex-1">
                             <strong class="text-base-content/90 block">{accolade.title}</strong>
-                            <span class="text-base-content/60 block">{accolade.description}</span>
-                            <span class="text-[9px] font-mono text-base-content/40 uppercase mt-1 block">
+                            <span class="theme-muted block">{accolade.description}</span>
+                            <span class="text-xs font-mono theme-muted uppercase mt-1 block">
                               Awarded for: {accolade.metric}
                             </span>
                           </div>
