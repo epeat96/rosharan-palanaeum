@@ -30,6 +30,9 @@ test('disposable Postgres transaction cleanup', { skip: !enabled, timeout: 90000
     const table = schema[endpoint];
     const handler=createImportHandler({endpoint,mapRow:(row:{id:number})=>row,
       getAuth:async()=>({id:7,factionId:55523}),
+      // Upstream admission has its own real cross-process suite. Inject only
+      // transport here so pool COMMIT faults target import writes exclusively.
+      fetchApi:async url=>globalThis.fetch(url),
       insertBatch:(values,remaining)=>withDbTransaction(remaining,async tx=>tx.insert(table).values(values).onConflictDoNothing().returning({id:table.id})),
     });
     return ({request}:{request:Request})=>handler(request);
