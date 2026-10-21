@@ -20,6 +20,7 @@ export default function AdminPanel() {
   const [permissions] = useState(() => new PermissionStore(
     () => readPermissions(import.meta.env.BASE_URL, null),
     (member, checked) => writePermission(member, checked, import.meta.env.BASE_URL, null),
+    () => { void notifySessionChanged('permissions'); },
   ));
   const permissionState = useSyncExternalStore(permissions.subscribe, permissions.getSnapshot, permissions.getSnapshot);
   useEffect(() => { void permissions.reload(); }, [permissions]);
@@ -30,12 +31,7 @@ export default function AdminPanel() {
   };
   const updatePermission = (member: Member, checked: boolean) => {
     if (disabled(member)) return;
-    void permissions.update(member, checked).then(started => {
-      const state = permissions.getSnapshot();
-      if (started && !state.uncertain[member.id] && state.values[member.id] === checked) {
-        void notifySessionChanged('permissions');
-      }
-    });
+    void permissions.update(member, checked);
   };
   const feedback = (member: Member) => (
     <div className="mt-1 text-xs" role="status">
