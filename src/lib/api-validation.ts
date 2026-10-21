@@ -7,6 +7,12 @@ export class ValidationError extends Error {
   }
 }
 export const SMALL_MUTATION_MAX_BYTES = 16_384;
+// PayoutPanel sends up to 1000 full draft rows (report contract), including
+// redundant 200-UTF-16-unit names. JSON escapes can take 6 bytes per unit
+// (UTF-8 BMP takes at most 3); reserve 256 bytes per row for keys, safe IDs,
+// amounts, finite shares and flags, plus 2048 for the 200-unit report name
+// and envelope. Keep this payout-only bound separate from small mutations.
+export const PAYOUT_MUTATION_MAX_BYTES = 1000 * (200 * 6 + 256) + 2048;
 export const GUIDE_WRITE_MAX_BYTES = 1_100_000;
 export const REPORT_REQUEST_MAX_BYTES = 2_097_152;
 export const MAX_RANGE_SECONDS = 31 * 86400;

@@ -3,7 +3,7 @@ import { applyPayoutMutation, PayoutError, type PayoutActor } from './payout-ser
 
 import { apiError, canManagePayouts, jsonResponse } from './permissions';
 import { readJsonBody, RequestBodyError } from './request-body';
-import { parseReportName, record, SMALL_MUTATION_MAX_BYTES, ValidationError } from './api-validation';
+import { parseReportName, record, PAYOUT_MUTATION_MAX_BYTES, ValidationError } from './api-validation';
 type UpdatePayout = (name: string, factionId: number, mutate: (report: unknown) => PayoutPlan) => Promise<PayoutPlan>;
 
 
@@ -17,7 +17,7 @@ export function createPayoutHandler(
       const actor = await authenticate(request);
       if (!actor) throw new PayoutError(401, 'Sign in to manage payouts.');
       if (!canManagePayouts(actor)) throw new PayoutError(403, 'Only Rosharan faction leadership may manage payouts.');
-      const body = record(await readJsonBody(request, { maxBytes: SMALL_MUTATION_MAX_BYTES, timeoutMs: 5000 }));
+      const body = record(await readJsonBody(request, { maxBytes: PAYOUT_MUTATION_MAX_BYTES, timeoutMs: 5000 }));
       body.name = parseReportName(body.name);
       const payout = await update(body.name as string, actor.factionId, report => applyPayoutMutation(report, body, actor, now()));
       return jsonResponse({ ok: true, payout });
