@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { warControlsUrl } from '../lib/war-controls-state';
-import { createGuideDraft, guideDraftKey, pruneGuideDrafts, readGuideDraft,
+import { createGuideDraft, guideDraftKey, pruneGuideDrafts, readGuideDraft, sameGuideFields,
   type DraftOwner, type GuideDraft, type GuideFields } from '../lib/guide-drafts';
 import '../styles/guide-content.css';
 
@@ -23,27 +23,50 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
   const [previewing, setPreviewing] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [success, setSuccess] = useState('');
+  const [saveUncertainty, setSaveUncertainty] = useState('');
   const base = import.meta.env.BASE_URL;
   const key = guideDraftKey(base, owner, originalSlug);
   const data = { ...fields, tags: tagsText.split(',').map(t => t.trim()).filter(Boolean) };
-  const dirty = JSON.stringify(data) !== JSON.stringify(baseline);
+  const dirty = !sameGuideFields(data, baseline);
   const current = useRef({ data, dirty, expectedRevision });
   current.current = { data, dirty, expectedRevision };
   const saved = useRef(false);
   const lastEditedAt = useRef(Date.now());
   const switched = useRef(false);
+  const mounted = useRef(true);
+  const identityGeneration = useRef(0);
+  const operationGeneration = useRef(0);
   const previewGeneration = useRef(0);
+  const draftCheckedRef = useRef(false);
+  const recoveryPending = useRef(false);
+  const pendingMutation = useRef<object | null>(null);
+
+  const identityCurrent = (generation: number) => mounted.current && !switched.current && generation === identityGeneration.current;
+  const operationCurrent = (identity: number, operation: number) => identityCurrent(identity) && operation === operationGeneration.current;
+  const invalidateOperations = () => {
+    operationGeneration.current++; previewGeneration.current++;
+    setLoading(false); setPreviewing(false);
+    if (pendingMutation.current) {
+      // Ignoring a response cannot undo a mutation that reached the server.
+      setSaveUncertainty('A save request was already sent and may have completed. Check the published guide before retrying.');
+      pendingMutation.current = null;
+    }
+  };
 
   const reset = () => {
-    previewGeneration.current++;
+    // Discard invalidates captured form work, while a current identity check
+    // may still unlock the clean form. Logout/switch remain terminal below.
+    invalidateOperations(); recoveryPending.current = false;
     setFields(baseline); setTagsText(baseline.tags.join(', ')); setExpectedRevision(initialData?.revision ?? null);
     setPreview(null); setRecovery(null); setError('');
   };
   const persist = () => {
-    if (!current.current.dirty || saved.current || switched.current) return;
+    // A clean initial form must not erase a draft still offered for recovery.
+    if (!draftCheckedRef.current || recoveryPending.current || saved.current || switched.current) return;
     try {
-      localStorage.setItem(key, JSON.stringify(createGuideDraft(owner, originalSlug,
+      if (current.current.dirty) localStorage.setItem(key, JSON.stringify(createGuideDraft(owner, originalSlug,
         current.current.expectedRevision, current.current.data, lastEditedAt.current)));
+      else localStorage.removeItem(key);
       setStorageError('');
     } catch { setStorageError('Draft storage is unavailable. Keep this page open or copy your work before leaving.'); }
   };
@@ -53,28 +76,35 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
   };
   const verify = async () => {
     if (switched.current) return false;
+    const generation = ++identityGeneration.current;
+    invalidateOperations(); setIdentity('checking');
     try {
       const response = await fetch(warControlsUrl(base, '/api/users/me'), { credentials: 'same-origin', cache: 'no-store' });
+      if (!identityCurrent(generation)) return false;
       if (response.status === 401) { setIdentity('expired'); return false; }
       if (!response.ok) { setIdentity('unavailable'); return false; }
       const user = await response.json();
+      if (!identityCurrent(generation)) return false;
       if (user.id !== owner.id || user.factionId !== owner.factionId) {
         switched.current = true; clearStored(true); reset(); setIdentity('changed'); return false;
       }
       if (user.can_edit_guides !== true) { setIdentity('denied'); return false; }
+      // Any current verifier can finish initialization if the mount verifier
+      // was superseded by a focus/session event while its request was pending.
+      if (!draftCheckedRef.current) {
+        try {
+          pruneGuideDrafts(localStorage, base, owner);
+          const draft = readGuideDraft(localStorage.getItem(key), owner, originalSlug);
+          recoveryPending.current = !!draft; setRecovery(draft);
+        } catch { setStorageError('Draft storage is unavailable. Keep this page open or copy your work before leaving.'); }
+        draftCheckedRef.current = true; setDraftChecked(true);
+      }
       setIdentity('ready'); return true;
-    } catch { setIdentity('unavailable'); return false; }
+    } catch { if (identityCurrent(generation)) setIdentity('unavailable'); return false; }
   };
   useEffect(() => {
-    let active = true;
-    void verify().then(verified => {
-      if (!active || !verified) return;
-      try {
-        pruneGuideDrafts(localStorage, base, owner);
-        setRecovery(readGuideDraft(localStorage.getItem(key), owner, originalSlug));
-      } catch { setStorageError('Draft storage is unavailable. Keep this page open or copy your work before leaving.'); }
-      setDraftChecked(true);
-    });
+    mounted.current = true;
+    void verify();
     const unload = (event: BeforeUnloadEvent) => {
       if (!current.current.dirty || saved.current || switched.current) return;
       persist(); event.preventDefault(); event.returnValue = '';
@@ -97,12 +127,13 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
     window.addEventListener('beforeunload', unload);
     window.addEventListener('focus', focus);
     window.addEventListener('rosharan_session_changed', changed);
-    return () => { active = false; channel?.close(); window.removeEventListener('storage', storage); window.removeEventListener('beforeunload', unload);
+    return () => { mounted.current = false; identityGeneration.current++; operationGeneration.current++; previewGeneration.current++;
+      channel?.close(); window.removeEventListener('storage', storage); window.removeEventListener('beforeunload', unload);
       window.removeEventListener('focus', focus); window.removeEventListener('rosharan_session_changed', changed); };
   }, []);
   useEffect(() => { if (draftChecked && !recovery) persist(); }, [fields, tagsText, expectedRevision, draftChecked, recovery]);
   const change = (patch: Partial<GuideFields>) => {
-    lastEditedAt.current = Date.now(); previewGeneration.current++; setPreview(null); setError(''); setFields(f => ({ ...f, ...patch }));
+    lastEditedAt.current = Date.now(); previewGeneration.current++; setPreviewing(false); setPreview(null); setError(''); setFields(f => ({ ...f, ...patch }));
   };
   const generateSlug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
   const discard = () => {
@@ -110,35 +141,56 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
     clearStored(); reset();
   };
   const showPreview = async () => {
+    const verification = verify();
+    const identity = identityGeneration.current, operation = operationGeneration.current;
     const generation = ++previewGeneration.current;
+    const currentPreview = () => operationCurrent(identity, operation) && generation === previewGeneration.current;
     setError(''); setPreviewing(true);
     try {
-      if (!await verify()) return;
+      if (!await verification || !currentPreview()) return;
       const response = await fetch(warControlsUrl(base, '/api/guides/preview'), { method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: data.content }) });
+      if (!currentPreview()) return;
       const result = await response.json();
+      if (!currentPreview()) return;
       if (!response.ok) { if (response.status === 401) setIdentity('expired'); throw new Error(result.error || 'Preview unavailable. Your draft is kept.'); }
-      if (generation === previewGeneration.current && typeof result.html === 'string') setPreview(result.html);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Preview unavailable. Your draft is kept.'); }
-    finally { setPreviewing(false); }
+      if (typeof result.html === 'string') setPreview(result.html);
+    } catch (err) { if (currentPreview()) setError(err instanceof Error ? err.message : 'Preview unavailable. Your draft is kept.'); }
+    finally { if (currentPreview()) setPreviewing(false); }
   };
   const submit = async (event: React.FormEvent) => {
-    event.preventDefault(); persist(); setError(''); setLoading(true);
+    event.preventDefault(); persist();
+    const verification = verify();
+    const identity = identityGeneration.current, operation = operationGeneration.current;
+    const currentSubmit = () => operationCurrent(identity, operation);
+    const mutation = {};
+    setError(''); setLoading(true);
     try {
-      if (!await verify()) return;
+      if (!await verification || !currentSubmit()) return;
+      pendingMutation.current = mutation;
       const response = await fetch(warControlsUrl(base, '/api/guides'), {
         method: editing ? 'PATCH' : 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...data, ...(editing ? { originalSlug, expectedRevision } : {}) }),
       });
+      if (!currentSubmit()) return;
       const result = await response.json();
+      if (!currentSubmit()) return;
+      pendingMutation.current = null;
       if (!response.ok) {
         if (response.status === 401) setIdentity('expired');
         throw new Error(result.error || 'Save failed. Your draft is kept.');
       }
       saved.current = true; clearStored(); setSuccess(editing ? 'Guide changes saved.' : 'Guide published.');
       window.location.assign(warControlsUrl(base, `/guides/${encodeURIComponent(result.slug)}`));
-    } catch (err) { setError(err instanceof Error ? err.message : 'Save failed. Your draft is kept.'); }
-    finally { setLoading(false); }
+    } catch (err) {
+      if (!currentSubmit()) return;
+      if (pendingMutation.current === mutation) {
+        pendingMutation.current = null;
+        setSaveUncertainty('A save request was already sent and may have completed. Check the published guide before retrying.');
+      }
+      setError(err instanceof Error ? err.message : 'Save failed. Your draft is kept.');
+    }
+    finally { if (currentSubmit()) setLoading(false); }
   };
   const locked = identity !== 'ready' || !draftChecked || !!recovery || loading;
   return (
@@ -153,13 +205,14 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
       {identity === 'denied' && <p role="alert">Your account no longer has permission to edit guides. Your draft is kept for recovery if access is restored.</p>}
       {identity === 'unavailable' && <p role="alert">Session verification is unavailable. Your draft is kept. <button className="btn min-h-11" onClick={() => window.location.reload()}>Retry session check</button></p>}
       {storageError && <p role="alert">{storageError}</p>}
+      {saveUncertainty && <p role="alert">{saveUncertainty}</p>}
       {error && <p role="alert" className="theme-status alert alert-error my-4">{error}{editing && <a className="link" href={warControlsUrl(base, `/guides/${originalSlug}/edit`)}>Open latest editor</a>}</p>}
       {success && <p role="status">{success}</p>}
       {recovery && <section aria-label="Draft recovery" className="my-4">
         <p>Unfinished draft from {new Date(recovery.savedAt).toLocaleString()}. Recover it or discard it before editing.
           {editing && recovery.expectedRevision !== initialData?.revision && ' The published guide has changed. Recovery keeps the old revision so saving cannot overwrite newer work.'}</p>
         <div className="theme-actions flex flex-wrap gap-3 my-3">
-          <button className="btn min-h-11" onClick={() => { lastEditedAt.current = recovery.savedAt; setFields(recovery.fields); setTagsText(recovery.fields.tags.join(', ')); setExpectedRevision(recovery.expectedRevision); setRecovery(null); }}>Recover draft</button>
+          <button className="btn min-h-11" onClick={() => { recoveryPending.current = false; lastEditedAt.current = recovery.savedAt; setFields(recovery.fields); setTagsText(recovery.fields.tags.join(', ')); setExpectedRevision(recovery.expectedRevision); setRecovery(null); }}>Recover draft</button>
           <button className="btn min-h-11" onClick={discard}>Discard draft</button>
         </div>
       </section>}

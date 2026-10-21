@@ -18,6 +18,12 @@ export interface GuideDraft {
 const PREFIX = 'rosharan-guide-draft:v1:';
 const LIFETIME_MS = 24 * 60 * 60 * 1000;
 
+export function sameGuideFields(a: GuideFields, b: GuideFields): boolean {
+  return a.title === b.title && a.slug === b.slug && a.description === b.description
+    && a.content === b.content && a.featured === b.featured
+    && a.tags.length === b.tags.length && a.tags.every((tag, i) => tag === b.tags[i]);
+}
+
 // Deliberately construct the complete payload instead of serializing caller state.
 export function createGuideDraft(owner: DraftOwner, originalSlug: string | null, expectedRevision: number | null,
   fields: GuideFields, savedAt = Date.now()): GuideDraft {
