@@ -81,12 +81,13 @@ export function RawEventsPanel({
   );
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
       setCursors([null]);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, query]);
   useEffect(() => {
     if (!source) return;
     const controller = new AbortController();

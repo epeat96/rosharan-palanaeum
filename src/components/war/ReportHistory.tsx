@@ -104,12 +104,13 @@ export function ReportHistory({
     setMessage('');
   }, [isOriginCurrent]);
   useEffect(() => {
+    if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
       setOffset(0);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, query]);
   useEffect(() => {
     const controller = new AbortController();
     setStatus("loading");
