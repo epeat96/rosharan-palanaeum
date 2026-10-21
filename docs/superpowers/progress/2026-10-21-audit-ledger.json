@@ -1915,5 +1915,26 @@
     "review": "2026-10-21-linux-scanner-review.md",
     "independentChecks": "Gitleaks4/4 and Trivypermission1/1, zero skips; actualreleaseCIpending",
     "cleanup": "worker-release returned retained/user_takeover; worker-show confirms user_owned terminal, no override or forced close."
+  },
+  "finalHistoryReview": {
+    "state": "two_exact_relocations_independently_approved_pending_final_scan",
+    "review": "2026-10-21-secret-findings-review.md",
+    "fingerprints": [
+      {
+        "rule": "generic-api-key",
+        "file": "tests/base-client-review/client.test.ts",
+        "line": 15,
+        "commit": "3420848f35a12ba7cb53617262fb83db53143a70",
+        "reason": "Independently reviewed public ascending 16-hex sentinel already baselined at8767bbe;3420848 only moves it into VM storage and mocked login assertion. All fixture HTTP transport is synthetic; no live credential."
+      },
+      {
+        "rule": "generic-api-key",
+        "file": "tests/base-client-review/client.test.ts",
+        "line": 73,
+        "commit": "3420848f35a12ba7cb53617262fb83db53143a70",
+        "reason": "Independently reviewed public ascending 16-hex sentinel already baselined at8767bbe;3420848 only moves it into VM storage and mocked login assertion. All fixture HTTP transport is synthetic; no live credential."
+      }
+    ],
+    "sourceEvidence": "Immutable3420848 lines15/73 match already-reviewed original8767bbe ascending synthetic sentinel at16/79; VM mocks all HTTP."
   }
 }

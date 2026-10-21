@@ -1,0 +1,61 @@
+{
+  "artifacts": [
+    {
+      "id": 12368332768,
+      "name": "release-runtime-ff633c175ad875b964af90c22aebced75cf66236",
+      "size_in_bytes": 130604940,
+      "url": "https://api.github.com/repos/epeat96/rosharan-palanaeum/actions/artifacts/12368332768",
+      "archive_download_url": "https://api.github.com/repos/epeat96/rosharan-palanaeum/actions/artifacts/12368332768/zip",
+      "expired": false,
+      "created_at": "2026-10-21T17:59:04Z",
+      "expires_at": "2026-11-04T17:59:01Z",
+      "updated_at": "2026-10-21T17:59:04Z",
+      "digest": "sha256:9b4cac73633d9443cebbf69d627f4610eb55c2037b8eb47bd5e9657f9f68b430",
+      "workflow_run": {
+        "id": 39648373120,
+        "repository_id": 1314151560,
+        "head_repository_id": 1314151560,
+        "head_branch": "epeat96/audit2-integration",
+        "head_sha": "0545449bca7f3567c9a23bb1cb546fdc1991076a"
+      }
+    },
+    {
+      "id": 12367698428,
+      "name": "release-migration-ff633c175ad875b964af90c22aebced75cf66236",
+      "size_in_bytes": 129724297,
+      "url": "https://api.github.com/repos/epeat96/rosharan-palanaeum/actions/artifacts/12367698428",
+      "archive_download_url": "https://api.github.com/repos/epeat96/rosharan-palanaeum/actions/artifacts/12367698428/zip",
+      "expired": false,
+      "created_at": "2026-10-21T17:58:33Z",
+      "expires_at": "2026-11-04T17:58:30Z",
+      "updated_at": "2026-10-21T17:58:33Z",
+      "digest": "sha256:821ba68309da1eee4001d77e64c0efb73b89a12c0e6d44a7ecde84027870d59d",
+      "workflow_run": {
+        "id": 39648373120,
+        "repository_id": 1314151560,
+        "head_repository_id": 1314151560,
+        "head_branch": "epeat96/audit2-integration",
+        "head_sha": "0545449bca7f3567c9a23bb1cb546fdc1991076a"
+      }
+    },
+    {
+      "id": 12367508622,
+      "name": "secret-scan-redacted",
+      "size_in_bytes": 755,
+      "url": "https://api.github.com/repos/epeat96/rosharan-palanaeum/actions/artifacts/12367508622",
+      "archive_download_url": "https://api.github.com/repos/epeat96/rosharan-palanaeum/actions/artifacts/12367508622/zip",
+      "expired": false,
+      "created_at": "2026-10-21T17:57:42Z",
+      "expires_at": "2026-11-04T17:57:42Z",
+      "updated_at": "2026-10-21T17:57:42Z",
+      "digest": "sha256:aa7e963658e497000572b9dd830227d0488ea57d176e2f6ccb74c90a3b317dc8",
+      "workflow_run": {
+        "id": 39648373120,
+        "repository_id": 1314151560,
+        "head_repository_id": 1314151560,
+        "head_branch": "epeat96/audit2-integration",
+        "head_sha": "0545449bca7f3567c9a23bb1cb546fdc1991076a"
+      }
+    }
+  ]
+}

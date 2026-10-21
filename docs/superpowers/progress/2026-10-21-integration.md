@@ -2,7 +2,7 @@
 
 Status: **NOT ACCEPTED**; independent task and whole-branch review gates remain coordinator-owned.
 
-Initial clean base: `1abc95a973a9cba2168609d67ecf69af34340fd2`. Final head: pending.
+Initial clean base: `1abc95a973a9cba2168609d67ecf69af34340fd2`. Application/release source head: `0545449bca7f3567c9a23bb1cb546fdc1991076a`; tested GitHub merge/image source: `ff633c175ad875b964af90c22aebced75cf66236`. Final evidence/baseline checkpoint is recorded after the committed-history check below.
 
 ## Constraints and scope
 
@@ -95,7 +95,6 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | final deferred-updater fix/report | `e31af11c0296e6521f01ef7edcb963fd2cbc9ff3` | `dc16af99718d43227e10714a2764ae510ba3478a` |
 | final deferred-updater fix/report | `de4712fff931f56270a0e2eb8d061583c44c282b` | `92fa7c4b8f0ab632cb168415ccd69a2096539717` |
 | legacy fixture PG modernization (independently CLEAR) | `1645db37c0f80035bd946c5ae457546b9a8c052f` | `dc2b7b809d931dbbbcada73a32d75be076599f99` |
-
 | legacy fixture current PG | `5df3df7bfe6a3ea54517b12172c4451c66231e2b` | `303c942d676e82d3ee096e9ae2048de7bfa2d64f` |
 | legacy fixture browser/routes | `3f48ed448c4be7b950fedeaf25b67b55fe782657` | `c43864522c31864e33951b4c4489418f0e95d98b` |
 | legacy fixture final mapping/adapters | `f946279a5fc55fd174a72ee279d6ed9d9706364b` | `7719534b3ef48bea1eeffb8df19f6a07791e5b10` |
@@ -104,6 +103,9 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | pagination source fix | `20d1b154d7b7ba1449a7a8e647c78248c2dbf358` | `59fda7dac88fdee704eef92e5ab003ecc32a9e2a` |
 | pagination owner evidence | `5a59ee971ef0952a0ac1cbeddc894d3d3c09baf8` | `425327f4410e39e00f5391c9a870c6c16178230b` |
 | coordinator pagination/fixture clearance | `811ee2e900a0ee24a4f1f04a59f235c8b4a62e86` | `099e04e7f23f318cd349dfb4dc8c811a3171f06b` |
+| Linux Gitleaks DAC fix | `f75a0fbd35fc21adb86911f5b05ea72493084789` | `613642686f82030b5b55e56bdb0ce0d30efb7133` |
+| Linux Trivy cache DAC fix | `9ba778b6301dff28ac5612c47edb955315898a6a` | `420242fe6b6d297f41667d9ca07efe0bba88296b` |
+| Coordinator Linux review/current handout | `4e19a3f6d8e66efd90bcf1903442d42889da168b` | `0545449bca7f3567c9a23bb1cb546fdc1991076a` |
 
 ## Checkpoints
 
@@ -206,3 +208,43 @@ Candidate must remain unaccepted until coordinator confirms track review gates a
 - Final application source gate at50161f2:Astrocheck406files0errors0warnings24hints; fullunit1016total924pass0fail92explicitDB/browser/Docker opt-inskips26.34s, unreachableport1/no-gamepreload/clearedoptionals. Root/subpath initialGitHubmatrix independently reports83/83each (13transactions+54PG+16browser), atpublished26c source; onlyverifytypingerrors were corrected in501.
 - Final localserialDBlauncher19files54tests54pass0fail0skip. Rebuiltrootproductionexit0; expandedautomaticrootsmoke16/16pass0skip, including new realPG session browser at/,/library,/library/ and all3 raw/historyregressions. Ownmigrationfresh/restored/full14tableDMLgrants/deniedpersistentDDL+ledger/backfills1/1pass0skip afterCIroledeleted, proving independentrecreation. Populatedrootproduction1/1pass0skip18.7s (29.5s teardownincluded), strictCSP/realencryptedDBsessions/syntheticTorn.
 - RootGitHubLinux failures were executionpermissions, not securityfindings: cap-drop root could not write runner-owned Gitleaksreports or Trivycache beneath/root. Ownerf75a0fbd35fc21adb86911f5b05ea72493084789→613642686f82030b5b55e56bdb0ce0d30efb7133 and9ba778b6301dff28ac5612c47edb955315898a6a (integrationhashnextcheckpoint) independentlyCLEARed byparent msg_96ed4daa4b4c afteractualLinuxvolume4/4Gitleaks+1/1Trivypermission tests. RunscannersashostUID:GID with explicitowned/cache; no thresholds/policy/exceptions/networkisolationsweakened. Addedexactnewscanner-permissions.test.mjs toexistingrelease-security.yml focusedscannerstep. PermissionprobesareNOTcompletevulnerabilityscanpasses; finalactualbothimagegatesstillpending.
+
+## Final application and release receipts
+
+All independently reviewed source/fixture fixes are included. Post-054 changes are only documentation, evidence and the two independently approved exact synthetic fingerprints; application, image-build and security-policy code is unchanged. The coordinator owns final remote acceptance/merge. Issues31 and34 remain open and UNVERIFIED by explicit user decision; they do not block merging other completed work.
+
+| Gate | Observed result |
+| --- | --- |
+| Astro check, local50161f2 |406files,0errors,0warnings,24hints |
+| Full discovered unit suite, local50161f2 |1016total,924passed,0failed,92explicit integration/browser/Docker skips; unreachable DB and no-game preload |
+| Serial real PostgreSQL,19files |54passed,0failed/skipped; original8suites plus11 modernized current-journal/session cases |
+| Transaction transport/lock/unknown-COMMIT faults |13passed,0failed/skipped; production transaction/import/payout paths unchanged afterward |
+| Guarded fresh/restored migration/roles |1passed,0failed/skipped;14tables, all DML grants, denied persistent CREATE/ALTER/ledger access, future default grants and exact legacy backfills |
+| Disposable Docker context and backup/restore drills |2passed,0failed/skipped |
+| Root and /palanaeum production builds/worker bundle |exit0; actual production servers stop in finally |
+| Automatic production/mobile/theme/payout/session/offline/pagination browsers |16passed,0failed/skipped perbase |
+| Populated actual production app |root1/1,18.7s; subpath1/1,20.4s;0skips, strictCSP, real encrypted DB sessions and synthetic Torn |
+| Additional guide/dashboard/roster-admin/payout-parent DOM cases |18+2+4+1passed,0failed/skipped |
+| Actual isolated War workflow at both bases |both completed; canonical archive/restore/reconcile/replace/version guards, bounded raw retry and durable import recovery; errors=[] |
+| Final26 actual app layout measurements |one main and h1, no horizontal overflow, errors=[];320/390/smalllandscape/200%text/blockedstorage |
+| GitHub Linux verification/root/subpath,39648372783 |all3jobs SUCCESS at PRhead054; eachintegrationmatrix83checks (13transactions+54PG+16browser) |
+| GitHub Linux scanner/failure regressions |5passed,0failed/skipped; actual full history awaits the committed exact-baseline check |
+| npm production audit |exit0,0vulnerabilities |
+| Full runtime and migration image policies |both SUCCESS; complete OS+Node inventories,0findings at every severity,0exceptions |
+
+The optional240000-row query benchmark was not executed and is not a release gate. Per coordinator direction, complete official Linux amd64 images replace redundant local full-image builds; the optional local image startup drill was not run. Actual web/worker DML, source browsers, fresh/restored migrations, backup/restore and context checks remain separately verified. No production deployment, real database adoption or Torn transfer occurred.
+
+### Exact official image evidence
+
+PR head `0545449bca7f3567c9a23bb1cb546fdc1991076a`; GitHub tested merge/image source `ff633c175ad875b964af90c22aebced75cf66236`; release run `39648373120`. GitHub artifact metadata was fetched independently through the GitHub connector, archives downloaded read-only and ZIP digests matched. Every actual OCI blob hash (17runtime/18migration), OCI archive SHA, bound SLSA provenance, scan configuration ImageID, SBOM ImageID and actual linux/amd64 config were independently verified. The complete vulnerability policies were re-evaluated unchanged, with an empty exception policy.
+
+- **runtime**: OCI image/index `sha256:47f941837c842d17c8679ee7c7a7e2e2d1fb9a0b83e8ec421a6c7f2a9fdb735a`; actual OCI archive SHA256 `3d5e937002c1442ea5ad9ad47cd13694d8118c35802bd0e5cac36bf1d9c62ef1`; GitHub artifact `12368332768` ZIP digest `sha256:9b4cac73633d9443cebbf69d627f4610eb55c2037b8eb47bd5e9657f9f68b430`. Alpine3.24.2 inventory: OS19+Node312 packages; SBOM332components; all severities0, exceptions0.
+- **migration**: OCI image/index `sha256:836f8c1277f34db05391c33a4e00bd117f75450b875e6eb9a24becd6d3682f83`; actual OCI archive SHA256 `f7453005bfaeb0ce70d1cc08b2cb1eace0e72c2092e4cc604751e1fe2ff7c55d`; GitHub artifact `12367698428` ZIP digest `sha256:821ba68309da1eee4001d77e64c0efb73b89a12c0e6d44a7ecde84027870d59d`. Alpine3.24.2 inventory: OS27+Node312 packages; SBOM340components; all severities0, exceptions0.
+
+Full original JSONs are retained in [official-054-release-json.zip](integration-evidence/official-054-release-json.zip), SHA256 `9321f29e4657ad37e3cbb723225e338621d9f6d13d4ab069827a9f63a590c58b`; [verification](integration-evidence/official-054-release-verification.json) and [official metadata](integration-evidence/official-054-artifact-metadata.json) distinguish image/index digests, OCI archive hashes and GitHub ZIP hashes. OCI binaries are not committed; official artifact retention ends2026-11-04. Build/security results apply to these exact artifacts and must be renewed for a changed image or future rollout.
+
+### Final baseline and documentation adoption
+
+Coordinator independently classified only the two relocated `generic-api-key` fingerprints at `3420848f35a12ba7cb53617262fb83db53143a70:tests/base-client-review/client.test.ts`, lines15/73, as the unchanged public synthetic sentinel already reviewed in8767bbe. Added only those exact identities, with reasons; no file/value/rule exclusion or threshold waiver. The first six integration fingerprint dispositions are also preserved in the restored immutable secret-findings review.
+
+Restored exactly25 coordinator-listed missing independent review/native-QA/classification reports plus the authoritative ledger and completion handout from immutable `85df30e14f9ac954c27238396a1a4cf1b4724e64`. Source contents came only from `git show`; no whole historical branch/cherry-pick or feature file was imported. This preserves all reviews before authorized later worktree cleanup. Final committed-history execution and own resource cleanup receipts follow in the final report-only checkpoint.
