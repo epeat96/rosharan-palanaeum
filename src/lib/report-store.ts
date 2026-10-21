@@ -4,6 +4,7 @@ import { readSnapshot, ReportError, type Snapshot } from './report-snapshot';
 import type { UserAuth } from './permissions';
 export interface HistoryQuery {limit:number;offset:number;q:string;sort:'updated'|'created'|'name';direction:'asc'|'desc';archived:'active'|'archived'|'all'}
 export interface SaveReport {operation:'create'|'replace'|'version'; name:string; id?:string; expectedRevision?:number; snapshot:Snapshot}
+const currentColumns = 'id,name,revision,created_at,updated_at,created_by,updated_by,archived_at,parent_id,snapshot_trust,war_result,data';
 const metadata = (row:any) => ({id:row.id,name:row.name,revision:row.revision,created_at:row.created_at == null ? null : Number(row.created_at),updated_at:row.updated_at == null ? null : Number(row.updated_at),created_by:row.created_by === null ? null : Number(row.created_by),updated_by:row.updated_by === null ? null : Number(row.updated_by),archived_at:row.archived_at === null ? null : Number(row.archived_at),war_result:row.war_result,parent_id:row.parent_id,trust:row.snapshot_trust});
 const conflict = (): never => { throw new ReportError(409,'Report changed. Reload its latest revision before retrying.'); };
 const validateRevision = (v:any) => { if (!Number.isSafeInteger(v) || v < 1) throw new ReportError(400,'expectedRevision must be a positive integer.'); };
@@ -18,7 +19,7 @@ export class ReportStore {
       let row:any;
       if(input.operation !== 'create') {
         validateRevision(input.expectedRevision);
-        const found=await client.query('SELECT * FROM reports WHERE id=$1 AND faction_id=$2 FOR UPDATE',[input.id,actor.factionId]);
+        const found=await client.query(`SELECT ${currentColumns} FROM reports WHERE id=$1 AND faction_id=$2 FOR UPDATE`,[input.id,actor.factionId]);
         row=found.rows[0]; if(!row) throw new ReportError(404,'Report not found.');
         if(row.revision!==input.expectedRevision) conflict();
       }
@@ -44,7 +45,7 @@ export class ReportStore {
   async archive(actor:UserAuth,id:string,expectedRevision:number,archived:boolean) {
     validateRevision(expectedRevision);
     return runDbTransaction(this.pool,async client => {
-      const found=await client.query('SELECT * FROM reports WHERE id=$1 AND faction_id=$2 FOR UPDATE',[id,actor.factionId]);
+      const found=await client.query(`SELECT ${currentColumns} FROM reports WHERE id=$1 AND faction_id=$2 FOR UPDATE`,[id,actor.factionId]);
       const row=found.rows[0]; if(!row) throw new ReportError(404,'Report not found.');
       if(row.revision!==expectedRevision) conflict();
       if((row.archived_at!==null)===archived) throw new ReportError(409,archived?'Report is already archived.':'Report is already active.');
