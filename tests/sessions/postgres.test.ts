@@ -1,19 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
-import pg from 'pg';
+import { disposablePostgres } from '../db-transactions/disposable-postgres';
 import { createSessionService } from '../../src/lib/session-service';
 import { createCredentialCipher } from '../../src/lib/session-credentials';
 import { postgresSessionRepository } from '../../src/lib/session-repository';
 // Explicit opt-in disposable fixture only; never read DATABASE_URL for this test.
-const url = process.env.SESSION_TEST_DATABASE_URL;
-test('disposable PostgreSQL enforces hash lookup, revocation race, expiry purge and encrypted key rotation', { skip: !url }, async () => {
-  assert.match(url!, /^postgresql:\/\/postgres:sessions_fixture_password_2026@127\.0\.0\.1:5461\/sessions_fixture$/);
-  const pool = new pg.Pool({connectionString:url});
+const enabled = process.env.RUN_SESSIONS_POSTGRES === '1';
+test('disposable PostgreSQL enforces hash lookup, revocation race, expiry purge and encrypted key rotation', { skip: enabled ? false : 'Set RUN_SESSIONS_POSTGRES=1 to create a fresh Docker/Postgres fixture', timeout: 60000 }, async () => {
+  const fixture = await disposablePostgres();
+  const pool = fixture.admin;
   try {
-    await pool.query('DROP TABLE IF EXISTS sessions');
-    await pool.query(await readFile(new URL('../../drizzle/pending/sessions.sql',import.meta.url),'utf8'));
     let at = 1700000000000;
     const auth = {id:123,name:'Fixture',factionId:55523,position:'Member'};
     const oldKey=randomBytes(32), newKey=randomBytes(32), repo=postgresSessionRepository(pool);
@@ -59,5 +56,5 @@ test('disposable PostgreSQL enforces hash lookup, revocation race, expiry purge 
     assert.equal((await repo.get(expired.id))?.credential,null);
     assert.ok((await repo.purgeExpired(at)).cleaned>0);
     assert.equal((await repo.get(unattended.id))?.credential,null);
-  } finally { await pool.end(); }
+  } finally { await fixture.close(); }
 });
