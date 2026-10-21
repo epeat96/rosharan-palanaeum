@@ -10,7 +10,8 @@ export function readProvenance(archive,expectedDigest) {
  };
  const index=json('index.json');
  if(!Array.isArray(index.manifests))throw new Error('Invalid OCI provenance index');
- if(expectedDigest && !index.manifests.some(m=>m.digest===expectedDigest))throw new Error('Release metadata identity does not match OCI archive');
+ const expected=index.manifests.find(m=>m.digest===expectedDigest);
+ if(expectedDigest && !expected)throw new Error('Release metadata identity does not match OCI archive');
  const manifests=[]; const seen=new Set();
  function visit(descriptors,depth=0){
   if(depth>16 || !Array.isArray(descriptors))throw new Error('Invalid OCI provenance index nesting');
@@ -20,16 +21,22 @@ export function readProvenance(archive,expectedDigest) {
    if(value.manifests)visit(value.manifests,depth+1);else manifests.push({digest:d.digest,value});
   }
  }
- visit(index.manifests);
+ // An expected index authorizes only its own hash-validated reachable graph.
+ visit(expected?[expected]:index.manifests);
  const images=manifests.filter(m=>!(m.value.layers??[]).some(l=>l.mediaType==='application/vnd.in-toto+json'));
- const provenance=[];
+ // Direct image manifests carry their attestations as siblings in the layout.
+ // Keep the subject set fixed before visiting those possible proof containers.
+ if(expected && images.some(m=>m.digest===expectedDigest))visit(index.manifests);
+ const provenance=[];const covered=new Set();
  for(const manifest of manifests)for(const layer of manifest.value.layers??[]) {
   if(layer.mediaType!=='application/vnd.in-toto+json')continue;
   const statement=blob(layer);
   if(!/^https:\/\/slsa.dev\/provenance\//.test(statement.predicateType??''))continue;
-  if(!statement.subject?.some(s=>images.some(m=>s.digest?.sha256===m.digest.slice(7))))throw new Error('Provenance is not bound to image manifest');
+  const subjects=images.filter(m=>Array.isArray(statement.subject) && statement.subject.some(s=>s?.digest?.sha256===m.digest.slice(7)));
+  if(!subjects.length)continue;
+  for(const subject of subjects)covered.add(subject.digest);
   provenance.push(statement);
  }
- if(!provenance.length)throw new Error('Release image has no bound SLSA provenance');
+ if(!provenance.length || images.some(m=>!covered.has(m.digest)))throw new Error('Release image has no bound SLSA provenance for every expected image manifest');
  return provenance;
 }
