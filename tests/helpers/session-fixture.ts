@@ -26,7 +26,8 @@ async function memorySessions() {
 export async function unitSessionToken(identity: UserAuth, key = randomBytes(16).toString('hex')) {
  const {signJwt}=await import('../../src/lib/jwt');
  const {isFamilyMember}=await import('../../src/lib/permissions');
- if(!isFamilyMember(identity))return signJwt({...identity,sid:randomUUID(),jti:randomBytes(32).toString('base64url')});
+ const payload={...identity};
+ if(!isFamilyMember(identity))return signJwt({...payload,sid:randomUUID(),jti:randomBytes(32).toString('base64url')});
  const fixture=await memorySessions();fixture.authority.set(key,identity);
  const row=await fixture.service.create(identity,key);
  return signJwt({...identity,sid:row.id,jti:row.tokenId});
