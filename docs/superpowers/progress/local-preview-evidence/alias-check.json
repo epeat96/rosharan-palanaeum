@@ -1,0 +1,9 @@
+{
+  "url": "http://palanaeum-preview.localhost:4630/war",
+  "domain": "palanaeum-preview.localhost",
+  "httpOnly": true,
+  "privateBrowserContext": true,
+  "errors": [],
+  "syntheticOnly": true,
+  "checkedAt": "2026-10-21T17:24:42.267Z"
+}

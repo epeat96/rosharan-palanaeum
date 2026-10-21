@@ -14,7 +14,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/sessions.md",
       "taskId": "task_461e6d8ba62a",
       "dispatchId": "ctx_7dc7fc60cbbc",
-      "state": "delivered_awaiting_review",
+      "state": "fixing",
       "startReceipt": "/tmp/rosharan-audit-completion/sessions-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -114,7 +114,14 @@
         "4dec048dd84682104cbe84c22ad5d3b3278b6e01"
       ],
       "reportPath": "docs/superpowers/progress/2026-10-21-sessions.md",
-      "terminalDecision": "released"
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_af40e425b409",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
     },
     {
       "track": "imports",
@@ -125,7 +132,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/imports.md",
       "taskId": "task_134651708e2a",
       "dispatchId": "ctx_ced5abcf6a62",
-      "state": "delivered_awaiting_review",
+      "state": "fixing",
       "startReceipt": "/tmp/rosharan-audit-completion/imports-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -224,7 +231,14 @@
         "944a4e5"
       ],
       "terminalDecision": "released",
-      "reportPath": "docs/superpowers/progress/2026-10-21-imports.md"
+      "reportPath": "docs/superpowers/progress/2026-10-21-imports.md",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_d5d5b2a4d818",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
     },
     {
       "track": "reports",
@@ -235,7 +249,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/reports.md",
       "taskId": "task_2614b75763df",
       "dispatchId": "ctx_d59a8f9736a0",
-      "state": "delivered_awaiting_review",
+      "state": "fixing",
       "startReceipt": "/tmp/rosharan-audit-completion/reports-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -339,7 +353,14 @@
         "851ae2e2031053d6d6c9bdd6c2835ec7112fb932"
       ],
       "reportPath": "docs/superpowers/progress/2026-10-21-reports.md",
-      "terminalDecision": "released"
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_3dfe26d66ab1",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
     },
     {
       "track": "api-contracts",
@@ -350,7 +371,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/api-contracts.md",
       "taskId": "task_fd3a7fe6dc2d",
       "dispatchId": "ctx_9ef1366ad5c3",
-      "state": "delivered_awaiting_review",
+      "state": "fixing",
       "startReceipt": "/tmp/rosharan-audit-completion/api-contracts-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -442,7 +463,14 @@
       "agentHandle": "term_6db837f6-d25e-4658-8111-bca6a6b8c256",
       "head": "e1c5ffc71dfc764c3831b410eb48250be1da1091",
       "reportPath": "docs/superpowers/progress/2026-10-21-api-contracts.md",
-      "terminalDecision": "released"
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_fddb48878f94",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
     },
     {
       "track": "guides",
@@ -555,6 +583,11 @@
         "Delayed identity verification can submit oldaccount draft undernewaccount",
         "Revert-to-baseline leaves stale recoverable autosave",
         "Initial401 then success never initializes draft recovery"
+      ],
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
       ]
     },
     {
@@ -568,7 +601,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/mobile-design.md",
       "taskId": "task_3dcf34b812a6",
       "dispatchId": "ctx_60298ee5647a",
-      "state": "delivered_awaiting_review",
+      "state": "fixing",
       "startReceipt": "/tmp/rosharan-audit-completion/mobile-design-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -665,7 +698,16 @@
         "43e2fbdffed26aef46469f469a5f5f4eb9b73b7f"
       ],
       "terminalDecision": "released",
-      "reportPath": "docs/superpowers/progress/2026-10-21-mobile-design.md"
+      "reportPath": "docs/superpowers/progress/2026-10-21-mobile-design.md",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_f92f2c6ae7c9",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main",
+        "Issue31 manual screenreader",
+        "Issue34 physical device QA"
+      ]
     },
     {
       "track": "war-ui",
@@ -675,7 +717,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/war-ui.md",
       "taskId": "task_a8467dcdeaa3",
       "dispatchId": "ctx_c7f529cebf26",
-      "state": "running",
+      "state": "reviewing",
       "startReceipt": "/tmp/rosharan-audit-completion/war-ui-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -764,7 +806,14 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-war-ui",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-war-ui",
-      "agentHandle": "term_e3607aef-4e75-4d8b-a3ba-85f748885be5"
+      "agentHandle": "term_e3607aef-4e75-4d8b-a3ba-85f748885be5",
+      "head": "042be8c6217cbd905e8c3f8b8823911d76eba4e6",
+      "terminalDecision": "released",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
     },
     {
       "track": "dashboard",
@@ -774,7 +823,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/dashboard.md",
       "taskId": "task_6b9a38cb3b0f",
       "dispatchId": "ctx_1376c4ea2ddb",
-      "state": "fixing",
+      "state": "reviewed_awaiting_integration",
       "startReceipt": "/tmp/rosharan-audit-completion/dashboard-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -874,7 +923,12 @@
       "terminalDecision": "released",
       "fixRound": 1,
       "fixDispatchId": "ctx_ad28a9c8421a",
-      "finding": "NonJSON401/403 bypass denialclassification and retain stale counts"
+      "finding": "NonJSON401/403 bypass denialclassification and retain stale counts",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
     },
     {
       "track": "audit-events",
@@ -984,7 +1038,12 @@
         "99dd96a22f7f42bad549afa405b13126fba7c526"
       ],
       "reportPath": "docs/superpowers/progress/2026-10-21-audit-events.md",
-      "terminalDecision": "released"
+      "terminalDecision": "released",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
     },
     {
       "track": "build-trust",
@@ -996,7 +1055,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/build-trust.md",
       "taskId": "task_2259b4a45653",
       "dispatchId": "ctx_ba5756b6c1e0",
-      "state": "running",
+      "state": "reviewing",
       "startReceipt": "/tmp/rosharan-audit-completion/build-trust-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -1085,7 +1144,14 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-build-trust",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-build-trust",
-      "agentHandle": "term_e757366d-6ffe-4c22-8eca-3dd9e035662b"
+      "agentHandle": "term_e757366d-6ffe-4c22-8eca-3dd9e035662b",
+      "head": "bbd12ccd397c2008123a500dad87ff98483662bd",
+      "terminalDecision": "released",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
     },
     {
       "track": "csp",
@@ -1192,7 +1258,12 @@
         "41d8a05ac4d0143daccef2c2b1305ca5ce020b04"
       ],
       "reportPath": "docs/superpowers/progress/2026-10-21-csp.md",
-      "terminalDecision": "released"
+      "terminalDecision": "released",
+      "sourceReview": "clear",
+      "acceptancePending": [
+        "Canonical full validation and release evidence",
+        "Remote CI and integration into main"
+      ]
     }
   ],
   "rulings": [
@@ -1225,6 +1296,41 @@
       "decision": "Preserve participant-authorized shared cache reads while purge removes only faction retention associations and orphaned raw rows",
       "reason": "Retains documented family cache read behavior and protects shared/legacy data; ingestion ownership is not read authorization",
       "costIfWrong": "Shared or legacy events may remain visible after purge; UI must explain separate removed-association and deleted-raw counts"
+    },
+    {
+      "topic": "Import expiry authorization linearization",
+      "decision": "Live expiry is checked after network proofs, after row-lock waits, and at final transaction SQL. Revoke/key replacement strictly serialized through commit. Accepted unavoidable interval from final SQL to commit without changing session expiry policy.",
+      "reason": "Strict database revocation/replacement ordering is possible with row locks; passage of time cannot be locked through the last SQL-to-COMMIT interval without new database machinery.",
+      "costIfWrong": "A page authorized at the last live check may commit just after wall-clock expiry; changing this contract would require policy/database work."
+    },
+    {
+      "topic": "Concurrent upstream dependency updates",
+      "decision": "Integrate origin/main02059f1 dependency-only PRs53-57 into isolated integration branch before final install/check/tests/build/images; preserve remote patches and original main worktree.",
+      "reason": "Accepted upstream security/maintenance patches must not be rolled back by an older audit branch.",
+      "costIfWrong": "New upstream behavior can expose compatibility failures; clean install, checks, builds and browser runs must use the merged versions."
+    },
+    {
+      "topic": "Native assistive technology limitation",
+      "decision": "Orca native provider cannot see/focus isolated Chromium window despite permissions. No global VoiceOver actions without proven own focus; browser AX/keyboard passed, manual screenreader criterion remains unverified.",
+      "reason": "Global VoiceOver shortcuts without proven focus could affect a user window; browser AX does not prove screenreader operation.",
+      "costIfWrong": "Manual acceptance remains open and requires hands-on testing in a working native environment."
+    },
+    {
+      "decision": "Keep the implemented session policy at 7-day absolute expiry, 12-hour idle expiry and at most 5-minute read-authority refresh; sensitive writes demand fresh authority.",
+      "reason": "A concrete, bounded authority and credential lifecycle is necessary for logout, demotion and durable jobs; read caching and privileged writes have different freshness needs.",
+      "costIfWrong": "More reauthentication or upstream traffic than desired; adjusting the policy requires coordinated tests and operator documentation.",
+      "recordedLate": true
+    },
+    {
+      "decision": "Logout revokes the captured server session and deletes its encrypted credential but emits no Set-Cookie deletion.",
+      "reason": "A delayed old logout response otherwise deletes a newer login cookie before JavaScript can fence it. The residual HttpOnly bearer is inert under mandatory live DB validation.",
+      "costIfWrong": "An expired/revoked identifier remains in the browser until replacement or cookie expiry; every future authentication path must continue validating server revocation.",
+      "recordedLate": true
+    },
+    {
+      "decision": "Baseline only the six exact independently inspected historical synthetic/false-positive secret-scan fingerprints, including one public Git object reference.",
+      "reason": "Immutable source and original-file blob comparison show dummy disposable fixtures or a public commit hash, while broad exclusions would hide future credentials.",
+      "costIfWrong": "Misclassification could suppress a real historical credential finding; revoke it and remove the exact exception if contrary evidence appears."
     }
   ],
   "reviews": [
@@ -1293,45 +1399,185 @@
       "track": "api-contracts",
       "taskId": "task_85724c601afb",
       "dispatchId": "ctx_c9fdf9d84932",
-      "state": "running",
-      "head": "e1c5ffc71dfc764c3831b410eb48250be1da1091"
+      "state": "complete_changes_required",
+      "head": "e1c5ffc71dfc764c3831b410eb48250be1da1091",
+      "reportCommit": "59a4be69e8e916e575f870ee5a6c5ee60039406b",
+      "terminalDecision": "released"
     },
     {
       "track": "audit-events",
       "taskId": "task_72f33161eef9",
       "dispatchId": "ctx_fa516b1ec0b9",
-      "state": "running",
-      "head": "99dd96a22f7f42bad549afa405b13126fba7c526"
+      "state": "complete_changes_required",
+      "head": "99dd96a22f7f42bad549afa405b13126fba7c526",
+      "reportCommit": "25fa638c749db08e527e1b906fe3210628c95016",
+      "terminalDecision": "released"
     },
     {
       "track": "mobile-design",
       "taskId": "task_ba1333034830",
       "dispatchId": "ctx_b658ee237805",
-      "state": "running"
+      "state": "complete_changes_required",
+      "reportCommit": "f4d196bc79b24bfb0ea06fc170a05d416abcb50c",
+      "terminalDecision": "released"
     },
     {
       "track": "imports",
       "taskId": "task_c1556837a7fc",
       "dispatchId": "ctx_48140df0df91",
-      "state": "running"
+      "state": "complete_changes_required",
+      "reportCommit": "c6c08309e03f89efeea457ead137e88fe31d1fc7",
+      "terminalDecision": "released"
     },
     {
       "track": "dashboard-rereview1",
       "taskId": "task_77828a6f7d4b",
       "dispatchId": "ctx_769dbc751723",
-      "state": "running"
+      "state": "clear",
+      "reportCommit": "bc85aeec281cc0a0839eb9c7c2f0d7f59a6a51b6",
+      "terminalDecision": "released"
     },
     {
       "track": "sessions",
       "taskId": "task_b4a52b307558",
       "dispatchId": "ctx_ddfb3882bc8c",
-      "state": "running"
+      "state": "complete_changes_required",
+      "reportCommit": "6ceeb2bf63015e2a3780df93f532555b8d2883b0",
+      "terminalDecision": "released"
     },
     {
       "track": "reports",
       "taskId": "task_6d4a35283ca0",
       "dispatchId": "ctx_a838db0eea2d",
-      "state": "running"
+      "state": "complete_changes_required",
+      "reportCommit": "6b438443c525f3452270d2af668d8682284f94cc",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "guides-rereview1",
+      "taskId": "task_bdb835f62370",
+      "dispatchId": "ctx_9536726d2ed6",
+      "state": "complete_clear",
+      "reportCommit": "744f18f1deb91445a1e01acf139fb35ba5bae848",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "war-ui-review",
+      "taskId": "task_766c52b9be36",
+      "dispatchId": "ctx_3ad3da227dbb",
+      "state": "complete_changes_required",
+      "reportCommit": "9913e6b372209ae8a769e3c649a39e85063fa0d7",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "mobile-rereview1",
+      "taskId": "task_1143c68e2c48",
+      "dispatchId": "ctx_9cc1d50456b0",
+      "state": "complete_clear",
+      "reportCommit": "59b54fc78c6c4fb1c7ee1345ff3ed7e8eb066bf7",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "audit-rereview1",
+      "taskId": "task_a045b76a541e",
+      "dispatchId": "ctx_8a7ac2daefa1",
+      "state": "complete_clear",
+      "reportCommit": "db6dc1a7837ec5927c393c0dfb1999364bfaa042",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "api-rereview1",
+      "taskId": "task_d42e1dd84823",
+      "dispatchId": "ctx_35b8984ffaff",
+      "state": "complete_clear",
+      "reportCommit": "dce19e0e524444b85691ef20e2c1845997495768",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "reports-rereview1",
+      "taskId": "task_dcbfe363407c",
+      "dispatchId": "ctx_77a1579ad9c5",
+      "state": "complete_clear",
+      "reportCommit": "53c6fa22d978257c76fc83d6b52dc6081954c1ee",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "imports-rereview1",
+      "taskId": "task_dc32e117d4f2",
+      "dispatchId": "ctx_a294723dbd0b",
+      "state": "complete_clear",
+      "reportCommit": "83361947bbe9796135b52574501fc5ffede4a5e1",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "integration-audit-review",
+      "taskId": "task_f7e0797a06ba",
+      "dispatchId": "ctx_c2273792151b",
+      "state": "complete_changes_required",
+      "reportCommit": "2d8e96813a716f3be911f720d19858e5770a3f72",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "build-trust",
+      "taskId": "task_fc799a1d600f",
+      "dispatchId": "ctx_de58a465fe16",
+      "state": "complete_changes_required",
+      "reportCommit": "5617257d9fd14c4fea215a8d099b0c59d078471f",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "sessions-rereview1",
+      "taskId": "task_68e9eca50257",
+      "dispatchId": "ctx_38fd1cb99486",
+      "state": "complete_clear",
+      "reportCommit": "84d7b8757fd35c229a83fc49a4e89f5df95066ec",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "final-backend",
+      "taskId": "task_99a200b62641",
+      "dispatchId": "ctx_b409636fc327",
+      "state": "complete_changes_required",
+      "initialHead": "a2f4b883a4958be08ac1af157eba3d77d3f2c7fb",
+      "reportCommit": "ebd4dc3d9f25037705b5be93e686968af944cf31",
+      "terminalDecision": "released",
+      "findings": [
+        "B1",
+        "B2"
+      ]
+    },
+    {
+      "track": "build-trust-rereview1",
+      "taskId": "task_b8fa47a23fd3",
+      "dispatchId": "ctx_26b811cf7d4f",
+      "state": "complete_clear",
+      "reportCommit": "0c6425d081122adc4ae1731d263c77cb32b19cd5",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "final-product",
+      "taskId": "task_6fa644cc5444",
+      "dispatchId": "ctx_d6e6889407b6",
+      "state": "complete_changes_required",
+      "initialHead": "334906cfd2e86e707dd12a599f3a2385fa13b86f",
+      "reportCommit": "ab9dd2d09825b0a5ae6f1cb4922a1e958f8b3fdb",
+      "terminalDecision": "released",
+      "findings": [
+        "F1 archive origin",
+        "F2 verified library edit controls",
+        "F3 actual page headings"
+      ],
+      "warW1W4": "independently ADDRESSED"
+    },
+    {
+      "track": "final-fix-wave",
+      "taskId": "task_437677d4c767",
+      "dispatchId": "ctx_9439884e6f9b",
+      "state": "complete_clear",
+      "initialHead": "ac322793481635766d208cb01bc93186d1970b9d",
+      "reportCommit": "a0cdead09e3b6fdb40a55fffc6bd03e732608d6c",
+      "finalReviewedHead": "6f12a095b0e610ddc251b7e0927b3060024e675c",
+      "terminalDecision": "released"
     }
   ],
   "sharedHelperCommits": {
@@ -1397,7 +1643,206 @@
       "round": 1,
       "taskId": "task_53e4fdd06242",
       "dispatchId": "ctx_103326c31c7c",
-      "state": "running"
+      "state": "complete_awaiting_review",
+      "head": "819516ae297170e375e99720574c715425f2a159",
+      "ownedCommits": [
+        "5507352cfba2c36c48e31314d4547657644cf288",
+        "819516ae297170e375e99720574c715425f2a159"
+      ],
+      "terminalDecision": "released"
+    },
+    {
+      "track": "audit-events",
+      "round": 1,
+      "taskId": "task_c4a389e052ff",
+      "dispatchId": "ctx_7a0146e3f98e",
+      "state": "complete_awaiting_review",
+      "scope": "stderr backpressure/FIFO safe sink",
+      "head": "db6a2b8fbefb0b2a88d337326a60531ff9ae29ca",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "api-contracts",
+      "round": 1,
+      "taskId": "task_b8b7bea3dc2e",
+      "dispatchId": "ctx_fddb48878f94",
+      "state": "complete_awaiting_review",
+      "head": "202ba7372b803980bdbeccf59a083848ff80ea5a",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "mobile-design",
+      "round": 1,
+      "taskId": "task_984613fa156c",
+      "dispatchId": "ctx_f92f2c6ae7c9",
+      "state": "complete_awaiting_review",
+      "head": "3e2d411fa0119befbe916e065b85889e4986d025",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "imports",
+      "round": 1,
+      "taskId": "task_c74c86323d5d",
+      "dispatchId": "ctx_d5d5b2a4d818",
+      "state": "complete_awaiting_review",
+      "head": "628844cf5c391140256ece74ad6a4b854061fd81",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "sessions",
+      "round": 1,
+      "taskId": "task_5d789f1c2cb3",
+      "dispatchId": "ctx_af40e425b409",
+      "state": "complete_awaiting_review",
+      "head": "360ee14ecc81e90fa05482d77135562e798eb686",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "reports",
+      "round": 1,
+      "taskId": "task_b63de2215750",
+      "dispatchId": "ctx_3dfe26d66ab1",
+      "state": "complete_awaiting_review",
+      "head": "b4c678ed72c87e6cab354229ae82cdcb2053a783",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "war-ui",
+      "taskId": "task_2965f43d252c",
+      "dispatchId": "ctx_f207f4d171ff",
+      "state": "complete_awaiting_final_product_review",
+      "round": 1,
+      "head": "51d24ed",
+      "ownedCommits": [
+        "1d072bd",
+        "46ae266c5883362f2a54949071d8fea9f45cddc7",
+        "51d24ed"
+      ],
+      "terminalDecision": "released"
+    },
+    {
+      "track": "build-trust",
+      "round": 1,
+      "taskId": "task_e392c7beb9cd",
+      "dispatchId": "ctx_34ff0f648f04",
+      "state": "complete_awaiting_review",
+      "head": "c68abf3fe77d2d1d99ec9f3b6c3c17487359e120",
+      "terminalDecision": "released"
     }
-  ]
+  ],
+  "integrationCandidate": {
+    "taskId": "task_ee1cf707c9c4",
+    "dispatchId": "ctx_33758696b70d",
+    "state": "running",
+    "branch": "epeat96/audit2-integration",
+    "manifest": "docs/superpowers/specs/2026-10-21-integration-candidates.json",
+    "permissionAuditR1": "Neutral action adoption assigned integrator; final backend review required.",
+    "sourceGate": "All track and final wave source findings independently clear at6f12a09; canonical checks/images and remoteCI remain."
+  },
+  "nativeAccessibility": {
+    "taskId": "task_ab424716f94e",
+    "dispatchId": "ctx_8d7397818c12",
+    "state": "partial_manual_blocked",
+    "reportCommit": "a4f07b11b3a95c948ec6df03d45a41ff82be805a",
+    "terminalDecision": "released",
+    "criterion": "Issue31 manual screenreader remains unverified; browser keyboard/AX pass only."
+  },
+  "resourcesNote": "Historical ctx_8717639b7742 reports retained/ownership_transferred with no materialized resource; exact terminal observed orphaned/operator_close. Successor releases recorded. Final worker-release was processAction none, no live terminal retained.",
+  "finalFixWave": {
+    "taskId": "task_1faa540171f5",
+    "dispatchId": "ctx_4e686b196063",
+    "state": "review_clear",
+    "initialHead": "1174e36377f720a6150dc3eba870c98f46dcb0c3",
+    "knownFindings": [
+      "B1 stale report payout acceptance",
+      "B2 elevated worker startup role"
+    ],
+    "completeFindingListPending": false,
+    "productReviewer": "ctx_d6e6889407b6",
+    "backendReviewer": "ctx_b409636fc327",
+    "backendListComplete": true,
+    "completeFindings": [
+      "B1 stale payout acceptance binding",
+      "B2 worker role startup guard",
+      "F1 late archive acknowledgment origin",
+      "F2 verified library edit controls",
+      "F3 five actual route headings"
+    ],
+    "productListComplete": true,
+    "head": "de4712fff931f56270a0e2eb8d061583c44c282b",
+    "finalCode": "e31af11c0296e6521f01ef7edcb963fd2cbc9ff3",
+    "ownedCommits": [
+      "9ed22fa",
+      "47625f4",
+      "9267b3c",
+      "6a96b62",
+      "666c657",
+      "bf9cbd8",
+      "83a23d1",
+      "e31af11",
+      "2fb349d",
+      "de4712fff931f56270a0e2eb8d061583c44c282b"
+    ],
+    "terminalDecision": "released",
+    "reviewCommit": "a0cdead09e3b6fdb40a55fffc6bd03e732608d6c"
+  },
+  "manualAcceptance": {
+    "issue31": "Manual screenreader unverified; native window inaccessible; async user question pending.",
+    "issue34": "Physical mobile/safe-area/keyboard device QA remains unverified as explicitly required by issue validation notes; desktop viewport/geometry/reflow/reduced-motion evidence is separate."
+  },
+  "localPreview": {
+    "taskId": "task_b7fb3f7ee817",
+    "dispatchId": "ctx_7dae41dda4a7",
+    "state": "ready",
+    "initialHead": "6f12a095b0e610ddc251b7e0927b3060024e675c",
+    "httpPort": 4630,
+    "intentionalResources": "Dedicated synthetic DB and background dev server for requested local review; no worker terminal retention.",
+    "reportCommit": "b5626dacc5ef0b95269e6278c545d730a67cc6fc",
+    "terminalDecision": "released",
+    "url": "http://palanaeum-preview.localhost:4630",
+    "servedHead": "6f12a095b0e610ddc251b7e0927b3060024e675c",
+    "serverPid": 34084,
+    "processorPid": 34760,
+    "dbContainer": "audit2-local-preview-pg-20261021",
+    "dbPort": 32790,
+    "supportDir": "/tmp/audit2-local-preview-x4lcqs6d",
+    "cookieAliasIndependentlyVerified": true,
+    "manual31and34": "still unverified"
+  },
+  "coordinatorReviews": [
+    {
+      "range": "6f12a09..bcaf0e1",
+      "state": "clear_validation_only",
+      "report": "docs/superpowers/progress/2026-10-21-final-validation-adapters-review.md",
+      "commands": [
+        "node --check scripts/deployment-validate.mjs",
+        "git diff --check 6f12a09..bcaf0e1"
+      ]
+    },
+    {
+      "range": "bcaf0e1..8ae7bfb",
+      "state": "clear_fixture_only",
+      "report": "docs/superpowers/progress/2026-10-21-final-validation-adapters-review.md",
+      "command": "node --import tsx --test tests/integration-final/mobile-auth.test.ts"
+    }
+  ],
+  "legacyFixtureAdapter": {
+    "taskId": "task_de8891daabec",
+    "dispatchId": "ctx_2b67be5d62b2",
+    "state": "running",
+    "initialHead": "8ae7bfbc08ba82b94bb75f136025ce41d971ceb8",
+    "scope": "Named obsolete optional test fixtures only; no production code."
+  },
+  "userIntegrationDecision": {
+    "decision": "Merge all other work; keep #31 and #34 open for manual QA",
+    "confirmedOn": "2026-10-21",
+    "apiKey": "User offered throwaway key; synthetic test acceptance sufficient, no key collected or real API call authorized/performed."
+  },
+  "paginationRegression": {
+    "taskId": "task_92ddb301a4df",
+    "dispatchId": "ctx_bd91e5b4aff6",
+    "state": "running",
+    "redCommit": "79c06c86b26b9897bf5da1f1b6ffd3f538b36235",
+    "reason": "Actual initial search debounce can reset an already-selected page; narrow source owner and parent review."
+  }
 }
