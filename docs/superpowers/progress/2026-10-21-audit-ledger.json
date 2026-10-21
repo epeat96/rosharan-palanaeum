@@ -1,0 +1,140 @@
+{
+  "runId": "run_ed3d150be0e2",
+  "baseline": "fc3a415b94e4b6fec483ed1d60791bf4494d37e3",
+  "integrationBranch": "epeat96/audit-completion",
+  "tasks": [
+    {
+      "track": "sessions",
+      "issues": [
+        11,
+        12,
+        38,
+        45
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/sessions.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "imports",
+      "issues": [
+        19,
+        28
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/imports.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "reports",
+      "issues": [
+        25,
+        29
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/reports.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "api-contracts",
+      "issues": [
+        15,
+        46
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/api-contracts.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "guides",
+      "issues": [
+        36
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/guides.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "mobile-design",
+      "issues": [
+        31,
+        32,
+        33,
+        34
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/mobile-design.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "war-ui",
+      "issues": [
+        30
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/war-ui.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "dashboard",
+      "issues": [
+        39
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/dashboard.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "audit-events",
+      "issues": [
+        59
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/audit-events.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "build-trust",
+      "issues": [
+        58,
+        60,
+        40
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/build-trust.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    },
+    {
+      "track": "csp",
+      "issues": [
+        17
+      ],
+      "brief": "docs/superpowers/specs/2026-10-21-tasks/csp.md",
+      "taskId": null,
+      "dispatchId": null,
+      "state": "planned"
+    }
+  ],
+  "rulings": [
+    {
+      "decision": "Use encrypted server-held Torn credentials with revocable sessions, rather than in-memory-only keys",
+      "reason": "Durable imports must resume across page and process lifecycle",
+      "costIfWrong": "Operational encryption-key management and migration complexity; reversible before deployment"
+    },
+    {
+      "decision": "Preserve the current main checkout and .envBU; integrate in an isolated branch",
+      "reason": "Avoid interfering with user local state",
+      "costIfWrong": "Additional worktree storage only"
+    }
+  ]
+}
