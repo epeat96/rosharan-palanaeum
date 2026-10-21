@@ -10,7 +10,7 @@ try {
   if(mode==='db')env.IMPORT_TEST_DATABASE_URL=disposableDatabaseUrl(process.env.CI_TEST_DATABASE_URL);
   if (mode === 'smoke') env.CI_BROWSER_SMOKE = '1';
   const files = mode === 'db'
-    ? ['tests/ci/migrations.test.ts', 'tests/imports/jobs-postgres.test.ts', 'tests/imports/shared-budget-postgres.test.ts', 'tests/imports/runtime-postgres.test.ts', 'tests/integration/payout-report.test.ts']
+    ? ['tests/ci/migrations.test.ts', 'tests/imports/jobs-postgres.test.ts', 'tests/imports/session-fence-postgres.test.ts', 'tests/imports/shared-budget-postgres.test.ts', 'tests/imports/runtime-postgres.test.ts', 'tests/integration/payout-report.test.ts']
     : ['tests/ci/browser-smoke.test.ts'];
   // Apply migrations before route contracts; discovery alone would run these in parallel.
   for (const file of files) {

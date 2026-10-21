@@ -78,14 +78,16 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | API permission Recheck fix | `0a4dfdccacce6ee30f474b393d519aa6bd838116` | `5118864d18a5e7ca340ea4f86d8f34d61e94f2cf` |
 | API fix report | `202ba7372b803980bdbeccf59a083848ff80ea5a` | `0f707c4090ea545f7a1e01cd5ed1111670ddb5e8` |
 | sessions generation/cookie fix | `360ee14ecc81e90fa05482d77135562e798eb686` | `8a44ddf165393390ce247921b3d060900e20d83f` |
+| upstream accepted dependencies (authorized merge) | `02059f1ef2859082b79ceaa3f096c68d7f846bda` | `9fd5fdbeb601726588c6a39dbd9c509d1eebe887` |
+| reports numeric boundary fix (scoped review cleared53c6fa2) | `b4c678ed72c87e6cab354229ae82cdcb2053a783` | `c77b1cb068868dc7d73c351903633a56be3a24a5` |
 
 ## Checkpoints
 
 - Integration operator adoption updates README, explicit example settings and production Compose: independent keys, durable worker, CSP runtime mode, separate optional web/worker audit mounts, migration/backfill/recovery and release-evidence limits. Synthetic `docker compose --env-file /dev/null ... config --format json` contract test passes 1/1, including no owner/migration credentials in either runtime service.
-- API payout bound/Recheck and session generation/logout cookie-ordering fix candidates have been adopted with source mapping. Reports numeric-read fix is held for its explicit scoped review gate; new war UI account-switch/history/outcome findings are being fixed by the source owner. No final source/image gate may pass before these arrive.
+- API payout bound/Recheck and session generation/logout cookie-ordering fix candidates have been adopted with source mapping. Reports numeric-read fix was independently cleared at53c6fa2 and adopted; new war UI account-switch/history/outcome findings are being fixed by the source owner. No final source/image gate may pass before these arrive.
 - Native keyboard/browser AX reviewer reported 1280/320/390 coverage on immutable candidate97d2b9c. Actual VoiceOver remains UNVERIFIED: native provider could not see/focus the isolated Chromium window. No manual assistive-technology pass is claimed.
 - Pinned committed-history scan at8a44ddf:18 findings,7 unreviewed matches/6unique fingerprints, values redacted. Three map byte-identically to already-reviewed70b source fixtures but new integration hash; remaining match synthetic mobile build evidence, CI payout signing test and Torn browser identity fixtures. Exact safe provenance sent to coordinator for independent classification before baseline adoption; no path/value-wide exclusions.
-- Upstream dependency updates at02059f1 requested by coordinator before final gates. Narrow candidate-only merge exception requested because original task forbids merge; parent main remains untouched.
+- Upstream dependency updates at02059f1 requested by coordinator before final gates. Coordinator explicitly authorized the narrow dependency-only candidate merge exception via blocking Orca ask, superseding initial no-merge wording only for this action. Merged immutable upstream02059f1ef2859082b79ceaa3f096c68d7f846bda at `9fd5fdbeb601726588c6a39dbd9c509d1eebe887`; parent main remains untouched. Upstream diff fromfc3a415 contains package.json/package-lock.json only.
 
 - War UI schema import conflict: retained reports uuid import and existing index/check import, plus all war UI indexes. Both scoped schema changes preserved.
 
@@ -110,6 +112,9 @@ Generated `0004_audit_completion.sql` once from merged exports: all 14 tables. R
 Report backfill changes only the provenance member in object snapshots. All accepted payout distribution, acknowledgement, uncertain-outcome and revision JSON fields remain byte-equivalent as JSON values; restoration tests pending. Generated unique constraint for reports.id is equivalent to proposed unique index. Descending nullable indexes explicitly use NULLS LAST to match final exported schema. No new ownership or editors are invented.
 
 ## Validation and resources
+
+- After authorized dependency merge: clean `npm ci --include=dev --no-fund --no-audit` exit0,415packages. Installed versions (lockfile): Astro7.4.0, @astrojs/node11.1.8, @astrojs/react7.1.0, React/ReactDOM19.3.1, Playwright1.64.1, dotenv18.0.8, sanitize-html2.18.1. Dependency-only upstream source retained rather than overwritten.
+- Integration CI adapter now serially enables the new actual encrypted-session/import commit-fence PostgreSQL regressions in test:db; no production bypass or legacy bare-JWT authority restored.
 
 Clean local `npm ci --include=dev --no-fund --no-audit`: 415 packages, exit 0; only inherited esbuild-kit deprecations.
 
