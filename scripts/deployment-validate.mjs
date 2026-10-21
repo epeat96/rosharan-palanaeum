@@ -23,6 +23,10 @@ const network = `${container}-network`;
 const appContainer = `${container}-app`;
 const runtimeImage = process.argv.find((arg) => arg.startsWith('--image='))?.slice('--image='.length);
 const migrationImage = process.argv.find((arg) => arg.startsWith('--migration-image='))?.slice('--migration-image='.length);
+const journal = JSON.parse(readFileSync('drizzle/meta/_journal.json', 'utf8'));
+const appPort = Number(process.env.DEPLOYMENT_VALIDATION_PORT || '4501');
+assert.ok(Number.isInteger(appPort) && appPort > 1024 && appPort < 65536);
+const appOrigin = `http://127.0.0.1:${appPort}`;
 const directory = mkdtempSync(resolve(tmpdir(), 'rosharan-deployment-validation-'));
 const password = `${randomBytes(16).toString('hex')}@:/%#$?`;
 const runtimePassword = `${randomBytes(16).toString('hex')}@:/%#$?`;
@@ -65,7 +69,7 @@ try {
   const clean = clientFor('deployment_clean');
   await clean.connect();
   try {
-    assert.equal((await clean.query('SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations')).rows[0].count, 4);
+    assert.equal((await clean.query('SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations')).rows[0].count, journal.entries.length);
     await clean.query("INSERT INTO reports(name, faction_id, data) VALUES ('restore-fixture', 17, '{\"source\":\"disposable\"}')");
     await assert.rejects(assertRuntimeRole(clean), /DML permissions only/);
   } finally { await clean.end(); }
@@ -79,7 +83,6 @@ try {
   } finally { await runtime.end(); }
   console.log('PASS clean history, repeat deployment, runtime DML and denied DDL/ledger access');
 
-  const journal = JSON.parse(readFileSync('drizzle/meta/_journal.json', 'utf8'));
   const olderFolder = resolve(directory, 'older');
   mkdirSync(resolve(olderFolder, 'meta'), { recursive: true });
   writeFileSync(resolve(olderFolder, 'meta/_journal.json'), JSON.stringify({ ...journal, entries: journal.entries.slice(0, 1) }));
@@ -101,7 +104,7 @@ try {
   try {
     const row = (await upgraded.query("SELECT faction_id, data FROM reports WHERE name='preserved-legacy-report'")).rows[0];
     assert.equal(row.faction_id, '17');
-    assert.deepEqual(row.data, { legacy: true });
+    assert.deepEqual(row.data, { legacy: true, provenance: { version: 1, trust: 'legacy-unverified' } });
   } finally { await upgraded.end(); }
   console.log('PASS older tracked schema preserves data after explicit known-faction backfill');
 
@@ -133,37 +136,38 @@ try {
   await restored.connect();
   try {
     assert.deepEqual((await restored.query("SELECT data FROM reports WHERE name='restore-fixture' AND faction_id=17")).rows[0].data, { source: 'disposable' });
-    assert.equal((await restored.query('SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations')).rows[0].count, 4);
+    assert.equal((await restored.query('SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations')).rows[0].count, journal.entries.length);
   } finally { await restored.end(); }
   await assert.rejects(restoreDatabase(archive, url('deployment_restore'), 'deployment_restore'), /not empty/);
   console.log('PASS private pg_dump archive, empty-target restore, data/history preserved, nonempty restore refused');
   if (runtimeImage) {
     const signingKey = randomBytes(32).toString('hex');
+    const settings = ['-e', `SESSION_ENCRYPTION_KEY=${randomBytes(32).toString('base64')}`, '-e', 'TORN_LIMIT_MODE=single-instance', '-e', 'TORN_CLIENT_IP_MODE=shared'];
     const runtimeUrl = `postgresql://rosharan_runtime:${encodeURIComponent(runtimePassword)}@db:5432/deployment_clean`;
-    const invalid = spawnSync('docker', ['run', '--rm', '--network', network, '-e', `DATABASE_URL=${runtimeUrl}`, '-e', 'JWT_SECRET=rosharan-palanaeum-fallback-dev-secret-42', runtimeImage], { encoding: 'utf8' });
+    const invalid = spawnSync('docker', ['run', '--rm', '--network', network, ...settings, '-e', `DATABASE_URL=${runtimeUrl}`, '-e', 'JWT_SECRET=rosharan-palanaeum-fallback-dev-secret-42', runtimeImage], { encoding: 'utf8' });
     assert.notEqual(invalid.status, 0);
     assert.match(invalid.stderr, /JWT_SECRET/);
-    const adminCredentials = spawnSync('docker', ['run', '--rm', '--network', network, '-e', `DATABASE_URL=postgresql://rosharan:${encodeURIComponent(password)}@db:5432/deployment_clean`, '-e', `JWT_SECRET=${signingKey}`, runtimeImage], { encoding: 'utf8' });
+    const adminCredentials = spawnSync('docker', ['run', '--rm', '--network', network, ...settings, '-e', `DATABASE_URL=postgresql://rosharan:${encodeURIComponent(password)}@db:5432/deployment_clean`, '-e', `JWT_SECRET=${signingKey}`, runtimeImage], { encoding: 'utf8' });
     assert.notEqual(adminCredentials.status, 0);
     assert.match(adminCredentials.stderr, /DML permissions only/);
     docker(['run', '-d', '--name', appContainer, '--network', network, '--read-only', '--tmpfs', '/tmp:size=16m,mode=1777', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
-      '--health-interval', '1s', '-p', '127.0.0.1:4501:4321', '-e', `DATABASE_URL=${runtimeUrl}`, '-e', `JWT_SECRET=${signingKey}`, runtimeImage]);
+      '--health-interval', '1s', '-p', `127.0.0.1:${appPort}:4321`, ...settings, '-e', `DATABASE_URL=${runtimeUrl}`, '-e', `JWT_SECRET=${signingKey}`, runtimeImage]);
     appStarted = true;
     let healthy = false;
     for (let attempt = 0; attempt < 100; attempt++) {
       try {
-        const response = await fetch('http://127.0.0.1:4501/rosharan-palanaeum/api/health', { signal: AbortSignal.timeout(1000) });
+        const response = await fetch(`${appOrigin}/rosharan-palanaeum/api/health`, { signal: AbortSignal.timeout(1000) });
         if (response.status === 200 && (await response.json()).status === 'ok') { healthy = true; break; }
       } catch { /* wait for the disposable server */ }
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
-    assert.ok(healthy, 'built container must become healthy on port 4501');
+    assert.ok(healthy, `built container must become healthy on port ${appPort}`);
     assert.equal(docker(['exec', appContainer, 'id', '-u']), '1000');
     docker(['exec', appContainer, 'node', 'scripts/deployment-healthcheck.mjs']);
-    assert.equal((await fetch('http://127.0.0.1:4501/rosharan-palanaeum/')).status, 200);
+    assert.equal((await fetch(`${appOrigin}/rosharan-palanaeum/`)).status, 200);
     console.log('PASS built runtime health probe and subpath response before DB outage');
     docker(['stop', container]);
-    assert.equal((await fetch('http://127.0.0.1:4501/rosharan-palanaeum/api/health')).status, 503);
+    assert.equal((await fetch(`${appOrigin}/rosharan-palanaeum/api/health`)).status, 503);
     console.log('PASS built non-root read-only runtime serves subpath, rejects fallback JWT and reports DB outage as 503');
   }
 } catch (error) {
