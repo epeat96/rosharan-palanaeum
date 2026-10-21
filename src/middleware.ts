@@ -64,8 +64,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
           recovery.source = { userId: data.source.userId, factionId: data.source.factionId };
         }
       }
+      // The report handler's exact-name conflict lookup is already faction scoped.
+      // Retain only its bounded identity so the client can explicitly replace a
+      // revision; never forward arbitrary nested error data.
+      const existing = data?.existing;
+      const reportConflict = auth && declaredRequestId && status === 409 && path === '/api/war/reports'
+        && existing && typeof existing === 'object' && !Array.isArray(existing)
+        && typeof existing.id === 'string'
+        && /^[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(existing.id)
+        && typeof existing.name === 'string' && existing.name.trim().length > 0 && existing.name.length <= 200
+        && Number.isSafeInteger(existing.revision) && existing.revision > 0;
       response = jsonResponse({
         error, requestId, ...recovery,
+        ...(reportConflict ? { existing: { id: existing.id, name: existing.name, revision: existing.revision } } : {}),
         ...(path === '/api/auth/login' && status === 403 && typeof data?.wrongFactionName === 'string'
           ? { wrongFactionName: data.wrongFactionName } : {}),
       }, status, requestId);
