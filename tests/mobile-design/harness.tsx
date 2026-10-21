@@ -16,7 +16,7 @@ export default function Harness({ payout = 'draft' }: { payout?: string }) {
   <AttacksTable members={members} onExportCsv={() => {}} />
   <RevivesTable onExportCsv={() => {}} members={[{ reviverId: 100, member: members[0].member, total: 4, successful: 3, failed: 1, offensive: 1, defensive: 2, avgChancePct: 80 }]} />
   <DeviationChart members={members} meta={meta} /><LossesChart members={members} />
-  <PayoutPanel members={members} meta={meta} reportName="Synthetic report" initialPayout={initialPayout} />
+  <PayoutPanel members={members} meta={meta} reportName="Synthetic report" savedReport={{reportId:"11111111-1111-4111-8111-111111111111",expectedReportRevision:1}} initialPayout={initialPayout} />
   <section aria-label="Roster fixture"><h2>Roster</h2><RosterView /></section>
   <section aria-label="Admin fixture"><h2>Permissions</h2><AdminPanel /></section>
   <section className="theme-panel p-4" aria-label="Contrast fixtures"><h2>Status patterns</h2>

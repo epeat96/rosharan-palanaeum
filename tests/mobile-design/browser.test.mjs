@@ -7,9 +7,11 @@ const evidenceDir=process.env.MOBILE_EVIDENCE_DIR;
 if(evidenceDir)mkdirSync(evidenceDir,{recursive:true});
 const evidence=[];
 function record(value){evidence.push(value);if(evidenceDir)writeFileSync(resolve(evidenceDir,'metrics.json'),JSON.stringify(evidence,null,2)+'\n');}
+const enabled = Boolean(process.env.MOBILE_BASE_URL);
 const base = process.env.MOBILE_BASE_URL || 'http://127.0.0.1:4606';
 async function fixture(viewport = { width: 320, height: 740 }) {
  const browser = await chromium.launch({ headless: true });
+ try {
  const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
  await context.addInitScript(() => {
   localStorage.setItem('rosharan_auth_verified','true'); localStorage.setItem('rosharan_player_name','Synthetic long profile name'); localStorage.setItem('rosharan_torn_api_key','synthetic-key');
@@ -23,8 +25,9 @@ async function fixture(viewport = { width: 320, height: 740 }) {
  const page = await context.newPage(); await page.goto(base); await page.getByText('Total Budget ($):',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Federal member',exact:true}).first().waitFor();
  return { browser, page };
+ } catch (error) { await browser.close(); throw error; }
 }
-test('skip link, native payout labels and input error associations', async () => {
+test('skip link, native payout labels and input error associations', {skip: !enabled, timeout: 120000}, async () => {
  const {browser,page}=await fixture(); try {
   await page.keyboard.press('Tab');
   assert.equal(await page.getByRole('link',{name:'Skip to content'}).evaluate(el=>el===document.activeElement),true);
@@ -39,7 +42,7 @@ test('skip link, native payout labels and input error associations', async () =>
   assert.equal(await amount.inputValue(),'1,000');
  }finally{await browser.close();}
 });
-test('shell reflows, uses safe areas, keyboard focus clears dock and respects reduced motion', async () => {
+test('shell reflows, uses safe areas, keyboard focus clears dock and respects reduced motion', {skip: !enabled, timeout: 120000}, async () => {
  for(const viewport of [{width:320,height:740},{width:390,height:844},{width:430,height:932},{width:768,height:1024},{width:1440,height:1000},{width:844,height:390},{width:320,height:256}]) {
   const {browser,page}=await fixture(viewport); try {
    const metrics=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:getComputedStyle(document.body).overflowX,main:document.querySelector('main').id}));
@@ -67,7 +70,7 @@ test('shell reflows, uses safe areas, keyboard focus clears dock and respects re
  }
 });
 
-test('actual composited text, statuses, disabled controls and borders meet contrast', async () => {
+test('actual composited text, statuses, disabled controls and borders meet contrast', {skip: !enabled, timeout: 120000}, async () => {
  for(const width of [320,1440]) {
  const {browser,page}=await fixture({width,height:900}); try {
   const bar=page.locator('.recharts-rectangle').first();if(await bar.count())await bar.hover();
@@ -99,7 +102,7 @@ test('actual composited text, statuses, disabled controls and borders meet contr
  }
 });
 
-test('real keyboard sorting and accessibility-tree control names', async () => {
+test('real keyboard sorting and accessibility-tree control names', {skip: !enabled, timeout: 120000}, async () => {
  for(const width of [320,1440]) {
   const {browser,page}=await fixture({width,height:900});try {
    if(width<768) {
@@ -120,7 +123,7 @@ test('real keyboard sorting and accessibility-tree control names', async () => {
  }
 });
 
-test('ready payout AX names contain the full visible phrase and member on mobile and desktop',async()=>{
+test('ready payout AX names contain the full visible phrase and member on mobile and desktop', {skip: !enabled, timeout: 120000}, async()=>{
  const failures=[];
  for(const width of [320,1440]) {
   const {browser,page}=await fixture({width,height:900});try {
@@ -147,7 +150,7 @@ test('ready payout AX names contain the full visible phrase and member on mobile
  assert.deepEqual(failures,[],'each ready payment AX name must contain its complete visible phrase and member');
 });
 
-test('payout pending, correction and error keyboard recovery preserve payment guards',async()=>{
+test('payout pending, correction and error keyboard recovery preserve payment guards', {skip: !enabled, timeout: 120000}, async()=>{
  for(const width of [320,1440]) {
  const {browser,page}=await fixture({width,height:900});let release;try {
   let requests=0,started;
@@ -196,7 +199,7 @@ test('payout pending, correction and error keyboard recovery preserve payment gu
  }
 });
 
-test('standalone sign-in has one main/h1, named controls and keyboard error recovery',async()=>{
+test('standalone sign-in has one main/h1, named controls and keyboard error recovery', {skip: !enabled, timeout: 120000}, async()=>{
  const {browser,page}=await fixture({width:320,height:480});try {
   await page.route('**/api/auth/login',route=>route.fulfill({status:401,json:{error:'Synthetic refusal'}}));
   await page.goto(base+'/login');

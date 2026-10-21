@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
 export default defineConfig({
+  base: process.env.MOBILE_BASE_PATH || '/',
   integrations: [react()], devToolbar: { enabled: false },
   vite: { resolve: { dedupe: ['react', 'react-dom'] }, server: { fs: { allow: [workspace, ...(process.env.MOBILE_PEER_ROOTS || '').split(',').filter(Boolean)] } }, plugins: [tailwindcss(), {
     name: 'synthetic-shell-auth', enforce: 'pre',
