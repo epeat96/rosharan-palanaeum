@@ -43,11 +43,11 @@ test('logout waits for revocation before clearing cookie and failure reports act
   assert.equal(response.status,503); assert.equal(deleted,false);
   assert.doesNotMatch(await response.text(),/secret/);
 });
-test('successful logout revokes the current bearer token before cookie deletion', async t => {
+test('successful logout revokes the current bearer token without a late cookie mutation', async t => {
   const order: string[] = [];
   t.mock.method(sessionService,'revoke', async (id:string, tokenId:string) => { assert.equal(id,sid);assert.equal(tokenId,jti);order.push('revoke'); });
   const response = await logout.POST({request:await request(),cookies:{delete(){order.push('delete');}}} as any);
-  assert.equal(response.status,200); assert.deepEqual(order,['revoke','delete']);
+  assert.equal(response.status,200); assert.deepEqual(order,['revoke']);
 });
 
 test('auth outcomes are correlated and emit no credential values on logout', async t => {

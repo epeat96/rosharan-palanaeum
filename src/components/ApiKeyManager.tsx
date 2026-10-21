@@ -12,7 +12,15 @@ export default function ApiKeyManager({onKeyChange}:Props) {
       setKey('');onKeyChange?.(null);await notifySessionChanged('login');setMessage('Server credential replaced. The previous session was revoked.');
     }catch{setError(true);setMessage('Verification failed. Check the key, membership and requested permissions, then retry.');}finally{setBusy(false);}
   }
-  async function clear(){setBusy(true);onKeyChange?.(null);const success=await logoutSession();setError(!success);setMessage(success?'Server credential deleted and session revoked.':'Local credentials cleared. Your server session may still be active. Retry clearing the key.');setBusy(false);}
+  async function clear(){
+    setBusy(true);onKeyChange?.(null);
+    const result=await logoutSession();
+    if(result.isCurrent()) {
+      setError(!result.success);
+      setMessage(result.success?'Server credential deleted and session revoked.':'Local credentials cleared. Your server session may still be active. Retry clearing the key.');
+    }
+    setBusy(false);
+  }
   return <section className="card bg-base-100 p-4 sm:p-6 space-y-4 min-w-0" aria-labelledby="key-manager-title"><h2 id="key-manager-title" className="text-xl font-bold">Torn credential</h2>
     <p role="status">{session.user?.hasCredential?'An encrypted credential is held for this session.':'Verify a key to connect your session.'}</p>
     <CredentialNotice />

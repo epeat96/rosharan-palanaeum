@@ -4,6 +4,10 @@ export interface VerifiedSession {
 }
 export type SessionReason = 'expired'|'denied'|'logout'|'switch'|'network';
 export interface SessionSnapshot { status: 'loading'|'authenticated'|'anonymous'|'unavailable'; user: VerifiedSession|null; reason?: SessionReason }
+// The generation also distinguishes reauthentication as the same user. The user
+// reference changes on every verified refresh, including cross-tab account changes.
+export interface SessionContext { readonly generation: number; readonly user: VerifiedSession|null }
+export interface LogoutResult { success: boolean; /** Check immediately before navigation or status updates. */ isCurrent(): boolean }
 export const initialSessionSnapshot: SessionSnapshot = { status: 'loading', user: null };
 function verified(value: unknown): value is VerifiedSession {
   const u = value as VerifiedSession;
@@ -16,9 +20,13 @@ export function createClientSessionStore(deps: { load(): Promise<Response>; logo
   let pending: Promise<SessionSnapshot>|null = null;
   const listeners = new Set<()=>void>();
   const publish = (next: SessionSnapshot) => { state = next; for (const listener of listeners) listener(); return state; };
-  function invalidate(reason: SessionReason) { generation++; pending=null; publish({status:reason === 'network'?'unavailable':'anonymous',user:null,reason}); }
+  function invalidate(reason: SessionReason, context?: SessionContext) {
+    if (context && (context.generation !== generation || context.user !== state.user)) return;
+    generation++; pending=null; publish({status:reason === 'network'?'unavailable':'anonymous',user:null,reason});
+  }
   return {
     getSnapshot: () => state,
+    getContext: (): SessionContext => ({generation,user:state.user}),
     subscribe(listener:()=>void) { listeners.add(listener); return ()=>{listeners.delete(listener);}; },
     invalidate,
     invalidateCapabilities() {
@@ -43,15 +51,29 @@ export function createClientSessionStore(deps: { load(): Promise<Response>; logo
       })();
       return pending;
     },
-    async logout(): Promise<boolean> {
+    async logout(): Promise<LogoutResult> {
+      const identity = state.user;
+      // Reserve before publishing: subscribers can synchronously start a login.
+      const revision = generation + 1;
       invalidate('logout');
       try { deps.clearLocal(); } catch { /* Storage may be blocked. */ }
+      let success = false;
       try {
         const response = await deps.logout();
-        if (!response.ok) { publish({status:'unavailable',user:null,reason:'logout'}); return false; }
-        publish({status:'anonymous',user:null,reason:'logout'}); return true;
-      } catch { publish({status:'unavailable',user:null,reason:'logout'}); return false; }
-      finally { deps.notify('logout'); }
+        success = response.ok;
+      } catch { /* The server session may still be active; retain retryable failure. */ }
+      // A login/permission event supersedes this operation. A verified account
+      // switch may also arrive through focus revalidation without an event.
+      if (revision !== generation || (identity && state.user && (state.user.id !== identity.id || state.user.factionId !== identity.factionId))) return {success,isCurrent:()=>false};
+      // Fence loads begun during revocation before publishing its outcome.
+      generation++; pending = null;
+      const completion = generation;
+      const settledState: SessionSnapshot = {status:success?'anonymous':'unavailable',user:null,reason:'logout'};
+      publish(settledState);
+      // A subscriber may synchronously start a newer generation during publish.
+      const isCurrent = () => completion === generation && state === settledState;
+      if (isCurrent()) deps.notify('logout');
+      return {success,isCurrent};
     },
   };
 }

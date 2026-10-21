@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { createClientSessionStore, initialSessionSnapshot, type SessionReason } from './client-session-store';
+import { createClientSessionStore, initialSessionSnapshot, type SessionContext, type SessionReason } from './client-session-store';
 import { warControlsUrl } from './war-controls-state';
 export type { SessionSnapshot, VerifiedSession } from './client-session-store';
 const base = import.meta.env?.BASE_URL ?? '/';
@@ -49,9 +49,10 @@ function start() {
   window.setInterval(()=>{if(document.visibilityState==='visible') void store.refresh();},60000);
 }
 export function getSessionSnapshot() { return store.getSnapshot(); }
+export function getSessionContext() { return store.getContext(); }
 export function subscribeSession(listener:()=>void) { start(); return store.subscribe(listener); }
 export function refreshSession() { start(); return store.refresh(); }
-export function invalidateSession(reason: SessionReason = 'expired') { start(); store.invalidate(reason); }
+export function invalidateSession(reason: SessionReason = 'expired', context?: SessionContext) { start(); store.invalidate(reason,context); }
 export async function logoutSession() { start(); return store.logout(); }
 export async function notifySessionChanged(reason: 'login'|'permissions') {
   start(); clearLegacyCredentials(); if(reason==='permissions')store.invalidateCapabilities();else store.invalidate('switch'); broadcast(reason);
