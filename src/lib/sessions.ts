@@ -22,6 +22,7 @@ async function validate(key: string): Promise<UserAuth | null> {
 const repository = {
   async insert(...args: Parameters<ReturnType<typeof postgresSessionRepository>['insert']>) { return (await repo()).insert(...args); },
   async get(...args: Parameters<ReturnType<typeof postgresSessionRepository>['get']>) { return (await repo()).get(...args); },
+  async beginRefresh(...args: Parameters<ReturnType<typeof postgresSessionRepository>['beginRefresh']>) { return (await repo()).beginRefresh(...args); },
   async updateLive(...args: Parameters<ReturnType<typeof postgresSessionRepository>['updateLive']>) { return (await repo()).updateLive(...args); },
   async revoke(...args: Parameters<ReturnType<typeof postgresSessionRepository>['revoke']>) { return (await repo()).revoke(...args); },
 };

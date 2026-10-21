@@ -7,7 +7,7 @@ import type { SecurityEvent } from '../../src/lib/security-events';
 test('refresh and revoke audit outcomes reflect failed persistence and concurrent revocation', async () => {
   let row:SessionRecord|null=null;
   const events:SecurityEvent[]=[];
-  const repo:SessionRepository={insert:async value=>{row=structuredClone(value);},get:async()=>row,updateLive:async()=>{throw new Error('DB offline');},revoke:async()=>{throw new Error('DB offline');}};
+  const repo:SessionRepository={insert:async value=>{row=structuredClone(value);},get:async()=>row,beginRefresh:async()=>{if(row)row.refreshVersion++;return row;},updateLive:async()=>{throw new Error('DB offline');},revoke:async()=>{throw new Error('DB offline');}};
   const auth={id:123,name:'Fixture',factionId:55523,position:'Leader'};
   const service=createSessionService({repository:repo,cipher:createCredentialCipher([randomBytes(32)]),validate:async()=>auth,record:async event=>{events.push(event);}});
   const s=await service.create(auth,'synthetic-key');

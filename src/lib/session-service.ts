@@ -7,12 +7,13 @@ export const SESSION_IDLE_MS = 12 * 3600000;
 export const AUTHORITY_REFRESH_MS = 5 * 60000;
 export interface SessionRecord {
   id: string; tokenHash: string; auth: UserAuth; credential: string | null;
-  createdAt: number; expiresAt: number; lastSeenAt: number; verifiedAt: number; revokedAt: number | null;
+  refreshVersion: number; createdAt: number; expiresAt: number; lastSeenAt: number; verifiedAt: number; revokedAt: number | null;
 }
 export interface SessionRepository {
   insert(row: SessionRecord): Promise<void>;
   get(id: string): Promise<SessionRecord | null>;
-  updateLive(id: string, patch: Partial<Pick<SessionRecord, 'auth'|'credential'|'lastSeenAt'|'verifiedAt'>>, now: number): Promise<SessionRecord | null>;
+  beginRefresh(id: string, now: number): Promise<SessionRecord | null>;
+  updateLive(id: string, patch: Partial<Pick<SessionRecord, 'auth'|'credential'|'lastSeenAt'|'verifiedAt'>>, now: number, refreshVersion?: number): Promise<SessionRecord | null>;
   revoke(id: string, now: number): Promise<void>;
 }
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -44,18 +45,22 @@ export function createSessionService(deps: { repository: SessionRepository; ciph
     catch { await revokeRow(row, requestId); return null; }
     const patch: Partial<SessionRecord> = touch ? { lastSeenAt: at } : {};
     const refreshing = fresh || row.verifiedAt + AUTHORITY_REFRESH_MS <= at;
-    if (fresh || row.verifiedAt + AUTHORITY_REFRESH_MS <= at) {
+    let refreshVersion: number | undefined;
+    if (refreshing) {
+      row = await repository.beginRefresh(id, now());
+      if (!row) return null;
+      refreshVersion = row.refreshVersion;
       let auth: UserAuth | null;
       try { auth = await deps.validate(decrypted.key); } catch { await event(row, 'refresh', 'failure', requestId); return null; }
       if (!isFamilyMember(auth) || auth.id !== row.auth.id || auth.factionId !== row.auth.factionId) {
         await event(row, 'refresh', 'denied', requestId); await revokeRow(row, requestId); return null;
       }
-      patch.auth = auth; patch.verifiedAt = now();
+      patch.auth = auth; patch.verifiedAt = at;
     }
     if (decrypted.needsRotation) patch.credential = cipher.encrypt(decrypted.key, binding(row));
     // Conditional update rechecks revocation/expiry after network validation and prevents resurrection.
     const before = row;
-    try { row = await repository.updateLive(id, patch, now()); }
+    try { row = await repository.updateLive(id, patch, now(), refreshVersion); }
     catch (error) { if (refreshing) await event(before, 'refresh', 'failure', requestId); throw error; }
     if (refreshing) await event(before, 'refresh', row ? 'success' : 'denied', requestId);
     return row ? { id: row.id, auth: row.auth, key: decrypted.key } : null;
@@ -65,7 +70,7 @@ export function createSessionService(deps: { repository: SessionRepository; ciph
       if (!isFamilyMember(auth)) throw new Error('Invalid session authority');
       const at = now(), id = randomUUID(), tokenId = randomBytes(32).toString('base64url');
       const row: SessionRecord = { id, tokenHash: hash(tokenId), auth, credential: null,
-        createdAt: at, expiresAt: at + SESSION_ABSOLUTE_MS, lastSeenAt: at, verifiedAt: at, revokedAt: null };
+        refreshVersion: 0, createdAt: at, expiresAt: at + SESSION_ABSOLUTE_MS, lastSeenAt: at, verifiedAt: at, revokedAt: null };
       row.credential = cipher.encrypt(key, binding(row)); await repository.insert(row);
       return { id, tokenId, expiresAt: row.expiresAt };
     },

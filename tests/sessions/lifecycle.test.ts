@@ -7,15 +7,19 @@ const auth = { id: 123, name: 'Archivist', factionId: 55523, position: 'Leader' 
 const raw = '1234567890abcdef';
 function fixture() {
   let now = 1700000000000;
-  let upstream: typeof auth | null | Error = auth;
+  let upstream: typeof auth | null | Error | Promise<typeof auth|null> = auth;
   let calls = 0;
   const rows = new Map<string, SessionRecord>();
   const repo: SessionRepository = {
     async insert(row) { rows.set(row.id, structuredClone(row)); },
     async get(id) { const row = rows.get(id); return row ? structuredClone(row) : null; },
-    async updateLive(id, patch, at) {
+    async beginRefresh(id, at) {
+      const row=rows.get(id); if (!row || row.revokedAt !== null || row.expiresAt <= at || row.lastSeenAt+43200000<=at) return null;
+      row.refreshVersion++;return structuredClone(row);
+    },
+    async updateLive(id, patch, at, refreshVersion) {
       const row = rows.get(id);
-      if (!row || row.revokedAt !== null || row.expiresAt <= at || row.lastSeenAt + 43200000 <= at) return null;
+      if (!row || row.revokedAt !== null || row.expiresAt <= at || row.lastSeenAt + 43200000 <= at || (refreshVersion !== undefined && refreshVersion !== row.refreshVersion)) return null;
       Object.assign(row, patch); return structuredClone(row);
     },
     async revoke(id, at) { const row = rows.get(id); if (row) Object.assign(row, { revokedAt: at, credential: null }); },
@@ -108,4 +112,18 @@ test('credential rotation reads previous key, reencrypts and denies tampered or 
 test('ordinary members retain session-bound import access under the existing member import policy', async () => {
   const f = fixture(); const s = await f.service.create({ ...auth, position: 'Member' }, raw);
   assert.equal(await f.service.credential(s.id, 123, 55523), raw);
+});
+
+
+test('older Leader validation cannot overwrite a newer Member reply, including requests started in the same millisecond', async () => {
+  const f=fixture();const s=await f.service.create(auth,raw);
+  let release!:(value:typeof auth)=>void;
+  f.upstream(new Promise(resolve=>{release=resolve;}));
+  const older=f.service.resolve(s.id,s.tokenId,true);
+  await new Promise(resolve=>setImmediate(resolve));
+  f.upstream({...auth,position:'Member'});
+  assert.equal((await f.service.resolve(s.id,s.tokenId,true))?.auth.position,'Member');
+  release(auth);
+  assert.equal(await older,null);
+  assert.equal((await f.service.resolve(s.id,s.tokenId))?.auth.position,'Member');
 });
