@@ -273,10 +273,10 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
       <div className="flex flex-wrap items-center justify-center gap-2">
         {!row.paid ? <>
           <a href={canPay ? buildPaymentUrl(row.memberId, row.amount) : undefined} target="_blank" rel="noopener noreferrer" aria-label={`Open payment for ${row.member} in Torn (new tab)`} aria-disabled={!canPay} className={`btn btn-xs btn-primary ${!canPay ? 'pointer-events-none opacity-50' : ''}`}>Open payment</a>
-          <button aria-label={`Confirm ${row.member} paid`} className="btn btn-xs btn-success" disabled={!canPay} onClick={() => handlePaymentStatus(row, 'confirm')}>{pendingMember === row.memberId ? 'Saving…' : 'Confirm paid'}</button>
+          <button aria-label={`Confirm paid for ${row.member}`} className="btn btn-xs btn-success" disabled={!canPay} onClick={() => handlePaymentStatus(row, 'confirm')}>{pendingMember === row.memberId ? 'Saving…' : 'Confirm paid'}</button>
         </> : <>
           <span className="text-success text-xs"><Icon name="check" /> Paid</span>
-          <button aria-label={`Correct payment status for ${row.member}`} className="btn btn-xs btn-ghost" disabled={!canPay} onClick={() => { setCorrectionMember(row.memberId); setCorrectionReason(''); }}>Correct status</button>
+          <button aria-label={`Correct status for ${row.member}`} className="btn btn-xs btn-ghost" disabled={!canPay} onClick={() => { setCorrectionMember(row.memberId); setCorrectionReason(''); }}>Correct status</button>
         </>}
         {Boolean(row.paidAt || row.paymentHistory?.length) && <details className="w-full text-left text-xs">
           <summary className="cursor-pointer">Payment history</summary>

@@ -120,22 +120,80 @@ test('real keyboard sorting and accessibility-tree control names', async () => {
  }
 });
 
-test('payout errors remain live, associated and keyboard reachable without reopening payments',async()=>{
- const {browser,page}=await fixture();try {
-  await page.route('**/api/war/payouts',route=>route.fulfill({status:503,json:{error:'Synthetic uncertain response'}}));
+test('ready payout AX names contain the full visible phrase and member on mobile and desktop',async()=>{
+ const failures=[];
+ for(const width of [320,1440]) {
+  const {browser,page}=await fixture({width,height:900});try {
+   const cdp=await page.context().newCDPSession(page);
+   for(const [state,phrase] of [['accepted','Confirm paid'],['paid','Correct status']]) {
+    await page.goto(base+'?payout='+state);
+    const action=page.getByRole('button').filter({hasText:new RegExp('^'+phrase+'$'),visible:true});
+    await action.waitFor();
+    await page.getByRole('button',{name:'Saved',exact:true}).waitFor();
+    assert.equal(await action.isEnabled(),true);
+    const visible=(await action.innerText()).replace(/\s+/g,' ').trim().toLowerCase();
+    assert.equal(visible,phrase.toLowerCase());
+    const tree=await cdp.send('Accessibility.getFullAXTree');
+    const names=tree.nodes.filter(n=>!n.ignored && n.role?.value==='button' && n.name?.value.includes('Kaladin Stormblessed')).map(n=>n.name.value);
+    assert.equal(names.length,1,'one exposed member payment action per responsive presentation');
+    const name=names[0].replace(/\s+/g,' ').trim().toLowerCase();
+    const result={width,state,visible,AXName:names[0]};
+    console.log(JSON.stringify(result));
+    record(result);
+    if(!name.includes(visible) || !name.includes('kaladin stormblessed'))failures.push(result);
+   }
+  }finally{await browser.close();}
+ }
+ assert.deepEqual(failures,[],'each ready payment AX name must contain its complete visible phrase and member');
+});
+
+test('payout pending, correction and error keyboard recovery preserve payment guards',async()=>{
+ for(const width of [320,1440]) {
+ const {browser,page}=await fixture({width,height:900});let release;try {
+  let requests=0,started;
+  let pending=new Promise(resolve=>{started=resolve;});
+  await page.route('**/api/war/payouts',async route=>{
+   requests++;
+   const held=new Promise(resolve=>{release=resolve;});started();await held;
+   await route.fulfill({status:503,json:{error:'Synthetic uncertain response'}});
+  });
   await page.goto(base+'?payout=accepted');
-  const confirm=page.getByRole('button',{name:'Confirm Kaladin Stormblessed paid',exact:true});await confirm.waitFor();await confirm.focus();await page.keyboard.press('Enter');
+  const confirm=page.getByRole('button',{name:'Confirm paid for Kaladin Stormblessed',exact:true});await confirm.waitFor();await confirm.focus();await page.keyboard.press('Enter');
+  await pending;
+  const saving=page.getByRole('status').filter({hasText:'Saving payout change…'});await saving.waitFor();
+  assert.equal(await saving.getAttribute('aria-live'),'polite');
+  assert.equal(await confirm.innerText(),'Saving…');assert.equal(await confirm.isDisabled(),true);
+  assert.equal(await page.getByLabel('Open payment for Kaladin Stormblessed in Torn (new tab)').filter({visible:true}).getAttribute('href'),null);
+  await page.keyboard.press('Enter');assert.equal(requests,1);
+  release();
   await page.getByRole('alert').filter({hasText:'The server may have recorded this change'}).waitFor();
   assert.equal(await page.getByLabel('Open payment for Kaladin Stormblessed in Torn (new tab)').filter({visible:true}).getAttribute('href'),null);
   assert.equal(await confirm.isDisabled(),true);
   const amount=page.getByRole('textbox',{name:'Amount ($) for Kaladin Stormblessed'});const description=await amount.getAttribute('aria-describedby');assert.ok(description);
   assert.match(await page.locator(`[id="${description.split(' ').pop()}"]`).innerText(),/Reload/);
-  if(evidenceDir)await page.getByRole('alert').filter({hasText:'The server may have recorded this change'}).screenshot({path:resolve(evidenceDir,'payout-error.png')});
+  const reload=page.getByRole('button',{name:'Reload report',exact:true});await reload.focus();
+  await Promise.all([page.waitForEvent('load'),page.keyboard.press('Enter')]);
+  await confirm.waitFor();assert.equal(await confirm.isEnabled(),true);assert.equal(requests,1);
   await page.goto(base+'?payout=paid');
-  const correct=page.getByRole('button',{name:'Correct payment status for Kaladin Stormblessed'});await correct.waitFor();await correct.focus();await page.keyboard.press('Enter');
-  const reason=page.getByRole('textbox',{name:'Correction reason for Kaladin Stormblessed'});await reason.fill('Synthetic correction reason');await page.getByRole('button',{name:'Record correction as unpaid'}).focus();await page.keyboard.press('Enter');
+  pending=new Promise(resolve=>{started=resolve;});
+  const correct=page.getByRole('button',{name:'Correct status for Kaladin Stormblessed',exact:true});await correct.waitFor();await correct.focus();await page.keyboard.press('Enter');
+  const reason=page.getByRole('textbox',{name:'Correction reason for Kaladin Stormblessed'});
+  const submit=page.getByRole('button',{name:'Record correction as unpaid',exact:true});
+  assert.equal(await submit.isDisabled(),true);
+  await page.getByRole('button',{name:'Cancel',exact:true}).focus();await page.keyboard.press('Enter');assert.equal(await reason.count(),0);
+  await correct.focus();await page.keyboard.press('Enter');
+  await reason.focus();await page.keyboard.type('Synthetic correction reason');await page.keyboard.press('Tab');
+  assert.equal(await submit.evaluate(el=>el===document.activeElement),true);await page.keyboard.press('Enter');
+  await pending;
+  await saving.waitFor();assert.equal(await correct.isDisabled(),true);assert.equal(await submit.isDisabled(),true);assert.equal(await reason.isDisabled(),true);
+  release();
   await page.getByRole('alert').filter({hasText:'The server may have recorded this change'}).waitFor();assert.equal(await correct.isDisabled(),true);
- }finally{await browser.close();}
+  assert.equal(await submit.isDisabled(),true);assert.equal(requests,2);
+  await reload.focus();await Promise.all([page.waitForEvent('load'),page.keyboard.press('Enter')]);
+  await correct.waitFor();assert.equal(await correct.isEnabled(),true);assert.equal(requests,2);
+  console.log(JSON.stringify({width,payoutPending:'polite saving status and disabled actions',keyboardRecovery:'reload after confirmation/correction uncertainty; correction cancel and Tab/Enter'}));
+ }finally{release?.();await browser.close();}
+ }
 });
 
 test('standalone sign-in has one main/h1, named controls and keyboard error recovery',async()=>{
