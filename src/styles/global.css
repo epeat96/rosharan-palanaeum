@@ -160,7 +160,7 @@
   }
 
   /* Disabled rows still contain useful data; dim text, not the whole subtree. */
-  tr.opacity-50, .card.opacity-50 {
+  tr.opacity-50, .card.opacity-50, .theme-panel-raised.opacity-50 {
     opacity: 1;
     color: var(--theme-text-muted);
   }
@@ -202,4 +202,62 @@
   -webkit-text-fill-color: transparent;
   background-clip: text;
   filter: drop-shadow(0 2px 8px rgba(201, 168, 76, 0.4));
+}
+
+/* Shared shell and component patterns. Dock and document clearance use one size. */
+:root {
+  --theme-dock-height: 4.5rem;
+  --theme-dock-clearance: calc(var(--theme-dock-height) + var(--theme-safe-bottom));
+}
+html { scroll-padding-block: 1rem calc(var(--theme-dock-clearance) + 1rem); }
+body { min-width: 0; }
+.app-content { padding-bottom: var(--theme-dock-clearance); }
+.app-header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding-block-end: .75rem; --theme-safe-spacing: .75rem; }
+.app-header > :first-child { flex: 1 1 12rem; }
+.app-profile { max-width: 100%; }
+.app-profile > *, .app-profile astro-island > * { flex-wrap: wrap; max-width: 100%; overflow-wrap: anywhere; }
+.mobile-dock { display: flex; align-items: stretch; min-height: calc(var(--theme-dock-height) + var(--theme-safe-bottom)); padding: .25rem max(.25rem, var(--theme-safe-right)) calc(.25rem + var(--theme-safe-bottom)) max(.25rem, var(--theme-safe-left)); }
+.mobile-dock > a { display: flex; flex: 1 1 0; min-width: 0; min-height: calc(var(--theme-dock-height) - .5rem - 1px); align-items: center; justify-content: center; flex-direction: column; gap: .125rem; border-radius: .375rem; }
+.mobile-dock > a[aria-current="page"] { background: var(--theme-surface-raised); box-shadow: inset 0 3px var(--color-primary); }
+.mobile-dock .dock-label { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.mobile-dock > .hidden { display: none; }
+.theme-icon { display: inline-block; vertical-align: -.2em; width: 1.25em; height: 1.25em; flex: none; }
+.skip-link { position: fixed; top: .75rem; left: 1rem; z-index: 100; padding: .75rem 1rem; border-radius: .375rem; background: var(--color-primary); color: var(--color-primary-content); transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+.theme-panel, .theme-panel-raised { min-width: 0; border: 1px solid color-mix(in srgb, var(--theme-border) 40%, transparent); border-radius: var(--radius-box); overflow-wrap: anywhere; }
+.theme-panel { background: var(--theme-surface-panel); box-shadow: var(--theme-shadow-panel); }
+.theme-panel-raised { background: var(--theme-surface-raised); }
+.theme-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.theme-status { padding: .75rem 1rem; border: 1px solid currentColor; border-radius: var(--radius-field); font-size: .875rem; overflow-wrap: anywhere; }
+.theme-data { font-family: var(--theme-font-ui); font-variant-numeric: tabular-nums lining-nums; }
+
+@layer utilities {
+  :is(.btn, .input, .select, summary) { min-height: 2.75rem; }
+  .btn { height: auto; white-space: normal; padding-block: .5rem; }
+  .btn, .input, .select, .textarea { max-width: 100%; }
+  .input, .select, .textarea, .checkbox { border-color: var(--theme-border); }
+  .input:disabled, .select:disabled, .textarea:disabled { opacity: 1; color: var(--theme-text-muted); background: var(--theme-surface-raised); border-color: var(--theme-border); }
+  label:has(> .checkbox) { min-height: 2.75rem; }
+  .checkbox { min-width: 1.5rem; min-height: 1.5rem; }
+  .table .checkbox { min-width: 2.75rem; min-height: 2.75rem; }
+  .stat-title { color: var(--theme-text-muted); white-space: normal; }
+  .stat { min-width: 0; }
+  .stats { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); overflow: visible; }
+  .badge { height: auto; min-height: 1.5rem; white-space: normal; }
+  .alert { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; }
+}
+@media (min-width: 64rem) {
+  :root { --theme-dock-clearance: 0px; }
+  .mobile-dock { display: none; }
+}
+@layer utilities {
+  .label { white-space: normal; max-width: 100%; }
+  .label > .checkbox { flex: none; }
+}
+
+/* A dock must not consume the editing viewport in landscape or an open keyboard. */
+@media (max-height: 30rem) and (max-width: 63.999rem) {
+  :root { --theme-dock-clearance: 0px; }
+  body { flex-direction: column; }
+  .mobile-dock { position: static; width: 100%; flex: none; }
 }

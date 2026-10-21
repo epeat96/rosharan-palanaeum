@@ -1,4 +1,5 @@
 ---
+import Icon from './ui/Icon.astro';
 interface Props {
   activeNav?: string;
   isAdmin?: boolean;
@@ -8,11 +9,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const { activeNav = '', isAdmin = false } = Astro.props;
 
 const navLinks = [
-  { href: `${base}/`, label: 'Info & Guides', icon: '📖' },
-  { href: `${base}/tools/dashboard`, label: 'Dashboard', icon: '🔮' },
-  { href: `${base}/roster`, label: 'Roster', icon: '👥' },
-  { href: `${base}/war`, label: 'War', icon: '⚔️' },
-  { href: `${base}/admin`, label: 'Admin', icon: '⚙️', adminOnly: true },
+  { href: `${base}/`, label: 'Info & Guides', icon: 'book' as const },
+  { href: `${base}/tools/dashboard`, label: 'Dashboard', icon: 'dashboard' as const },
+  { href: `${base}/roster`, label: 'Roster', icon: 'users' as const },
+  { href: `${base}/war`, label: 'War', icon: 'swords' as const },
+  { href: `${base}/admin`, label: 'Admin', icon: 'settings' as const, adminOnly: true },
 ];
 
 function isNavActive(href: string) {
@@ -34,7 +35,7 @@ function isNavActive(href: string) {
     </a>
   </div>
   
-  <ul aria-label="Main navigation" class="menu flex-1 px-4 space-y-1 overflow-y-auto w-full">
+  <nav aria-label="Main navigation" class="flex-1 min-h-0 flex"><ul class="menu flex-1 px-4 space-y-1 overflow-y-auto w-full">
     {navLinks.map(({ href, label, icon, adminOnly }) => {
       const active = isNavActive(href);
       return (
@@ -43,17 +44,17 @@ function isNavActive(href: string) {
             href={href}
             aria-current={active ? 'page' : undefined}
             class:list={[
-              'font-cinzel text-sm tracking-wider uppercase gap-3 py-3',
+              'text-sm gap-3 py-3 min-h-11',
               active ? 'active bg-primary/10 text-primary font-bold' : 'text-base-content/80',
             ]}
           >
-            <span class="text-lg" aria-hidden="true">{icon}</span>
+            <Icon name={icon} />
             {label}
           </a>
         </li>
       );
     })}
-  </ul>
+  </ul></nav>
 
   <div class="p-4 border-t border-base-content/5 text-xs text-center text-base-content/60 font-cinzel">
     © Rosharan Alliance

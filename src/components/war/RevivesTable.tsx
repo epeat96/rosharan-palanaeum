@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import React, { useState, useMemo } from 'react';
 import type { MemberReviveMetrics } from './types';
 import { TableMobileSort, tableControlFocus } from '../../lib/table-accessibility-controls';
@@ -47,7 +48,7 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap gap-3 justify-between items-center mb-4">
-        <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary">💉 Member Revives</h3>
+        <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary"><Icon name="heart" /> Member Revives</h3>
         <button type="button" aria-label="Export member revives CSV" className={`btn btn-primary btn-sm min-h-11 ${tableControlFocus}`} onClick={onExportCsv}>
           Export CSV
         </button>
@@ -65,7 +66,7 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
       </details>
 
       {/* Desktop view */}
-      <div className="hidden md:block overflow-x-auto card bg-base-300 border border-base-content/10 shadow-md">
+      <div className="hidden md:block overflow-x-auto theme-panel-raised">
         <table className="table table-sm table-zebra w-full">
           <caption className="sr-only">Member revives. Activate a column button to sort.</caption>
           <thead>
@@ -113,7 +114,7 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
       {/* Mobile view */}
       <div className="md:hidden flex flex-col gap-3">
         {sortedMembers.map((m) => (
-          <div key={m.reviverId} className="card bg-base-300 border border-base-content/10 p-3 shadow-sm">
+          <div key={m.reviverId} className="theme-panel-raised p-3">
             <div className="flex items-center justify-between pb-2 border-b border-base-content/10 mb-2">
               <span className="font-['Cinzel',serif] font-bold text-sm text-primary">
                 {m.member}

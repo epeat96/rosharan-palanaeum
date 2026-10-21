@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { ReportMeta } from './types';
 import { WAR_CONFIG } from '../../lib/warConfig';
 import { tableControlFocus } from '../../lib/table-accessibility-controls';
@@ -5,24 +6,24 @@ import { tableControlFocus } from '../../lib/table-accessibility-controls';
 export function KpiTile({ meta }: { meta: ReportMeta }) {
   return (
     <div>
-      <dl className="stats stats-vertical sm:stats-horizontal shadow-xl w-full bg-base-300 border border-base-content/10">
+      <dl className="stats theme-panel-raised w-full">
         <div className="stat place-items-center sm:place-items-start">
-          <div aria-hidden="true" className="stat-figure text-2xl">⚔️</div>
+          <div aria-hidden="true" className="stat-figure text-primary text-2xl"><Icon name="swords" /></div>
           <dt className="stat-title font-cinzel text-xs uppercase tracking-wider">Faction Mean Valid Score</dt>
           <dd className="stat-value text-primary text-2xl">{(meta.factionMeanValidScore ?? 0).toFixed(1)}</dd>
         </div>
         <div className="stat place-items-center sm:place-items-start">
-          <div aria-hidden="true" className="stat-figure text-2xl">🏥</div>
+          <div aria-hidden="true" className="stat-figure text-primary text-2xl"><Icon name="heart" /></div>
           <dt className="stat-title font-cinzel text-xs uppercase tracking-wider">Defensive Hospitalizations</dt>
           <dd className="stat-value text-primary text-2xl">{(meta.totalDefensiveHosps ?? 0).toLocaleString()}</dd>
         </div>
         <div className="stat place-items-center sm:place-items-start">
-          <div aria-hidden="true" className="stat-figure text-2xl">🛡️</div>
+          <div aria-hidden="true" className="stat-figure text-primary text-2xl"><Icon name="shield" /></div>
           <dt className="stat-title font-cinzel text-xs uppercase tracking-wider">Defensive Revives</dt>
           <dd className="stat-value text-primary text-2xl">{(meta.totalDefensiveRevives ?? 0).toLocaleString()}</dd>
         </div>
         <div className="stat place-items-center sm:place-items-start">
-          <div aria-hidden="true" className="stat-figure text-2xl">⚡</div>
+          <div aria-hidden="true" className="stat-figure text-primary text-2xl"><Icon name="bolt" /></div>
           <dt className="stat-title font-cinzel text-xs uppercase tracking-wider">Offensive Revives</dt>
           <dd className="stat-value text-primary text-2xl">{(meta.totalOffensiveRevives ?? 0).toLocaleString()}</dd>
         </div>

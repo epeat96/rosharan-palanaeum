@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import React from 'react';
 import {
   BarChart,
@@ -20,11 +21,11 @@ export function LossesChart({ members }: LossesChartProps) {
 
   if (filteredMembers.length === 0) {
     return (
-      <div className="card bg-base-300 border border-base-content/10 p-6 text-center text-success">
+      <div className="theme-panel-raised p-6 text-center text-success">
         <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-error uppercase tracking-wider mb-4">
-          ☠️ Hits Fed to Enemy
+          <Icon name="shield" /> Hits Fed to Enemy
         </h3>
-        No members fed hits to the enemy! 🎉
+        No members fed hits to the enemy!
       </div>
     );
   }
@@ -32,24 +33,24 @@ export function LossesChart({ members }: LossesChartProps) {
   const height = Math.max(200, filteredMembers.length * 36);
 
   return (
-    <div className="card bg-base-300 border border-base-content/10 p-3 sm:p-4 shadow-md">
+    <div className="theme-panel-raised p-3 sm:p-4">
       <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-error uppercase tracking-wider mb-4">
-        ☠️ Hits Fed to Enemy
+        <Icon name="shield" /> Hits Fed to Enemy
       </h3>
       <p className="text-sm text-base-content/80 mb-3">Number of incoming war hits received by each member, highest first. Members with zero hits are omitted.</p>
       <div aria-hidden="true">
       <ResponsiveContainer width="100%" height={height}>
         <BarChart accessibilityLayer={false} layout="vertical" data={filteredMembers} margin={{ top: 10, right: 10, left: 0, bottom: 15 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} horizontal={false} />
-          <XAxis type="number" allowDecimals={false} stroke={chartColors.text} height={45} label={{ value: 'Hits fed (count)', position: 'insideBottom', offset: -5, fill: chartColors.text }} />
-          <YAxis dataKey="member" type="category" width={80} stroke={chartColors.text} tick={{ fontSize: 11 }} />
+          <XAxis tick={{ fontSize: 12 }} type="number" allowDecimals={false} stroke={chartColors.text} height={45} label={{ value: 'Hits fed (count)', position: 'insideBottom', offset: -5, fill: chartColors.text, fontSize: 12 }} />
+          <YAxis dataKey="member" type="category" width={80} stroke={chartColors.text} tick={{ fontSize: 12 }} />
           <Tooltip contentStyle={chartTooltipStyle} labelStyle={chartTooltipTextStyle} itemStyle={chartTooltipTextStyle} cursor={{ fill: chartGridColor }} />
           <Bar dataKey="losses" name="Hits Fed" fill={chartColors.error} />
         </BarChart>
       </ResponsiveContainer>
       </div>
       <details className="mt-4">
-        <summary className="cursor-pointer text-primary font-semibold">View hits fed data table</summary>
+        <summary className="cursor-pointer text-primary font-semibold py-2">View hits fed data table</summary>
         <div className="overflow-x-auto mt-3" tabIndex={0} role="region" aria-label="Hits fed data">
           <table className="table table-sm">
             <caption className="text-left text-sm text-base-content/80 pb-2">Incoming war hits by member, highest first.</caption>
