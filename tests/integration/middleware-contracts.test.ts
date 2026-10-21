@@ -8,8 +8,8 @@ process.env.NODE_ENV = 'development';
 process.env.JWT_SECRET = 'middleware-disposable-signing-fixture-2026';
 const auth = await import('../../src/lib/auth');
 const permissions = await import('../../src/lib/permissions');
-const { signJwt } = await import('../../src/lib/jwt');
-const jwt = await signJwt({ id: 714, name: 'Fixture', factionId: 55523, position: 'Member' });
+const { unitSessionToken: signJwt } = await import('../helpers/session-fixture');
+const jwt = await signJwt({ id: 714, name: 'Fixture', factionId: 55523, position: 'Member' }, 'middleware-dummy');
 
 // Execute the actual middleware with Astro's real defineMiddleware; replace only Vite's compile-time env.
 function middleware(base = '/') {

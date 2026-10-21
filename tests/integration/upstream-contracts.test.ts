@@ -9,7 +9,7 @@ const { verifyImportCredential } = await import('../../src/lib/import-credential
 const { RequestLimitError } = await import('../../src/lib/request-limits');
 const { UpstreamError } = await import('../../src/lib/upstream-fetch');
 const { fetchTornApi } = await import('../../src/lib/torn-api');
-const { signJwt } = await import('../../src/lib/jwt');
+const { unitSessionToken: signJwt } = await import('../helpers/session-fixture');
 const { db } = await import('../../src/lib/db');
 const live = await import('../../src/pages/api/war/report');
 const times = await import('../../src/pages/api/war/get-war-times');
@@ -55,7 +55,7 @@ for (const error of errors()) {
 
 async function apiRequest(path: string, key: string, identity = auth) {
   return new Request(`https://fixture.test/api/war/${path}`, { headers: {
-    Cookie: `rosharan_jwt=${await signJwt(identity)}`, 'X-Torn-ApiKey': key,
+    Cookie: `rosharan_jwt=${await signJwt(identity,key)}`, 'X-Torn-ApiKey': key,
   } });
 }
 function privateError(response: Response, data: any) {

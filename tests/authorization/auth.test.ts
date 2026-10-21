@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 process.env.NODE_ENV = 'development';
 process.env.JWT_SECRET = 'authorization-test-only-secret-never-use-in-production';
-const { signJwt } = await import('../../src/lib/jwt');
+const { unitSessionToken: signJwt } = await import('../helpers/session-fixture');
 const { getUserAuth, getFactionId } = await import('../../src/lib/auth');
 const identity = { id: 123, name: 'Test Archivist', factionId: 55523, position: 'Member' };
 async function requestFor(overrides = {}) {

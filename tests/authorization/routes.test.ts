@@ -5,7 +5,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 process.env.NODE_ENV = 'development';
 process.env.DATABASE_URL = 'postgresql://dummy:dummy@127.0.0.1:1/disposable';
 process.env.JWT_SECRET = 'authorization-test-only-secret-never-use-in-production';
-const { signJwt } = await import('../../src/lib/jwt');
+const { unitSessionToken: signJwt } = await import('../helpers/session-fixture');
 const { db } = await import('../../src/lib/db');
 const live = await import('../../src/pages/api/war/report');
 const list = await import('../../src/pages/api/war/reports/index');
