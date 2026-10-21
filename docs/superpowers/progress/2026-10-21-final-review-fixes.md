@@ -1,6 +1,6 @@
 # Combined final-review fix wave — 2026-10-21
 
-The assigned B1/B2 backend findings and F1/F2/root portion of F3 product findings are implemented and focused verification is green at owned code head `bf9cbd8`. This is implementation evidence for the coordinator's single scoped re-review, not final integration, deployment, image, or whole-issue approval.
+The assigned B1/B2 backend findings and F1/F2/root portion of F3 product findings are implemented and focused verification is green at final owned code head `e31af11c0296e6521f01ef7edcb963fd2cbc9ff3` (including the scoped reviewer’s deferred-updater follow-up). This is implementation evidence for the coordinator's single scoped re-review, not final integration, deployment, image, or whole-issue approval.
 
 ## Scope and immutable source
 
@@ -18,6 +18,8 @@ Owned commits, in order:
 | `6a96b62` | RED archive-origin/uncertainty and verified library capability tests; archive transport fixture. |
 | `666c657` | F1 parent/history continuation guards, F2 verified library controls, root portion of F3. |
 | `bf9cbd8` | Existing integration/deployment fixture adapters, preserving current security and state contracts. |
+| `83a23d1` | Scoped review follow-up RED: defer an archive functional updater across a verified-account change and reload of the same report ID. |
+| `e31af11` | Recheck captured verified origin and current saved/historical context inside both deferred functional updaters. |
 
 The report itself is a later documentation-only commit. Integrator-owned War/Dashboard/Roster/Admin heading adapters (`8cdfcd6` as supplied) and serial CI test enablement are separate; this worker did not copy or edit them.
 
@@ -59,7 +61,7 @@ The existing real encrypted runtime fixture now creates a separate DML-only logi
 
 ReportHistory now checks mounted state, operation attempt, and the captured verified-origin callback after asynchronous transport and JSON boundaries. Origin changes invalidate its pending generation; unmount invalidates both archive and history continuations. A stale completion cannot invoke the old parent callback or publish a success/error message into the replacement history mount.
 
-The parent callback independently checks the current account/generation, live saved ID and historical context; its functional updater also compares the current object's ID. A same-account A completion cannot mark B archived, and an old-account completion cannot lock the new account's report.
+The parent callback independently checks the current account/generation, live saved ID and historical context; both functional updaters recheck the captured verified origin and current saved/historical context at execution time, and the metadata updater also compares the current object's ID. A same-account A completion cannot mark B archived, and an old-account completion cannot lock the new account's report.
 
 For current-origin transport/body/5xx ambiguity, the UI says the update outcome is unconfirmed and asks for authoritative reconciliation. It does not claim rollback or archive success. The matching report's existing payout cache receives a reload barrier; successful current archival locks that matching report as well. Successful responses are checked for the expected report ID and valid revision. A bounded 4xx refusal retains ordinary refusal handling. Already-sent server work is never represented as cancelled by client invalidation.
 
@@ -85,7 +87,7 @@ Retained local logs are under `/tmp/final-review-*.log`; they contain synthetic 
 | Existing encrypted-session runtime fixture, launched with a new disposable fixture URL | 1 passed, zero failed/skipped, actual restricted-role production worker health/drain. Log `/tmp/final-review-runtime-green.log`. |
 | Existing CI payout-route fixture, new owned loopback PG `127.0.0.1:32782`, migrations applied | 1 passed, zero failed/skipped, actual route/ReportStore/row-lock concurrency and archival/history assertions. Log `/tmp/final-review-ci-payout.log`. |
 
-Final focused command at code head `bf9cbd8`:
+Broad focused command at the initial complete code head `bf9cbd8`:
 
 ```sh
 FINAL_REVIEW_REAL_PG=1 node scripts/run-tests.mjs \
@@ -96,6 +98,8 @@ FINAL_REVIEW_REAL_PG=1 node scripts/run-tests.mjs \
 ```
 
 Exit 0: **248 tests, 241 passed, 0 failed, 7 skipped** (`/tmp/final-review-focused-green.log`). Skips are explicitly opt-in Docker context/archive restore, CI payout integration (run separately above), real browser parent, historical fixed-port live payout HTTP/PG fixtures, and raw PostgreSQL keyset integration. No skipped test is counted as a pass. `git diff --check` passed.
+
+The single scoped reviewer then requested an origin check inside the queued updater as well as before enqueueing. A new actual-parent scheduling test deferred the archive updater, switched verified account, restored/reloaded the same report ID as active, then released the old updater. It failed with `payoutRequiresReload: true !== false` (`/tmp/final-review-red-deferred-updater.log`, RED commit `83a23d1`). The four-line/two-line guard refinement is `e31af11`; both functional updaters now recheck origin and current saved/historical context when they execute. Rerunning archive/library + actual parent/Summary/Panel + W1–W4 composition passed **77/77, zero failures/skips** (`/tmp/final-review-green-deferred-updater.log`). This is a bounded F1 refinement within the same scoped review, not another audit or fix wave. No other product source changed after `bf9cbd8`.
 
 An earlier broader focused run had 10 failures caused by obsolete fixtures; these were not hidden. Deployment startup needed independent encryption to reach its intended bad-JWT assertion; crypto roundtrip needed a valid family/sid/jti and now explicitly rejects a bare token; parent VM lacked window/session APIs/faction/saved metadata; synchronous WarReport import UI no longer exists. Narrow fixture adapters keep the actual parent/session and durable ImportJobsPanel boundary. Import UI assertions now cover committed counts, stage-only retries, retained completed attacks, cooldown guidance, pending revives, and reconnect barriers after unknown writes; exact request-bound range/backoff wording belongs to the retired flow and was not restored. The real CI payout fixture takes UUID/revision from its actual create response, preserving member/faction/concurrency/history assertions. No production auth, permission, role or mutation guard was changed for fixtures.
 
