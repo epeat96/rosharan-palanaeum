@@ -21,6 +21,11 @@ export function createClientSessionStore(deps: { load(): Promise<Response>; logo
     getSnapshot: () => state,
     subscribe(listener:()=>void) { listeners.add(listener); return ()=>{listeners.delete(listener);}; },
     invalidate,
+    invalidateCapabilities() {
+      if (!state.user) return invalidate('denied');
+      generation++;pending=null;
+      publish({...state,user:{...state.user,can_edit_guides:false,can_manage_reports:false,can_manage_payouts:false,can_manage_permissions:false}});
+    },
     refresh(): Promise<SessionSnapshot> {
       if (pending) return pending;
       const revision = generation;
@@ -41,12 +46,12 @@ export function createClientSessionStore(deps: { load(): Promise<Response>; logo
     async logout(): Promise<boolean> {
       invalidate('logout');
       try { deps.clearLocal(); } catch { /* Storage may be blocked. */ }
-      deps.notify('logout');
       try {
         const response = await deps.logout();
         if (!response.ok) { publish({status:'unavailable',user:null,reason:'logout'}); return false; }
         publish({status:'anonymous',user:null,reason:'logout'}); return true;
       } catch { publish({status:'unavailable',user:null,reason:'logout'}); return false; }
+      finally { deps.notify('logout'); }
     },
   };
 }

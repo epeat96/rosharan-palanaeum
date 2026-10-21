@@ -22,14 +22,23 @@ function broadcast(reason: 'login'|'logout'|'permissions') {
 const store = createClientSessionStore({
   load: () => fetch(warControlsUrl(base,'/api/users/me'),{credentials:'same-origin',cache:'no-store'}),
   logout: () => fetch(warControlsUrl(base,'/api/auth/logout'),{method:'POST',credentials:'same-origin'}),
-  clearLocal: clearLegacyCredentials,
+  clearLocal() {
+    clearLegacyCredentials();
+    for (const name of ['localStorage','sessionStorage'] as const) {
+      try {
+        const storage=window[name];
+        for (let i=storage.length-1;i>=0;i--) { const key=storage.key(i); if (key?.startsWith('rosharan-guide-draft:v1:')) storage.removeItem(key); }
+      } catch { /* Draft persistence is optional. */ }
+    }
+  },
   notify: broadcast,
 });
 function start() {
   if (started || typeof window === 'undefined') return; started = true; clearLegacyCredentials();
   const receive = (reason: unknown) => {
     if (!['login','logout','permissions'].includes(String(reason))) return;
-    store.invalidate(reason === 'logout'?'logout':reason === 'login'?'switch':'denied');
+    if(reason==='permissions')store.invalidateCapabilities();
+    else store.invalidate(reason === 'logout'?'logout':'switch');
     window.dispatchEvent(new CustomEvent(eventName,{detail:{reason}}));
     void store.refresh();
   };
@@ -45,7 +54,7 @@ export function refreshSession() { start(); return store.refresh(); }
 export function invalidateSession(reason: SessionReason = 'expired') { start(); store.invalidate(reason); }
 export async function logoutSession() { start(); return store.logout(); }
 export async function notifySessionChanged(reason: 'login'|'permissions') {
-  start(); clearLegacyCredentials(); store.invalidate(reason==='login'?'switch':'denied'); broadcast(reason);
+  start(); clearLegacyCredentials(); if(reason==='permissions')store.invalidateCapabilities();else store.invalidate('switch'); broadcast(reason);
   return store.refresh();
 }
 export function useSession() {

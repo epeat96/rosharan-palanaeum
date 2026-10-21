@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { fetchTornApi } from '../../../lib/torn-api';
-import { getUserAuth } from '../../../lib/auth';
+import { getUserAuth, getRequestTornKey } from '../../../lib/auth';
 import { RequestLimitError } from '../../../lib/request-limits';
 import { UpstreamError } from '../../../lib/upstream-fetch';
 import { retryAfterSeconds } from '../../../lib/import-credential';
@@ -12,10 +12,11 @@ export const GET: APIRoute = async ({ request }) => {
     if (!auth) return apiError('Unauthorized', 401);
     const url = new URL(request.url);
     const warId = url.searchParams.get('warId');
-    const apiKey = request.headers.get('X-Torn-ApiKey');
+    const apiKey = await getRequestTornKey(request);
 
-    if (!warId || !apiKey) {
-      return apiError('Missing warId or API key', 400);
+    if (!apiKey) return apiError('Session credential unavailable. Sign in again.', 401);
+    if (!warId) {
+      return apiError('Missing warId', 400);
     }
 
     // Validate warId is a positive integer to prevent path manipulation

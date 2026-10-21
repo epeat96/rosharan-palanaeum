@@ -15,7 +15,7 @@ async function request(payload = {}) {
 }
 test('auth resolves DB authority, fresh helper revalidates, and injected legacy key is ignored', async t => {
   const fresh: boolean[] = [];
-  t.mock.method(sessionService, 'resolve', async (_id, _tokenId, force) => { fresh.push(force); return { id:sid, auth: { ...auth, position:'Member' }, key:'server-held-key' }; });
+  t.mock.method(sessionService, 'resolve', async (_id:string, _tokenId:string, force:boolean) => { fresh.push(force); return { id:sid, auth: { ...auth, position:'Member' }, key:'server-held-key' }; });
   assert.equal((await getUserAuth(await request()))?.position, 'Member');
   assert.equal(await getRequestTornKey(await request()), 'server-held-key');
   assert.equal((await requireFreshUserAuth(await request()))?.position, 'Member');
@@ -45,7 +45,7 @@ test('logout waits for revocation before clearing cookie and failure reports act
 });
 test('successful logout revokes the current bearer token before cookie deletion', async t => {
   const order: string[] = [];
-  t.mock.method(sessionService,'revoke', async (id, tokenId) => { assert.equal(id,sid);assert.equal(tokenId,jti);order.push('revoke'); });
+  t.mock.method(sessionService,'revoke', async (id:string, tokenId:string) => { assert.equal(id,sid);assert.equal(tokenId,jti);order.push('revoke'); });
   const response = await logout.POST({request:await request(),cookies:{delete(){order.push('delete');}}} as any);
   assert.equal(response.status,200); assert.deepEqual(order,['revoke','delete']);
 });

@@ -33,3 +33,17 @@ test('late cookie fetch cannot restore permissions after logout or unauthorized 
   const pending=store.refresh();store.invalidate('denied');release(Response.json(user));await pending;
   assert.equal(store.getSnapshot().user,null);assert.equal(store.getSnapshot().reason,'denied');
 });
+
+test('cross-tab logout notification occurs after server revocation settles', async () => {
+  const order:string[]=[];let finish!:(value:Response)=>void;
+  const store=createClientSessionStore({load:async()=>Response.json(user),logout:()=>new Promise(resolve=>{finish=resolve;order.push('request');}),clearLocal(){order.push('clear');},notify(){order.push('broadcast');}});
+  const operation=store.logout();assert.deepEqual(order,['clear','request']);
+  finish(Response.json({success:true}));await operation;assert.deepEqual(order,['clear','request','broadcast']);
+});
+
+test('permission changes clear cached capabilities while preserving verified identity for mounted unsaved work',async()=>{
+  const store=createClientSessionStore({load:async()=>Response.json(user),logout:async()=>Response.json({}),clearLocal(){},notify(){}});
+  await store.refresh();store.invalidateCapabilities();
+  assert.equal(store.getSnapshot().status,'authenticated');assert.equal(store.getSnapshot().user?.id,123);
+  assert.equal(store.getSnapshot().user?.can_edit_guides,false);assert.equal(store.getSnapshot().user?.can_manage_permissions,false);
+});

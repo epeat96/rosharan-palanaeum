@@ -18,12 +18,13 @@ test('API base normalization sends cookie-only calls without persisted credentia
       window: {}, localStorage: { getItem: (key: string) => key === 'rosharan_torn_api_key' ? 'dummy-key' : '123' },
       fetch: async (...args: any[]) => { requests.push(args); return response; },
     });
-    const actual = await module.exports.apiFetch('/api/war/report?from=1&to=2', { method: 'POST', body: '{}' });
+    const actual = await module.exports.apiFetch('/api/war/report?from=1&to=2', { method: 'POST', body: '{}', headers: new Headers({'X-Torn-ApiKey':'injected-key','X-Faction-Id':'999','X-Trace':'fixture'}) });
     assert.equal(actual, response);
     assert.equal(requests[0][0], `${base.includes('rosharan') ? '/rosharan-palanaeum' : ''}/api/war/report?from=1&to=2`);
     assert.equal(requests[0][1].credentials, 'same-origin');
     assert.equal(requests[0][1].headers.get('X-Torn-ApiKey'), null);
     assert.equal(requests[0][1].headers.get('X-Faction-Id'), null);
     assert.equal(requests[0][1].headers.get('Content-Type'), 'application/json');
+    assert.equal(requests[0][1].headers.get('X-Trace'), 'fixture');
   }
 });

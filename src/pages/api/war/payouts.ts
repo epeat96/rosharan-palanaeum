@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
 import { getPool } from '../../../lib/db';
-import { getUserAuth } from '../../../lib/auth';
+import { requireFreshUserAuth } from '../../../lib/auth';
 import { createPayoutHandler } from '../../../lib/payout-handler';
 import { updatePayoutLocked } from '../../../lib/payout-store';
 
-const handlePayout = createPayoutHandler(getUserAuth, (name, factionId, mutate) =>
+const handlePayout = createPayoutHandler(requireFreshUserAuth, (name, factionId, mutate) =>
   updatePayoutLocked(getPool(), name, factionId, mutate),
 );
 

@@ -2,17 +2,18 @@ import type { APIRoute } from 'astro';
 import { signJwt, verifyJwt, type AuthPayload } from '../../../lib/jwt';
 import { extractJwtFromCookie, authRequestId } from '../../../lib/auth';
 import { sessionService } from '../../../lib/sessions';
+import { readJsonBody, RequestBodyError } from '../../../lib/request-body';
 import { recordSecurityEvent } from '../../../lib/security-events';
 import { isFamilyMember } from '../../../lib/permissions';
 import { fetchTornApiForRequest, registerTornKeyOwner } from '../../../lib/torn-api';
 import { FAMILY_FACTION_IDS, reserveInbound, reserveLoginKey } from '../../../lib/upstream-policy';
-import { readLoginJson, retryAfterHeader, upstreamFailure, upstreamJson, validTornKey } from '../../../lib/upstream-http';
+import { retryAfterHeader, upstreamFailure, upstreamJson, validTornKey } from '../../../lib/upstream-http';
 
 const handleLogin: APIRoute = async (context) => {
   const { request, cookies } = context;
   try {
     const client = reserveInbound('login', request, () => context.clientAddress);
-    const body = await readLoginJson(request);
+    const body = await readJsonBody(request, { maxBytes: 4096, timeoutMs: 5000 });
     const apiKey = body && typeof body === 'object' && 'apiKey' in body ? body.apiKey : undefined;
     const trimmedKey = typeof apiKey === 'string' ? apiKey.trim() : undefined;
     if (!validTornKey(trimmedKey)) return upstreamJson({ error: 'Missing or invalid API key' }, 400);
@@ -56,7 +57,10 @@ const handleLogin: APIRoute = async (context) => {
       maxAge: 7 * 24 * 60 * 60, sameSite: 'lax',
     });
     return upstreamJson({ success: true, ...payload });
-  } catch (error) { return upstreamFailure(error); }
+  } catch (error) {
+    if (error instanceof RequestBodyError) return upstreamJson({ error: error.message }, error.status);
+    return upstreamFailure(error);
+  }
 };
 
 export const POST: APIRoute = async context => {
