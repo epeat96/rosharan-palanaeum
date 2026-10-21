@@ -5,6 +5,9 @@ import { getUserAuth, getRequestTornKey } from '../../lib/auth';
 import { reportStore, liveSnapshot } from '../../lib/report-runtime';
 import { liveSnapshotCache } from '../../lib/report-cache';
 import { ReportError, type Snapshot } from '../../lib/report-snapshot';
+import { ImportError } from '../../lib/import-credential';
+import { RequestLimitError } from '../../lib/request-limits';
+import { UpstreamError } from '../../lib/upstream-fetch';
 import { parseReportRange, serverError } from '../../lib/permissions';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -34,8 +37,12 @@ try {
   }
   warResult = metricsResult!.warResult;
 } catch (failure) {
-  Astro.response.status = failure instanceof ReportError ? failure.status : 500;
-  if (failure instanceof ReportError) error = failure.message;
+  const safeFailure = failure instanceof ReportError || failure instanceof ImportError || failure instanceof RequestLimitError || failure instanceof UpstreamError;
+  Astro.response.status = safeFailure ? failure.status : 500;
+  if (safeFailure) {
+    error = failure.message;
+    if (failure instanceof RequestLimitError) Astro.response.headers.set('Retry-After', String(failure.retryAfter));
+  }
   else {
     const response = serverError('Load accolades');
     Astro.response.headers.set('X-Request-Id', response.headers.get('X-Request-Id')!);

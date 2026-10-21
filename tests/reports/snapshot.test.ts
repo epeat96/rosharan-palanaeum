@@ -59,3 +59,8 @@ test('legacy accolades have stable presentation across repeated reads',()=>{
  const report:any=generateSnapshot([attack],[],source);delete report.provenance;delete report.accolades;
  const first=readSnapshot(report,55523);for(let i=0;i<10;i++)assert.deepEqual(readSnapshot(report,55523).accolades,first.accolades);
 });
+test('unsupported snapshot versions and malformed metadata are rejected at saved read boundary',()=>{
+ const report:any=generateSnapshot([],[],source);
+ assert.throws(()=>readSnapshot({...report,provenance:{...report.provenance,version:2}},55523),{status:422});
+ assert.throws(()=>readSnapshot({...report,meta:{...report.meta,factionMeanValidScore:'not-a-number'}},55523),{status:422});
+});

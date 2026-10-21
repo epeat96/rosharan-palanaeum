@@ -15,7 +15,15 @@ test('real PG conflicts, immutable revisions, archive recovery, bounded history 
   try {
     await pool.query('DROP TABLE IF EXISTS reports');
     await pool.query('CREATE TABLE reports(name text NOT NULL,faction_id bigint NOT NULL,created_at bigint,data jsonb,war_result text DEFAULT \'unknown\',PRIMARY KEY(name,faction_id))');
+    const legacy=snapshot() as any;
+    legacy.provenance.trust='server-generated'; // Pre-migration arbitrary client spoof.
+    legacy.payout={budget:10,remainder:0,acceptedBy:'Historical',distribution:[{memberId:7,member:'Recruit',shares:1,amount:10,enabled:true,paid:false,paymentRevision:0,paymentHistory:[]}]};
+    await pool.query('INSERT INTO reports(name,faction_id,data) VALUES($1,$2,$3)',['Legacy',actor.factionId,JSON.stringify(legacy)]);
     await pool.query(await readFile(new URL('../../drizzle/pending/reports.sql',import.meta.url),'utf8'));
+    const migrated=(await pool.query("SELECT data,snapshot_trust FROM reports WHERE name='Legacy'")).rows[0];
+    assert.deepEqual(migrated.data.payout,legacy.payout);assert.equal(migrated.snapshot_trust,'legacy-unverified');assert.equal(migrated.data.provenance.trust,'legacy-unverified');
+    await updatePayoutLocked(pool,'Legacy',actor.factionId,data=>applyPayoutMutation(data,{action:'confirm',memberId:7,expectedRevision:0},actor,'now'));
+
     const store = new ReportStore(pool);
     const created = await store.save(actor,{operation:'create',name:'War',snapshot:snapshot()});
     await assert.rejects(store.save(actor,{operation:'create',name:'War',snapshot:snapshot()}),(e:any)=>e.status===409 && e.existing.id===created.id && e.existing.revision===1);
@@ -26,7 +34,7 @@ test('real PG conflicts, immutable revisions, archive recovery, bounded history 
     assert.equal((await store.history(actor.factionId,created.id,{limit:1,offset:0})).length,1);
     await assert.rejects(store.load(53765,created.id),{status:404});
     await store.archive(actor,created.id,2,true);
-    assert.equal((await store.list(actor.factionId,{limit:10,offset:0,q:'',sort:'updated',direction:'desc',archived:'active'})).rows.length,0);
+    assert.equal((await store.list(actor.factionId,{limit:10,offset:0,q:'War',sort:'updated',direction:'desc',archived:'active'})).rows.length,0);
     assert.equal((await store.load(actor.factionId,created.id)).report.archived_at !== null,true);
     await store.archive(actor,created.id,3,false);
     const payout = {action:'accept',budget:10,remainder:0,distribution:[{memberId:7,amount:10,enabled:true,shares:1}]};

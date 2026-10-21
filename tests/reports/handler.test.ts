@@ -36,3 +36,18 @@ test('root and subpath handlers restore frozen range/outcome and deny all writes
   assert.equal((await h.archive(new Request(`https://app.test${base}/api/war/reports/id/12345678-1234-4234-8234-123456789abc`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({operation:'archive',expectedRevision:3})}),'12345678-1234-4234-8234-123456789abc')).status,403);
  }
 });
+test('archive/restore/replace report audits record confirmed success, conflict denial and storage failure',async()=>{
+ const {createSecurityEventRecorder}=await import('../../src/lib/security-events');const {ReportError}=await import('../../src/lib/report-snapshot');const events:any[]=[];
+ const audit=createSecurityEventRecorder({sink:async line=>{events.push(JSON.parse(line));}});
+ const id='12345678-1234-4234-8234-123456789abc';
+ let fail=false;
+ const h=createReportHandlers({auth:async()=>actor,freshAuth:async()=>actor,key:async()=>'dummy',store:{archive:async(_a:any,_id:any,revision:number)=>{if(revision===9)throw new ReportError(409,'Changed');if(fail)throw new Error('database secret detail');return{id,revision:2};},save:async()=>({id,revision:3})} as any,secret,live:async()=>snapshot,audit});
+ const patch=(operation:string,expectedRevision=1)=>new Request(`https://app.test/api/war/reports/id/${id}`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({operation,expectedRevision})});
+ assert.equal((await h.archive(patch('archive'),id)).status,200);
+ assert.equal((await h.archive(patch('restore'),id)).status,200);
+ assert.equal((await h.archive(patch('archive',9),id)).status,409);
+ fail=true;assert.equal((await h.archive(patch('restore'),id)).status,500);
+ assert.equal((await h.save(request({name:'War',operation:'replace',id,expectedRevision:2,snapshotToken:await sealSnapshot(snapshot,secret)}))).status,200);
+ assert.deepEqual(events.map(e=>[e.action,e.outcome]),[['report_archive','success'],['report_restore','success'],['report_archive','denied'],['report_restore','failure'],['report_replace','success']]);
+ assert.ok(!JSON.stringify(events).includes('database secret detail'));
+});

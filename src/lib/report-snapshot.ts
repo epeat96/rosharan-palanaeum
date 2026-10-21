@@ -50,11 +50,13 @@ export function generateSnapshot(attacks: RawAttack[], revives: RawRevive[], sou
 /** Deep read boundary, including legacy rows. Never infer trust solely from old client JSON. */
 export function readSnapshot(value: unknown, factionId: number, trusted?: boolean): Snapshot {
   if (!object(value) || !object(value.meta) || value.meta.ourFactionId !== factionId
-    || typeof value.meta.opposingFactionName !== 'string') return fail();
+    || typeof value.meta.opposingFactionName !== 'string' || value.meta.opposingFactionName.length > 200
+    || ['factionMeanValidScore','totalDefensiveHosps','totalDefensiveRevives','totalOffensiveRevives'].some(k => !finite(value.meta[k]) || value.meta[k] < 0)) return fail();
   const v = structuredClone(value);
   for (const [key, idField] of [['attacks', 'attackerId'], ['revives', 'reviverId']] as const) {
     const group = v[key];
-    if (!object(group) || !Array.isArray(group.members) || group.members.length > 1000 || !integer(group.total)) return fail();
+    const groupFields = key === 'attacks' ? ['total','totalValid','totalInvalid','inside','validOutside','invalidOutside','uniqueAttackers'] : ['total','successful','failed','uniqueRevivers'];
+    if (!object(group) || groupFields.some(k => !integer(group[k])) || !Array.isArray(group.members) || group.members.length > 1000 || !integer(group.total)) return fail();
     const seen = new Set();
     for (const member of group.members) {
       if (!object(member) || !integer(member[idField]) || member[idField] === 0 || seen.has(member[idField]) || typeof member.member !== 'string' || member.member.length > 200) return fail();
@@ -88,7 +90,7 @@ export function readSnapshot(value: unknown, factionId: number, trusted?: boolea
       const awards = v.accolades[outcome];
       if (!Array.isArray(awards) || awards.length > 1000) return fail();
       for (const m of awards) {
-        if (!object(m) || typeof m.memberName !== 'string' || !Array.isArray(m.assigned) || !Array.isArray(m.applicable)) return fail();
+        if (!object(m) || !integer(m.memberId) || m.memberId === 0 || typeof m.memberName !== 'string' || !Array.isArray(m.assigned) || !Array.isArray(m.applicable)) return fail();
         for (const a of [...m.assigned, ...m.applicable]) if (!object(a) || ['title','description','metric','icon'].some(k => typeof a[k] !== 'string') || !finite(a.prestige)) return fail();
       }
     }
