@@ -74,7 +74,7 @@ This mode actually contacts the configured receiver once; do not use it in devel
 
 Sessions owner: login success only after session creation/cookie setup; rejected credentials/wrong faction/rate denial use `denied`; upstream/DB/validation processing errors use appropriate `failure`; logout and durable session revocation/refresh use verified stored identity. Share route correlation with lifecycle helpers where feasible; background revocations generate their own UUID. Never log a session ID/token or encrypted credential.
 
-API-contracts owner: admin permission mutation success after DB upsert; denied actor/target checks and processing failure share the request UUID. Use action determined by validated boolean only; malformed/missing booleans can use a fixed grant action with failure rather than logging raw fields. Verify target ID before placing it in scope.
+API-contracts owner: admin permission mutation success after DB upsert; denied actor/target checks and processing failure share the request UUID. Use neutral `guide_edit_change` until schema validation establishes the boolean, including fresh-auth denial/failure and malformed input; only then select `guide_edit_grant` or `guide_edit_revoke`. Never read the body before authorization or infer intent from unvalidated fields. Verify target ID before placing it in scope.
 
 Imports owner: scoped raw-data clear permission denial, successful transaction and failure must all emit `purge/raw_data_purge`; successful events include only committed counts and the validated selected range/faction. Return the same UUID. Preview reads need no destructive-success event. No success event on rollback.
 

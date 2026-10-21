@@ -38,7 +38,7 @@ export function createPermissionMutationHandler(dependencies: Dependencies) {
     const requestId = dependencies.requestId?.(request) ?? randomUUID();
     let auth: UserAuth | null = null;
     let targetId: number | undefined;
-    let action: SecurityEvent['action'] = 'guide_edit_grant';
+    let action: SecurityEvent['action'] = 'guide_edit_change';
     const event = (outcome: SecurityEvent['outcome']) => dependencies.recordEvent({
       event: 'permission', action, outcome, requestId,
       ...(auth ? { actorId: auth.id, factionId: auth.factionId } : {}),
