@@ -1,3 +1,4 @@
+import { recordSecurityEvent } from './security-events';
 import { sessionEncryptionKeys } from '../../scripts/deployment-config.mjs';
 import { createCredentialCipher } from './session-credentials';
 import { createSessionService } from './session-service';
@@ -25,7 +26,7 @@ const repository = {
   async revoke(...args: Parameters<ReturnType<typeof postgresSessionRepository>['revoke']>) { return (await repo()).revoke(...args); },
 };
 async function repo() { const { getPool } = await import('./db'); return postgresSessionRepository(getPool()); }
-export const sessionService = createSessionService({ repository, cipher, validate });
+export const sessionService = createSessionService({ repository, cipher, validate, record: recordSecurityEvent });
 /** Internal worker accessor: handle is not a bearer token; exact trusted actor/faction required. */
 export async function getSessionTornKey(sessionId: string, userId: number, factionId: number): Promise<string | null> {
   if (!/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(sessionId) || !Number.isSafeInteger(userId) || !Number.isSafeInteger(factionId)) return null;

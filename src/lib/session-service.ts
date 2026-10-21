@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { isFamilyMember, canManageReports, type UserAuth } from './permissions';
+import { isFamilyMember, type UserAuth } from './permissions';
+import type { SecurityEvent } from './security-events';
 import type { CredentialCipher } from './session-credentials';
 export const SESSION_ABSOLUTE_MS = 7 * 86400000;
 export const SESSION_IDLE_MS = 12 * 3600000;
@@ -20,31 +21,43 @@ function matches(value: string, stored: string) {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 export function createSessionService(deps: { repository: SessionRepository; cipher: CredentialCipher;
-  validate(key: string): Promise<UserAuth | null>; now?: () => number }) {
+  validate(key: string): Promise<UserAuth | null>; now?: () => number; record?: (event: SecurityEvent) => Promise<void> }) {
   const { repository, cipher } = deps, now = deps.now ?? Date.now;
   const binding = (row: SessionRecord) => `${row.id}:${row.auth.id}`;
-  async function live(id: string, tokenId: string | null, fresh: boolean, touch: boolean) {
+  async function event(row: SessionRecord, action: 'refresh'|'revoke', outcome: 'success'|'denied'|'failure', requestId?: string) {
+    await deps.record?.({ event: 'auth', action, outcome, actorId: row.auth.id, factionId: row.auth.factionId, requestId, scope: { type: 'session' } });
+  }
+  async function revokeRow(row: SessionRecord, requestId?: string) {
+    try { await repository.revoke(row.id, now()); }
+    catch (error) { await event(row, 'revoke', 'failure', requestId); throw error; }
+    await event(row, 'revoke', 'success', requestId);
+  }
+  async function live(id: string, tokenId: string | null, fresh: boolean, touch: boolean, requestId?: string) {
     let row = await repository.get(id); const at = now();
     if (!row || (tokenId !== null && !matches(tokenId, row.tokenHash))) return null;
     if (row.revokedAt !== null || row.expiresAt <= at || row.lastSeenAt + SESSION_IDLE_MS <= at || !row.credential || !isFamilyMember(row.auth)) {
-      if (row.revokedAt === null) await repository.revoke(id, at);
+      if (row.revokedAt === null) await revokeRow(row, requestId);
       return null;
     }
     let decrypted;
     try { decrypted = cipher.decrypt(row.credential, binding(row)); }
-    catch { await repository.revoke(id, at); return null; }
+    catch { await revokeRow(row, requestId); return null; }
     const patch: Partial<SessionRecord> = touch ? { lastSeenAt: at } : {};
+    const refreshing = fresh || row.verifiedAt + AUTHORITY_REFRESH_MS <= at;
     if (fresh || row.verifiedAt + AUTHORITY_REFRESH_MS <= at) {
       let auth: UserAuth | null;
-      try { auth = await deps.validate(decrypted.key); } catch { return null; }
+      try { auth = await deps.validate(decrypted.key); } catch { await event(row, 'refresh', 'failure', requestId); return null; }
       if (!isFamilyMember(auth) || auth.id !== row.auth.id || auth.factionId !== row.auth.factionId) {
-        await repository.revoke(id, at); return null;
+        await event(row, 'refresh', 'denied', requestId); await revokeRow(row, requestId); return null;
       }
       patch.auth = auth; patch.verifiedAt = now();
     }
     if (decrypted.needsRotation) patch.credential = cipher.encrypt(decrypted.key, binding(row));
     // Conditional update rechecks revocation/expiry after network validation and prevents resurrection.
-    row = await repository.updateLive(id, patch, now());
+    const before = row;
+    try { row = await repository.updateLive(id, patch, now()); }
+    catch (error) { if (refreshing) await event(before, 'refresh', 'failure', requestId); throw error; }
+    if (refreshing) await event(before, 'refresh', row ? 'success' : 'denied', requestId);
     return row ? { id: row.id, auth: row.auth, key: decrypted.key } : null;
   }
   return {
@@ -56,17 +69,17 @@ export function createSessionService(deps: { repository: SessionRepository; ciph
       row.credential = cipher.encrypt(key, binding(row)); await repository.insert(row);
       return { id, tokenId, expiresAt: row.expiresAt };
     },
-    resolve: (id: string, tokenId: string, fresh = false) => live(id, tokenId, fresh, true),
-    async revoke(id: string, tokenId: string) {
+    resolve: (id: string, tokenId: string, fresh = false, requestId?: string) => live(id, tokenId, fresh, true, requestId),
+    async revoke(id: string, tokenId: string, requestId?: string) {
       const row = await repository.get(id);
-      if (row && matches(tokenId, row.tokenHash)) await repository.revoke(id, now());
+      if (row && row.revokedAt === null && matches(tokenId, row.tokenHash)) await revokeRow(row, requestId);
     },
-    /** Jobs never extend browser idle lifetime, and demoted leaders cannot continue imports. */
+    /** Jobs never extend browser idle lifetime, and membership is bounded by the same refresh policy. */
     async credential(id: string, userId: number, factionId: number) {
       const record = await repository.get(id);
       if (!record || record.auth.id !== userId || record.auth.factionId !== factionId) return null;
       const session = await live(id, null, false, false);
-      return session && canManageReports(session.auth) ? session.key : null;
+      return session?.key ?? null;
     },
   };
 }

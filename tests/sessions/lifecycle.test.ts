@@ -104,3 +104,8 @@ test('credential rotation reads previous key, reencrypts and denies tampered or 
   assert.throws(() => rotated.decrypt(stored, 'session:124'));
   assert.throws(() => rotated.decrypt(stored.slice(0, -4) + 'xxxx', 'session:123'));
 });
+
+test('ordinary members retain session-bound import access under the existing member import policy', async () => {
+  const f = fixture(); const s = await f.service.create({ ...auth, position: 'Member' }, raw);
+  assert.equal(await f.service.credential(s.id, 123, 55523), raw);
+});

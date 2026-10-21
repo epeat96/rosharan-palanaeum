@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-test('API base normalization preserves credential and header injection', async () => {
+test('API base normalization sends cookie-only calls without persisted credentials', async () => {
   for (const base of ['/', '', '/rosharan-palanaeum', '/rosharan-palanaeum/', '/rosharan-palanaeum//']) {
     const requests: any[] = [];
     const source = readFileSync(new URL('../../src/lib/api-client.ts', import.meta.url), 'utf8')
@@ -14,7 +14,7 @@ test('API base normalization preserves credential and header injection', async (
     const module = { exports: {} as any };
     const localRequire = createRequire(new URL('../../src/lib/api-client.ts', import.meta.url));
     const response = { ok: true };
-    vm.runInNewContext(compiled, { module, exports: module.exports, require: localRequire,
+    vm.runInNewContext(compiled, { module, exports: module.exports, require: localRequire, Headers,
       window: {}, localStorage: { getItem: (key: string) => key === 'rosharan_torn_api_key' ? 'dummy-key' : '123' },
       fetch: async (...args: any[]) => { requests.push(args); return response; },
     });
@@ -22,8 +22,8 @@ test('API base normalization preserves credential and header injection', async (
     assert.equal(actual, response);
     assert.equal(requests[0][0], `${base.includes('rosharan') ? '/rosharan-palanaeum' : ''}/api/war/report?from=1&to=2`);
     assert.equal(requests[0][1].credentials, 'same-origin');
-    assert.equal(requests[0][1].headers['X-Torn-ApiKey'], 'dummy-key');
-    assert.equal(requests[0][1].headers['X-Faction-Id'], '123');
-    assert.equal(requests[0][1].headers['Content-Type'], 'application/json');
+    assert.equal(requests[0][1].headers.get('X-Torn-ApiKey'), null);
+    assert.equal(requests[0][1].headers.get('X-Faction-Id'), null);
+    assert.equal(requests[0][1].headers.get('Content-Type'), 'application/json');
   }
 });

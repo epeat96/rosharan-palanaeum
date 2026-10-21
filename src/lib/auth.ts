@@ -1,3 +1,4 @@
+import { securityRequestId } from './security-events';
 import { verifyJwt } from './jwt';
 import { sessionService } from './sessions';
 import type { UserAuth } from './permissions';
@@ -11,10 +12,14 @@ export function extractJwtFromCookie(request: Request): string | null {
   if (!match) return null;
   try { return decodeURIComponent(match[1]); } catch { return null; }
 }
+const requestIds = new WeakMap<Request, string>();
+export function authRequestId(request: Request): string {
+  let id = requestIds.get(request); if (!id) { id = securityRequestId(); requestIds.set(request, id); } return id;
+}
 export async function getRequestSession(request: Request, fresh = false) {
   const token = extractJwtFromCookie(request); if (!token) return null;
   const claims = await verifyJwt(token); if (!claims) return null;
-  const session = await sessionService.resolve(claims.sid, claims.jti, fresh);
+  const session = await sessionService.resolve(claims.sid, claims.jti, fresh, authRequestId(request));
   // Token identity claims are never an authority source; DB session scope is immutable.
   return session && session.auth.id === claims.id && session.auth.factionId === claims.factionId ? session : null;
 }

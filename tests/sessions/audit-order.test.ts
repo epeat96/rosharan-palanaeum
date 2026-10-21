@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { createSessionService, type SessionRepository, type SessionRecord } from '../../src/lib/session-service';
+import { createCredentialCipher } from '../../src/lib/session-credentials';
+import type { SecurityEvent } from '../../src/lib/security-events';
+test('refresh and revoke audit outcomes reflect failed persistence and concurrent revocation', async () => {
+  let row:SessionRecord|null=null;
+  const events:SecurityEvent[]=[];
+  const repo:SessionRepository={insert:async value=>{row=structuredClone(value);},get:async()=>row,updateLive:async()=>{throw new Error('DB offline');},revoke:async()=>{throw new Error('DB offline');}};
+  const auth={id:123,name:'Fixture',factionId:55523,position:'Leader'};
+  const service=createSessionService({repository:repo,cipher:createCredentialCipher([randomBytes(32)]),validate:async()=>auth,record:async event=>{events.push(event);}});
+  const s=await service.create(auth,'synthetic-key');
+  await assert.rejects(service.resolve(s.id,s.tokenId,true));
+  assert.equal(events.find(e=>e.action==='refresh')?.outcome,'failure');
+  events.length=0;
+  await assert.rejects(service.revoke(s.id,s.tokenId));
+  assert.equal(events.find(e=>e.action==='revoke')?.outcome,'failure');
+  events.length=0;repo.updateLive=async()=>null;
+  assert.equal(await service.resolve(s.id,s.tokenId,true),null);
+  assert.equal(events.find(e=>e.action==='refresh')?.outcome,'denied');
+});
