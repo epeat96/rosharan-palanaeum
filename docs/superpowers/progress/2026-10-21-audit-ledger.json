@@ -14,7 +14,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/sessions.md",
       "taskId": "task_461e6d8ba62a",
       "dispatchId": "ctx_7dc7fc60cbbc",
-      "state": "running",
+      "state": "delivered_awaiting_review",
       "startReceipt": "/tmp/rosharan-audit-completion/sessions-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -103,7 +103,18 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-sessions",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-sessions",
-      "agentHandle": "term_ab36dbf5-a54a-49d8-a1da-f76d425e9e1f"
+      "agentHandle": "term_ab36dbf5-a54a-49d8-a1da-f76d425e9e1f",
+      "head": "4dec048dd84682104cbe84c22ad5d3b3278b6e01",
+      "ownedCommits": [
+        "baf85c8",
+        "0900187",
+        "836707b",
+        "81d317c",
+        "20a0905",
+        "4dec048dd84682104cbe84c22ad5d3b3278b6e01"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-sessions.md",
+      "terminalDecision": "released"
     },
     {
       "track": "imports",
@@ -114,7 +125,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/imports.md",
       "taskId": "task_134651708e2a",
       "dispatchId": "ctx_ced5abcf6a62",
-      "state": "running",
+      "state": "delivered_awaiting_review",
       "startReceipt": "/tmp/rosharan-audit-completion/imports-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -203,7 +214,17 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-imports",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-imports",
-      "agentHandle": "term_c29559ae-8eeb-4e0f-8d3c-bc47e2e551d1"
+      "agentHandle": "term_c29559ae-8eeb-4e0f-8d3c-bc47e2e551d1",
+      "head": "944a4e5",
+      "ownedCommits": [
+        "bc496b8",
+        "1d16e4e",
+        "676177f",
+        "122e6ba",
+        "944a4e5"
+      ],
+      "terminalDecision": "released",
+      "reportPath": "docs/superpowers/progress/2026-10-21-imports.md"
     },
     {
       "track": "reports",
@@ -214,7 +235,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/reports.md",
       "taskId": "task_2614b75763df",
       "dispatchId": "ctx_d59a8f9736a0",
-      "state": "running",
+      "state": "delivered_awaiting_review",
       "startReceipt": "/tmp/rosharan-audit-completion/reports-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -303,7 +324,22 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-reports",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-reports",
-      "agentHandle": "term_05581267-4ed9-475b-8def-fadf040df144"
+      "agentHandle": "term_05581267-4ed9-475b-8def-fadf040df144",
+      "head": "851ae2e2031053d6d6c9bdd6c2835ec7112fb932",
+      "ownedCommits": [
+        "0d8e42f",
+        "d206a04",
+        "352545d",
+        "3b09c39",
+        "e62f916",
+        "4b9793e",
+        "6a827f4",
+        "1003f9f",
+        "62c61cc",
+        "851ae2e2031053d6d6c9bdd6c2835ec7112fb932"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-reports.md",
+      "terminalDecision": "released"
     },
     {
       "track": "api-contracts",
@@ -314,7 +350,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/api-contracts.md",
       "taskId": "task_fd3a7fe6dc2d",
       "dispatchId": "ctx_9ef1366ad5c3",
-      "state": "running",
+      "state": "delivered_awaiting_review",
       "startReceipt": "/tmp/rosharan-audit-completion/api-contracts-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -403,7 +439,10 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-api-contracts",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-api-contracts",
-      "agentHandle": "term_6db837f6-d25e-4658-8111-bca6a6b8c256"
+      "agentHandle": "term_6db837f6-d25e-4658-8111-bca6a6b8c256",
+      "head": "e1c5ffc71dfc764c3831b410eb48250be1da1091",
+      "reportPath": "docs/superpowers/progress/2026-10-21-api-contracts.md",
+      "terminalDecision": "released"
     },
     {
       "track": "guides",
@@ -413,7 +452,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/guides.md",
       "taskId": "task_be33486eda4e",
       "dispatchId": "ctx_9ef1da0d5557",
-      "state": "running",
+      "state": "fixing",
       "startReceipt": "/tmp/rosharan-audit-completion/guides-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -502,7 +541,21 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-guides",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-guides",
-      "agentHandle": "term_8dcc2444-5df3-4d5a-8275-b66c9106aeef"
+      "agentHandle": "term_8dcc2444-5df3-4d5a-8275-b66c9106aeef",
+      "head": "e7c25d65f317f6802ec3710a175a01cbf21ced29",
+      "ownedCommits": [
+        "c8cd1f70fadb4048518b03a21a635ebafb27b221",
+        "e7c25d65f317f6802ec3710a175a01cbf21ced29"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-guides.md",
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_103326c31c7c",
+      "findings": [
+        "Delayed identity verification can submit oldaccount draft undernewaccount",
+        "Revert-to-baseline leaves stale recoverable autosave",
+        "Initial401 then success never initializes draft recovery"
+      ]
     },
     {
       "track": "mobile-design",
@@ -515,7 +568,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/mobile-design.md",
       "taskId": "task_3dcf34b812a6",
       "dispatchId": "ctx_60298ee5647a",
-      "state": "running",
+      "state": "delivered_awaiting_review",
       "startReceipt": "/tmp/rosharan-audit-completion/mobile-design-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -604,7 +657,15 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-mobile-design",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-mobile-design",
-      "agentHandle": "term_873010b3-4bfa-4e52-a991-d83494f9ea98"
+      "agentHandle": "term_873010b3-4bfa-4e52-a991-d83494f9ea98",
+      "head": "43e2fbdffed26aef46469f469a5f5f4eb9b73b7f",
+      "ownedCommits": [
+        "cb3138c",
+        "b03f003",
+        "43e2fbdffed26aef46469f469a5f5f4eb9b73b7f"
+      ],
+      "terminalDecision": "released",
+      "reportPath": "docs/superpowers/progress/2026-10-21-mobile-design.md"
     },
     {
       "track": "war-ui",
@@ -713,7 +774,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/dashboard.md",
       "taskId": "task_6b9a38cb3b0f",
       "dispatchId": "ctx_1376c4ea2ddb",
-      "state": "running",
+      "state": "fixing",
       "startReceipt": "/tmp/rosharan-audit-completion/dashboard-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -802,7 +863,18 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-dashboard",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-dashboard",
-      "agentHandle": "term_23af89d5-235d-43e5-9622-f7f7ae7b840e"
+      "agentHandle": "term_23af89d5-235d-43e5-9622-f7f7ae7b840e",
+      "head": "6d9db6359d43e257a6496faa23eed32f1f8e2b89",
+      "ownedCommits": [
+        "93c2588dd2481bb09a23f6e0a4c3b7a3ba647ace",
+        "11ed6f7",
+        "6d9db6359d43e257a6496faa23eed32f1f8e2b89"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-dashboard.md",
+      "terminalDecision": "released",
+      "fixRound": 1,
+      "fixDispatchId": "ctx_ad28a9c8421a",
+      "finding": "NonJSON401/403 bypass denialclassification and retain stale counts"
     },
     {
       "track": "audit-events",
@@ -812,7 +884,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/audit-events.md",
       "taskId": "task_7eb799d77d7f",
       "dispatchId": "ctx_3f44a9b9f62d",
-      "state": "running",
+      "state": "delivered_awaiting_review",
       "startReceipt": "/tmp/rosharan-audit-completion/audit-events-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -901,7 +973,18 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-audit-events",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-audit-events",
-      "agentHandle": "term_2d795213-f800-4422-bb0f-a7697bba3313"
+      "agentHandle": "term_2d795213-f800-4422-bb0f-a7697bba3313",
+      "head": "99dd96a22f7f42bad549afa405b13126fba7c526",
+      "ownedCommits": [
+        "500f8aff8cb1b5674d34925a04c2d8c54842cbba",
+        "204761421c511638a288158bda923997e1e6bc5d",
+        "ac29899714e999bfa82459756a72ac933ea0dcb4",
+        "c6c445f372ca4785f5ee64eebe05ffc8c93ee420",
+        "e84f32a",
+        "99dd96a22f7f42bad549afa405b13126fba7c526"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-audit-events.md",
+      "terminalDecision": "released"
     },
     {
       "track": "build-trust",
@@ -1012,7 +1095,7 @@
       "brief": "docs/superpowers/specs/2026-10-21-tasks/csp.md",
       "taskId": "task_d16d18ae978e",
       "dispatchId": "ctx_abafdedc959e",
-      "state": "running",
+      "state": "reviewed_awaiting_integration",
       "startReceipt": "/tmp/rosharan-audit-completion/csp-start.json",
       "receipt": {
         "runId": "run_ed3d150be0e2",
@@ -1101,7 +1184,15 @@
       },
       "worktreeId": "24edd6da-095b-4999-b7e9-3373288f3bac::/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-csp",
       "worktreePath": "/Users/epeat/orca/workspaces/rosharan-palanaeum/audit2-csp",
-      "agentHandle": "term_b1d4f2b0-5332-4512-915e-ddc2a78f1b92"
+      "agentHandle": "term_b1d4f2b0-5332-4512-915e-ddc2a78f1b92",
+      "head": "41d8a05ac4d0143daccef2c2b1305ca5ce020b04",
+      "ownedCommits": [
+        "b768d513dc0e776e0c0eccd4b92a6f90a2184972",
+        "ddec345",
+        "41d8a05ac4d0143daccef2c2b1305ca5ce020b04"
+      ],
+      "reportPath": "docs/superpowers/progress/2026-10-21-csp.md",
+      "terminalDecision": "released"
     }
   ],
   "rulings": [
@@ -1124,6 +1215,189 @@
       "decision": "Generate one final schema migration after merging disjoint table/module changes",
       "reason": "Parallel Drizzle journal/snapshot generation would conflict and risk lost schema history",
       "costIfWrong": "Migration integration requires explicit review against every owner SQL proposal"
+    },
+    {
+      "decision": "Use shared PostgreSQL owner/key-alias upstream admission across independent web and import-job processes",
+      "reason": "A separate worker would otherwise double process-local owner quotas; imports owns narrow torn-api/shared budget changes",
+      "costIfWrong": "Additional DB admission latency/migration complexity; fail-closed outages must be tested"
+    },
+    {
+      "decision": "Preserve participant-authorized shared cache reads while purge removes only faction retention associations and orphaned raw rows",
+      "reason": "Retains documented family cache read behavior and protects shared/legacy data; ingestion ownership is not read authorization",
+      "costIfWrong": "Shared or legacy events may remain visible after purge; UI must explain separate removed-association and deleted-raw counts"
+    }
+  ],
+  "reviews": [
+    {
+      "track": "foundations",
+      "taskId": "task_2a9745b06a9a",
+      "dispatchId": "ctx_8717639b7742",
+      "state": "complete_changes_required",
+      "base": "13519c7",
+      "sourceCommits": [
+        "baf85c8",
+        "7581d3e",
+        "500f8aff8cb1b5674d34925a04c2d8c54842cbba"
+      ],
+      "receiptPath": "/tmp/rosharan-audit-completion/foundations-review-start.json",
+      "reportCommit": "88176b51d87e5e9a13d4359ac17d4e4becc3dde3",
+      "terminalNextOwner": "ctx_c27a058885d2"
+    },
+    {
+      "track": "foundation-rereview1",
+      "taskId": "task_0cda776d14db",
+      "dispatchId": "ctx_c27a058885d2",
+      "state": "complete_changes_required",
+      "reportCommit": "ed4acd12d1e9e6889d8d331c3b003fc773c312e8",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "dashboard",
+      "taskId": "task_07e49127c5c3",
+      "dispatchId": "ctx_bfa8a68453eb",
+      "state": "complete_changes_required",
+      "head": "6d9db6359d43e257a6496faa23eed32f1f8e2b89",
+      "reportCommit": "b8612d5",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "csp",
+      "taskId": "task_f69142a2d811",
+      "dispatchId": "ctx_19c99a10ef17",
+      "state": "clear",
+      "head": "41d8a05ac4d0143daccef2c2b1305ca5ce020b04",
+      "reportCommit": "905d8cb",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "guides",
+      "taskId": "task_31e3b91eeb61",
+      "dispatchId": "ctx_36a8d6fbad2b",
+      "state": "complete_changes_required",
+      "head": "e7c25d65f317f6802ec3710a175a01cbf21ced29",
+      "reportCommit": "162a5cbd0e33e5b3af7d2d7387f3f25012f7cb98",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "foundation-rereview2",
+      "taskId": "task_22bb5661a118",
+      "dispatchId": "ctx_5d77bcfa0a53",
+      "state": "clear",
+      "sourceCommits": [
+        "81d317cf323f311055dfc1d65029b3d4831aa6d5"
+      ],
+      "reportCommit": "2952fe3d4a34688c00a1873b7f5a8388af4eb57b",
+      "terminalDecision": "released"
+    },
+    {
+      "track": "api-contracts",
+      "taskId": "task_85724c601afb",
+      "dispatchId": "ctx_c9fdf9d84932",
+      "state": "running",
+      "head": "e1c5ffc71dfc764c3831b410eb48250be1da1091"
+    },
+    {
+      "track": "audit-events",
+      "taskId": "task_72f33161eef9",
+      "dispatchId": "ctx_fa516b1ec0b9",
+      "state": "running",
+      "head": "99dd96a22f7f42bad549afa405b13126fba7c526"
+    },
+    {
+      "track": "mobile-design",
+      "taskId": "task_ba1333034830",
+      "dispatchId": "ctx_b658ee237805",
+      "state": "running"
+    },
+    {
+      "track": "imports",
+      "taskId": "task_c1556837a7fc",
+      "dispatchId": "ctx_48140df0df91",
+      "state": "running"
+    },
+    {
+      "track": "dashboard-rereview1",
+      "taskId": "task_77828a6f7d4b",
+      "dispatchId": "ctx_769dbc751723",
+      "state": "running"
+    },
+    {
+      "track": "sessions",
+      "taskId": "task_b4a52b307558",
+      "dispatchId": "ctx_ddfb3882bc8c",
+      "state": "running"
+    },
+    {
+      "track": "reports",
+      "taskId": "task_6d4a35283ca0",
+      "dispatchId": "ctx_a838db0eea2d",
+      "state": "running"
+    }
+  ],
+  "sharedHelperCommits": {
+    "sessions": "baf85c8",
+    "requestBody": "7581d3e",
+    "securityEvents": "500f8aff8cb1b5674d34925a04c2d8c54842cbba"
+  },
+  "resourceGrants": [
+    {
+      "track": "csp",
+      "scope": "scoped production root/subpath Astro builds and Chromium probes"
+    },
+    {
+      "track": "build-trust",
+      "scope": "sequential runtime/migration image and scratch-context builds plus pinned scanner runs"
+    }
+  ],
+  "foundationFindings": [
+    {
+      "id": "F1",
+      "track": "sessions",
+      "summary": "Out-of-order refresh can restore stale leadership",
+      "round": 2,
+      "state": "cleared",
+      "fix": "81d317cf323f311055dfc1d65029b3d4831aa6d5",
+      "remaining": "Matching refresh_version Member result ignored by stale verified_at SQL CASE after delayed reservation"
+    },
+    {
+      "id": "F2",
+      "track": "api-contracts",
+      "summary": "Per-chunk shared-deadline race retains excess memory",
+      "round": 1,
+      "state": "cleared",
+      "fix": "a08114a",
+      "tests": "14reader tests + measured173015984B red/205848B green tiny-chunk retained heap"
+    },
+    {
+      "id": "F3",
+      "track": "audit-events",
+      "summary": "Coercible event enum can leak arbitrary object fields",
+      "round": 1,
+      "state": "cleared",
+      "fix": "ac29899714e999bfa82459756a72ac933ea0dcb4",
+      "tests": "29event tests + hostile discriminator/getter red-green;targeted tsc"
+    }
+  ],
+  "fixDispatches": [
+    {
+      "track": "dashboard",
+      "round": 1,
+      "taskId": "task_df1e7e2f90e4",
+      "dispatchId": "ctx_ad28a9c8421a",
+      "state": "complete_awaiting_review",
+      "head": "44f09ee19000d8b204ef156aca3d254fabea44f8",
+      "ownedCommits": [
+        "54cb042f0ff31f1a29ed4ff54cba8d3a6d472558",
+        "44f09ee19000d8b204ef156aca3d254fabea44f8"
+      ],
+      "terminalDecision": "released"
+    },
+    {
+      "track": "guides",
+      "round": 1,
+      "taskId": "task_53e4fdd06242",
+      "dispatchId": "ctx_103326c31c7c",
+      "state": "running"
     }
   ]
 }

@@ -1,0 +1,96 @@
+{
+  "status": "Review candidates; not final acceptance",
+  "runId": "run_ed3d150be0e2",
+  "foundationClearance": {
+    "F1": "81d317c reviewed2952fe3",
+    "F2": "fd2896f revieweded4acd1",
+    "F3": "c6c445f revieweded4acd1"
+  },
+  "ownedCommitSequences": {
+    "audit-events": [
+      "500f8aff8cb1b5674d34925a04c2d8c54842cbba",
+      "204761421c511638a288158bda923997e1e6bc5d",
+      "ac29899714e999bfa82459756a72ac933ea0dcb4",
+      "c6c445f372ca4785f5ee64eebe05ffc8c93ee420",
+      "e84f32a0cf4a067935f52210a8cea844204e7ea5",
+      "99dd96a22f7f42bad549afa405b13126fba7c526"
+    ],
+    "api-contracts": [
+      "7581d3ef2c132c57510932ecf29db1c1df37b7c9",
+      "a08114a6ac487262a02dd63fecbb9e731b5c09f8",
+      "447823dca3eec8316a33293424922cbd3d65e125",
+      "d84071ccd1a41e18b0a76ed18a75f4c5f6ad4314",
+      "fd2896f8f244e60b21e5cb53221a47cb01fb0613",
+      "95eb58c76472a059995e1e9813afb702ac757911",
+      "e1c5ffc71dfc764c3831b410eb48250be1da1091"
+    ],
+    "sessions": [
+      "baf85c81a759c80a4c146cc22536d46ffcea43ac",
+      "0900187d312f42499b47de92aa2229131c581276",
+      "836707b96d8a6b101261eff39b6794f181e4422e",
+      "81d317cf323f311055dfc1d65029b3d4831aa6d5",
+      "20a090533754f5c24f5ead7af0beefe36d5fe167",
+      "4dec048dd84682104cbe84c22ad5d3b3278b6e01"
+    ],
+    "imports": [
+      "bc496b83d4d7b271f6d0067e116a307fe20279ae",
+      "1d16e4e4c36f26a56d223eb585c038430d7c28eb",
+      "676177f873d7836c5253dcd509c9e595da300ab4",
+      "122e6ba277bd7b672d48716f434eff0e493590a2",
+      "944a4e5cc93a406f3cf541c4dbd7581e728c25a5"
+    ],
+    "reports": [
+      "0d8e42f76a6f9e8f88ddfaf5f1b0601ce18c015a",
+      "d206a042ac20a450c891d9f3585754ca7c19506b",
+      "352545d9f5479e3bef4e9371f2c5e5edaef0804d",
+      "3b09c397e0a2714f0cc233394e4d5a7a4547343e",
+      "e62f916cc4afaf51350f83ce6f1fd1a5e4b16864",
+      "4b9793e3dd773a1795fe53ea467bc509704a5a09",
+      "6a827f4c1a923ebd8e136b5f1f29f4df8926eecd",
+      "1003f9ff4e49817b1c14789e4d3c69c0cfb042eb",
+      "62c61cc18bcb0d22914f7dd982cb5df371c75943",
+      "851ae2e2031053d6d6c9bdd6c2835ec7112fb932"
+    ],
+    "guides": [
+      "c8cd1f70fadb4048518b03a21a635ebafb27b221",
+      "e7c25d65f317f6802ec3710a175a01cbf21ced29"
+    ],
+    "mobile-design": [
+      "cb3138cf298a83726ee7e8bdaf44316c046c212c",
+      "b03f0039181ef9cd7db1e7021f3b90e09456934f",
+      "43e2fbdffed26aef46469f469a5f5f4eb9b73b7f"
+    ],
+    "dashboard": [
+      "93c2588dd2481bb09a23f6e0a4c3b7a3ba647ace",
+      "11ed6f799eac40cadab22c47634259968d0f3e96",
+      "6d9db6359d43e257a6496faa23eed32f1f8e2b89",
+      "54cb042f0ff31f1a29ed4ff54cba8d3a6d472558",
+      "44f09ee19000d8b204ef156aca3d254fabea44f8"
+    ],
+    "war-ui": [
+      "99798a8b3c66d84188d16c766fbeacf804464143"
+    ],
+    "csp": [
+      "b768d513dc0e776e0c0eccd4b92a6f90a2184972",
+      "ddec3456318f36992501184d1784680f9497a9f4",
+      "41d8a05ac4d0143daccef2c2b1305ca5ce020b04"
+    ],
+    "build-trust-preliminary": [
+      "70b73ad4240ff3ab665fc827f03b8d4500eea9f5",
+      "30b60e919aec98d56b074ad86bbd2d6deb81d6a2",
+      "4c08e20af08293c09e56e270f89cb930cce919c5"
+    ]
+  },
+  "pending": [
+    "Guides fixG1/G2/G3",
+    "Audit sink/backpressure/FIFO and cross-layer denialcorrelation fixes",
+    "Remaining independent taskreview findings",
+    "Buildtrust finalinfra/testfixture heads",
+    "WarUI finalreport/testfixture heads"
+  ],
+  "operatorRestrictions": [
+    "No user env or database",
+    "No deploy,push,issueclosure",
+    "Use committed immutable source only"
+  ]
+}
