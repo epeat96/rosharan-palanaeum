@@ -19,8 +19,10 @@ test('actual admin route uses fresh server session, bounded body, trusted target
   const sid = '4d15de23-0bd4-4a4d-981c-71f2ba45d2f2', jti = 'a'.repeat(43);
   const token = await signJwt({ ...auth, sid, jti });
   const freshness: boolean[] = [];
+  const authRequestIds: string[] = [];
   let loggedIn = true;
-  t.mock.method(sessionService, 'resolve', async (id: string, tokenId: string, fresh: boolean) => {
+  t.mock.method(sessionService, 'resolve', async (id: string, tokenId: string, fresh: boolean, requestId: string) => {
+    authRequestIds.push(requestId);
     assert.equal(id, sid); assert.equal(tokenId, jti); freshness.push(fresh);
     return loggedIn ? { id: sid, auth, key: 'synthetic-admin-server-key' } : null;
   });
@@ -42,6 +44,7 @@ test('actual admin route uses fresh server session, bounded body, trusted target
   const response = await POST({ request: request(JSON.stringify({ userId: 22, can_edit_guides: true, name: 'forged', faction_id: 9999 })) } as any);
   assert.equal(response.status, 200);
   assert.equal(freshness[0], true);
+  assert.ok(authRequestIds.every(id => id === response.headers.get('X-Request-Id')));
   assert.deepEqual(writes, [{ id: 22, name: 'Verified target', faction_id: 53765, can_edit_guides: true }]);
   assert.equal(fetched.length, 3);
   const event = lines.map(line => JSON.parse(line)).find(event => event.event === 'permission' && event.outcome === 'success');

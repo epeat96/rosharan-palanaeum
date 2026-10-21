@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getUserAuth, requireFreshUserAuth, getRequestTornKey } from '../../../lib/auth';
+import { getUserAuth, requireFreshUserAuth, getRequestTornKey, authRequestId } from '../../../lib/auth';
 import { fetchTornApiForRequest } from '../../../lib/torn-api';
 import { db } from '../../../lib/db';
 import { users } from '../../../lib/schema';
@@ -30,5 +30,6 @@ const mutatePermission = createPermissionMutationHandler({
     } });
   },
   recordEvent: recordSecurityEvent,
+  requestId: authRequestId,
 });
 export const POST: APIRoute = ({ request }) => mutatePermission(request);

@@ -99,3 +99,11 @@ test('database errors emit sanitized correlated failure events and preserve safe
   assert.equal(events[0].requestId, response.headers.get('X-Request-Id'));
   assert.doesNotMatch(await response.text(), /SQL|synthetic-key/);
 });
+
+test('permission response and event share the authorization layer request ID', async () => {
+  const id = 'b4676338-2da5-47ac-a01f-92921809d9fd';
+  const { handler, events } = await fixture({ requestId: () => id });
+  const response = await handler(request());
+  assert.equal(response.headers.get('X-Request-Id'), id);
+  assert.equal(events[0].requestId, id);
+});

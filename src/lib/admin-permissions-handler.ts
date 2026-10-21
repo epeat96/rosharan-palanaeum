@@ -11,6 +11,7 @@ interface Dependencies {
   fetchRoster: (factionId: number, key: string, signal: AbortSignal) => Promise<Response>;
   persist: (row: PermissionRow) => Promise<void>;
   recordEvent: (event: SecurityEvent) => Promise<void>;
+  requestId?: (request: Request) => string;
 }
 class PermissionError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -34,7 +35,7 @@ function rosterMembers(value: unknown): { id: number; name: string }[] {
 /** Fresh auth, streamed schema validation, upstream membership, then one permission write. */
 export function createPermissionMutationHandler(dependencies: Dependencies) {
   return async (request: Request): Promise<Response> => {
-    const requestId = randomUUID();
+    const requestId = dependencies.requestId?.(request) ?? randomUUID();
     let auth: UserAuth | null = null;
     let targetId: number | undefined;
     let action: SecurityEvent['action'] = 'guide_edit_grant';
