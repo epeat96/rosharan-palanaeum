@@ -21,7 +21,7 @@ test('actual Astro API exports use real PG snapshots at root/subpath with synthe
   const actor={id:99,name:'Leader',factionId:55523,position:'Leader'};const sid=randomUUID(),jti='a'.repeat(43);
   t.mock.method(sessionService,'resolve',async()=>({id:sid,auth:actor,key:'synthetic-report-key'}));
   let name='Frozen Name',role='Recruit';
-  t.mock.method(globalThis,'fetch',async(input)=>{
+  t.mock.method(globalThis,'fetch',async(input:RequestInfo|URL)=>{
    const path=new URL(String(input)).pathname;
    return new Response(JSON.stringify(path==='/v2/user'?{profile:{id:99,name:'Leader'},faction:{id:55523,position:'Leader'}}:{members:[{id:7,name,position:role}]}));
   });

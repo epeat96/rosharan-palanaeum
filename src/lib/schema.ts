@@ -62,7 +62,8 @@ export const revives = pgTable('revives', {
   result: text('result'),
 });
 
-import { primaryKey } from 'drizzle-orm/pg-core';
+import { primaryKey, index, check } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 export const reports = pgTable('reports', {
   id: uuid('id').defaultRandom().notNull().unique(),
@@ -81,7 +82,12 @@ export const reports = pgTable('reports', {
   war_result: text('war_result').default('unknown'),
 }, (table) => {
   return {
-    pk: primaryKey({ columns: [table.name, table.faction_id] })
+    pk: primaryKey({ columns: [table.name, table.faction_id] }),
+    historyIndex: index('reports_faction_history').on(table.faction_id, table.updated_at.desc(), table.id),
+    nameIndex: index('reports_faction_name').on(table.faction_id, sql`lower(${table.name})`),
+    revisionPositive: check('reports_revision_positive', sql`${table.revision} > 0`),
+    trustAllowed: check('reports_trust_allowed', sql`${table.snapshot_trust} IN ('legacy-unverified', 'server-generated')`),
+    versionsArray: check('reports_versions_array', sql`jsonb_typeof(${table.versions}) = 'array'`),
   }
 });
 

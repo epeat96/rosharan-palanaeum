@@ -8,7 +8,7 @@ import { updatePayoutLocked } from '../../src/lib/payout-store';
 import { applyPayoutMutation } from '../../src/lib/payout-service';
 const url = process.env.REPORT_TEST_DATABASE_URL;
 const actor = {id:99,name:'Leader',factionId:55523,position:'Leader'};
-const snapshot = () => generateSnapshot([], [], {factionId:55523,from:100,to:200,warId:null,outcome:'victory',outcomeSource:'leadership-override',generatedAt:200,rosterAt:200,roster:[{id:7,name:'Recruit',role:'Recruit'}],coverage:{status:'unknown',attacks:0,revives:0}});
+const snapshot = (name='Recruit') => generateSnapshot([], [], {factionId:55523,from:100,to:200,warId:null,outcome:'victory',outcomeSource:'leadership-override',generatedAt:200,rosterAt:200,roster:[{id:7,name,role:'Recruit'}],coverage:{status:'unknown',attacks:0,revives:0}});
 test('real PG conflicts, immutable revisions, archive recovery, bounded history and payout locks', {skip:!url}, async () => {
   assert.equal(url, 'postgresql://postgres:reports_fixture_dummy@127.0.0.1:5463/reports_fixture');
   const pool = new pg.Pool({connectionString:url});
@@ -27,10 +27,14 @@ test('real PG conflicts, immutable revisions, archive recovery, bounded history 
     const store = new ReportStore(pool);
     const created = await store.save(actor,{operation:'create',name:'War',snapshot:snapshot()});
     await assert.rejects(store.save(actor,{operation:'create',name:'War',snapshot:snapshot()}),(e:any)=>e.status===409 && e.existing.id===created.id && e.existing.revision===1);
-    const results = await Promise.allSettled([1,2].map(() => store.save(actor,{operation:'replace',id:created.id,name:'War',expectedRevision:1,snapshot:snapshot()})));
+    const candidates=[snapshot('Revision candidate 0'),snapshot('Revision candidate 1')];
+    const results = await Promise.allSettled(candidates.map(candidate => store.save(actor,{operation:'replace',id:created.id,name:'War',expectedRevision:1,snapshot:candidate})));
     assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
     assert.equal((results.find(r=>r.status==='rejected') as PromiseRejectedResult).reason.status,409);
-    assert.equal((await store.load(actor.factionId,created.id,1)).report.revision,1);
+    const winner=results.findIndex(r=>r.status==='fulfilled');
+    assert.equal((await store.load(actor.factionId,created.id)).attacks.members[0].member,`Revision candidate ${winner}`);
+    const original=await store.load(actor.factionId,created.id,1);
+    assert.equal(original.report.revision,1);assert.equal(original.attacks.members[0].member,'Recruit');
     assert.equal((await store.history(actor.factionId,created.id,{limit:1,offset:0})).length,1);
     await assert.rejects(store.load(53765,created.id),{status:404});
     await store.archive(actor,created.id,2,true);
