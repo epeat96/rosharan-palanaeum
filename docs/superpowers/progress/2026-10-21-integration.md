@@ -70,8 +70,15 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | guides fixes | `819516ae297170e375e99720574c715425f2a159` | `1494830fa5a5a0b3d95bd9028c918b3bb4fb73a6` |
 | build-trust | `0625e57b7cf7b4c676ebafe99f596a020e92e6b9` | `c3ba5ee64db40218617bca25b3ac27af9a2a33fc` |
 | audit-events fixes | `db6a2b8fbefb0b2a88d337326a60531ff9ae29ca` | `bc21546867363a6dde8e51b1eace53842da2439e` |
+| build-trust | `cd9768ea73371ff4a31bcf6587c9958128fe0a08` | `eed8f44949fa286239b685b462343ac9d2ab0120` |
+| mobile label fix | `3e2d411fa0119befbe916e065b85889e4986d025` | `e7b55c0d15913b67b2d8b7edad1a5143b036d7a9` |
+| imports atomic guard fix | `628844cf5c391140256ece74ad6a4b854061fd81` | `97d2b9c4ad2a92e3a56b5a80720ff38fcf4e3fd7` |
+| build-trust report | `bbd12ccd397c2008123a500dad87ff98483662bd` | `f86ae41e388483e96438323698984bd1d2400bb8` |
 
 ## Checkpoints
+
+- Integration operator adoption updates README, explicit example settings and production Compose: independent keys, durable worker, CSP runtime mode, separate optional web/worker audit mounts, migration/backfill/recovery and release-evidence limits. Synthetic `docker compose --env-file /dev/null ... config --format json` contract test passes 1/1, including no owner/migration credentials in either runtime service.
+- Source fix gates still pending for API payout bounds/Recheck, sessions generation/cookie ordering, and reports numeric read-boundary; imported candidates are not accepted by integration.
 
 - War UI schema import conflict: retained reports uuid import and existing index/check import, plus all war UI indexes. Both scoped schema changes preserved.
 
