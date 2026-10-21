@@ -123,6 +123,14 @@ export default function WarReport() {
   );
   const payoutOperation = useRef(0);
   const visibleIdentity = useRef<string | null>(null);
+  const visibleSavedContext = useRef({
+    name: currentReportName,
+    historical: Boolean(historicalRevision),
+  });
+  visibleSavedContext.current = {
+    name: currentReportName,
+    historical: Boolean(historicalRevision),
+  };
   const visiblePayoutMutable = useRef(false);
   visiblePayoutMutable.current =
     canManageReports &&
@@ -222,6 +230,17 @@ export default function WarReport() {
       setCanManageReports(data.can_manage_reports === true);
       sessionUserIdRef.current = data.id;
       setSessionUserId(data.id);
+      // A payout ACK may have arrived while permissions hid this identity.
+      // Reconcile the retained exact-user/report cache before actions return.
+      setReport((current) => {
+        const context = visibleSavedContext.current;
+        if (!current || !context.name || context.historical) return current;
+        const identity = `${data.id}:${current.meta.ourFactionId}:${encodeURIComponent(context.name)}`;
+        const known = payoutCache.current.get(identity)?.payout;
+        return known
+          ? { ...current, payout: mergeConfirmedPayout(current.payout, known) }
+          : current;
+      });
       setPermissionsStatus("ready");
     } catch {
       if (permissionRequest.current !== attempt) return;
