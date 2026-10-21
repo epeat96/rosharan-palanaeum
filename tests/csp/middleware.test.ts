@@ -16,7 +16,7 @@ function middleware(base = '/', signed = false, failAuth = false) {
   const require = createRequire(new URL('../../src/middleware.ts', import.meta.url));
   vm.runInNewContext(compiled, { module, exports: module.exports, Response, console, require(id: string) {
     if (id === 'astro:middleware') return require('astro/middleware');
-    if (id === './lib/auth') return { getUserAuth: async () => { authCalls++; if (failAuth) throw new Error('SQL password private authentication internals'); return signed ? { id: 714, factionId: 55523 } : null; } };
+    if (id === './lib/auth') return { authRequestId: () => '12345678-1234-4234-8234-123456789abc', getUserAuth: async () => { authCalls++; if (failAuth) throw new Error('SQL password private authentication internals'); return signed ? { id: 714, factionId: 55523 } : null; } };
     if (id === './lib/permissions') return permissions;
     return require(id);
   } });

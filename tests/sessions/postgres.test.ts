@@ -57,7 +57,7 @@ test('disposable PostgreSQL enforces hash lookup, revocation race, expiry purge 
     const expired=await service.create(auth,'synthetic-raw-key'); at+=43200000;
     assert.equal(await service.resolve(expired.id,expired.tokenId),null);
     assert.equal((await repo.get(expired.id))?.credential,null);
-    assert.ok(await repo.purgeExpired(at)>0);
+    assert.ok((await repo.purgeExpired(at)).cleaned>0);
     assert.equal((await repo.get(unattended.id))?.credential,null);
   } finally { await pool.end(); }
 });

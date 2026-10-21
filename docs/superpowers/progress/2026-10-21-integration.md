@@ -63,6 +63,13 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | build-trust-preliminary | `70b73ad4240ff3ab665fc827f03b8d4500eea9f5` | `9eb3587b38900cea04ecc9c9c91e8519ff966111` |
 | build-trust-preliminary | `30b60e919aec98d56b074ad86bbd2d6deb81d6a2` | `679ee5c87ef80fa7ae648f5b4ee5c0226b47e3dd` |
 | build-trust-preliminary | `4c08e20af08293c09e56e270f89cb930cce919c5` | `ea4c0fab60175292ca9b1c1a64beb66b07bacfb5` |
+| war-ui | `9b95c4f552f19093489fd1f892e6f9b285875942` | `bddb96113a89a076090c9cc77bb3977b16ce3d0c` |
+| war-ui | `042be8c6217cbd905e8c3f8b8823911d76eba4e6` | `81e4f3b078c49a6bfb1ddf2aa8e0647585e35877` |
+| build-trust | `9ad5e1376279adc0b299a0f4c5087fd057db0609` | `878f0ed7635afe3a720425dc68bd4b1c79aa223a` |
+| guides fixes | `5507352cfba2c36c48e31314d4547657644cf288` | `133c881a1fc742b1bafb1636d02acad7b7398c3a` |
+| guides fixes | `819516ae297170e375e99720574c715425f2a159` | `1494830fa5a5a0b3d95bd9028c918b3bb4fb73a6` |
+| build-trust | `0625e57b7cf7b4c676ebafe99f596a020e92e6b9` | `c3ba5ee64db40218617bca25b3ac27af9a2a33fc` |
+| audit-events fixes | `db6a2b8fbefb0b2a88d337326a60531ff9ae29ca` | `bc21546867363a6dde8e51b1eace53842da2439e` |
 
 ## Checkpoints
 
@@ -95,7 +102,11 @@ Clean local `npm ci --include=dev --no-fund --no-audit`: 415 packages, exit 0; o
 - Schema export regression: RED omitted eight durable tables; GREEN 1/1 after exports.
 - Refresh reservation failure actual service/cipher/recorder: RED zero events, GREEN 1/1; preserves exception, no upstream/cached authority fallback.
 - Scheduled cleanup recording tests: 2/2 GREEN; success follows completed persistence, already-revoked cleanup excluded by store, failure logs no invented successful revocation. Real PostgreSQL coverage pending.
-- No database, browser, production server or image build started yet.
+- Disposable PostgreSQL container `audit2-integration-pg-33758696` is running at 127.0.0.1:5459, pinned to Compose's recorded PostgreSQL digest. An initial mistyped digest pull failed before container creation; corrected to the committed pin, no other resources touched.
+- `INTEGRATION_FINAL_DB=1 CI_TEST_DATABASE_URL=postgresql://rosharan_ci:ci-only@127.0.0.1:5459/rosharan_ci node --import tsx --test tests/integration-final/migrations.test.ts`: 1/1 pass, no skips. Fresh/idempotent + actual pg_dump/psql restored tracked baseline, all 14 tables, conservative legacy backfills, payout preservation, real runtime DML/no DDL/no ledger access, future default grants, real session sweep and persistence failure.
+- Cross-layer audit/CSP seam focused run: 19/19 pass, no skips. Root/subpath anonymous/invalid/revoked/refresh-denied/lookup-error requests preserve shared UUID across refresh/access/operation/response; no body read, no secret/private path in events, actual alert threshold reached once, no double-logged handled success.
+- Targeted strict TypeScript for integration/session/middleware: exit 0 after fixing trusted pre-reservation identity typing. Audit enums arrived in audit owner's immutable fix, never edited in integration.
+- Existing CSP auth seam and session PG count assertion received narrow adapters for authRequestId and the new structured sweep result, coordinated with build-trust. Production browser test is prepared but not executed. No production server or image build yet.
 
 ## Rollout limits and acceptance gates
 
