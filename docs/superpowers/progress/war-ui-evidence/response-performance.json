@@ -1,0 +1,22 @@
+{
+  "before": {
+    "bytes": 214855,
+    "rows": 1356
+  },
+  "after": {
+    "pages": {
+      "attacks": {
+        "bytes": 7814,
+        "rows": 50,
+        "nextCursor": true
+      },
+      "revives": {
+        "bytes": 8476,
+        "rows": 50,
+        "nextCursor": true
+      }
+    },
+    "totalBytes": 16290
+  },
+  "method": "Real disposable PostgreSQL; legacy raw envelope through production jsonResponse, bounded pages through production handler Response; same selected event fields, excludes summary and network transport"
+}

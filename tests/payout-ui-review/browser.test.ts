@@ -24,12 +24,13 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
   let holdAfterCommit = false;
   let requestCount = 0;
   let conflict = false;
+  let permissionsUnavailable = false;
   let uncertainty: '500' | 'network' | undefined, committed = true;
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== new URL(base!).origin) return route.abort();
     if (!url.pathname.startsWith('/api/')) return route.continue();
-    if (url.pathname === '/api/users/me') return route.fulfill({ json: { id: 12345, name: 'Fixture leader', factionId: 55523, can_manage_reports: true, can_manage_payouts: true } });
+    if (url.pathname === '/api/users/me') return permissionsUnavailable ? route.fulfill({status:503,json:{error:'Unavailable'}}) : route.fulfill({ json: { id: 12345, name: 'Fixture leader', factionId: 55523, can_manage_reports: true, can_manage_payouts: true } });
     if (url.pathname === '/api/war/import-jobs') return route.fulfill({json:{ok:true,jobs:[]}});
     if (url.pathname === '/api/war/reports') return route.fulfill({ json: Object.keys(reports).map((name, created_at) => ({ id:name,name,revision:1,created_at,updated_at:created_at,archived_at:null,war_result:'unknown' })) });
     if (url.pathname.startsWith('/api/war/reports/id/')) {const name=decodeURIComponent(url.pathname.split('/').at(-1)!);return route.fulfill({json:{...reports[name],report:{id:name,name,revision:1,created_at:1,updated_at:1,archived_at:null}}});}
@@ -219,6 +220,20 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
       await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Fixture correction');
       await button('Record correction as unpaid').click(); await waitLinks(10);
     }
+    // A committed ACK can arrive while capability lookup temporarily hides the
+    // report identity. Recovery must reconcile that ACK before enabling links.
+    heldAction='confirm';holdAfterCommit=true;
+    const outageStarted=new Promise<void>(resolve=>{heldStarted=resolve;});
+    await button('Confirm paid').click();await outageStarted;
+    permissionsUnavailable=true;
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('rosharan_session_changed',{detail:{reason:'permissions'}})));
+    await button('Retry permissions').waitFor();
+    await observePaymentHrefs();
+    const outageAcknowledged=page.waitForResponse(response=>response.url().endsWith('/api/war/payouts'));
+    heldAction=undefined;holdAfterCommit=false;release?.();await outageAcknowledged;
+    permissionsUnavailable=false;await button('Retry permissions').click();
+    await button('Correct status').waitFor();await waitLinks(null,true);
+    await assertNoRestoredLinks();
     if (process.env.PAYOUT_BROWSER_SCREENSHOT) await page.screenshot({ path: process.env.PAYOUT_BROWSER_SCREENSHOT, fullPage: true });
     assert.deepEqual(errors, []);
   } finally { release?.(); await browser.close(); }

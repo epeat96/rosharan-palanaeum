@@ -23,6 +23,9 @@ test(
     try {
       await client.query("BEGIN");
       await client.query(
+        "CREATE TEMP TABLE attacks (id bigint PRIMARY KEY, started bigint, attacker_faction_id bigint, defender_faction_id bigint, attacker_name text, defender_name text, result text, chain int, respect_gain double precision) ON COMMIT DROP",
+      );
+      await client.query(
         "INSERT INTO attacks(id,started,attacker_faction_id,defender_faction_id,attacker_name,result) VALUES (120001,150,55523,1,'TieFixture100%','Won'),(120002,150,55523,1,'TieFixture100%','Won'),(120003,150,55523,1,'TieFixture100%','Won'),(120004,150,53765,1,'TieFixture100%','Won'),(120005,150,55523,1,'TieFixture100x','Won')",
       );
       const database = drizzle(client);

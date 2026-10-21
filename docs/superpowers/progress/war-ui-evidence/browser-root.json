@@ -2075,7 +2075,7 @@
     },
     {
       "label": "raw-next-page",
-      "interactionMs": 64.31104199999982,
+      "interactionMs": 65.13587499999994,
       "renderedRows": 50
     }
   ],
@@ -2118,6 +2118,14 @@
       "name": "Fixture war",
       "snapshotToken": "signed-fixture-token",
       "operation": "replace",
+      "warResult": "victory",
+      "id": "report-1",
+      "expectedRevision": 2
+    },
+    {
+      "name": "Fixture war v3",
+      "snapshotToken": "signed-fixture-token",
+      "operation": "version",
       "warResult": "victory",
       "id": "report-1",
       "expectedRevision": 2
