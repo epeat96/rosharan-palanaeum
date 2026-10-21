@@ -14,6 +14,8 @@ import { setImmediate } from 'node:timers/promises';
 export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promise<any>} = {}) {
   const root = resolve(options.importOnly?'src/components/war/ImportJobsPanel.tsx':'src/components/WarReport.tsx');
   let mounted=true;
+  let holdParentUpdater=false;
+  let releaseParentUpdater:(()=>void)|undefined;
   let importJob:any=null;
   let importFailure=false;
   let archiveJSONFailure=false;
@@ -49,8 +51,14 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
       const ctx = current, i = ctx.cursor++;
       ctx.cells[i] ??= { value: typeof initial === 'function' ? initial() : initial };
       return [ctx.cells[i].value, (value: any) => {
-        const next = typeof value === 'function' ? value(ctx.cells[i].value) : value;
-        if (!Object.is(next, ctx.cells[i].value)) { ctx.cells[i].value = next; dirty = true; }
+        const apply = () => {
+          const next = typeof value === 'function' ? value(ctx.cells[i].value) : value;
+          if (!Object.is(next, ctx.cells[i].value)) { ctx.cells[i].value = next; dirty = true; }
+        };
+        if (holdParentUpdater && ctx.name === 'WarReport' && typeof value === 'function') {
+          holdParentUpdater=false; releaseParentUpdater=apply; return;
+        }
+        apply();
       }];
     },
     useRef(value: any) { const i = current.cursor++; current.cells[i] ??= { current: value }; return current.cells[i]; },
@@ -151,7 +159,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
           if (node.type.name === 'WarReportSummary') summaryProps = props;
           if (node.type.name === 'ReportHistory') historyProps = props;
           const key = `${path}:${node.type.name}:${node.key ?? ''}`;
-          seen.add(key); const ctx = contexts.get(key) ?? { cells: [], effects: [] }; contexts.set(key, ctx);
+          seen.add(key); const ctx = contexts.get(key) ?? { name: node.type.name, cells: [], effects: [] }; contexts.set(key, ctx);
           current = ctx; ctx.cursor = 0;
           return walk((node.type as any)(props), key);
         }
@@ -173,6 +181,8 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   after(()=>{mounted=false;render();});
   return { reports, requests, http, busy, render,
     unmount(){mounted=false;render();},
+    holdNextParentUpdater(){holdParentUpdater=true;},
+    releaseParentUpdater(){assert.ok(releaseParentUpdater,'a parent functional update was queued');releaseParentUpdater();releaseParentUpdater=undefined;render();},
     job(value:any){importJob=value;},
     failImport(){importFailure=true;},
     failArchiveJSON(){archiveJSONFailure=true;}, flush, button, find,

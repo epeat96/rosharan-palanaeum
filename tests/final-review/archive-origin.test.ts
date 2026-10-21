@@ -33,3 +33,16 @@ test('current archive success locks the matching report; an uncertain response r
     else assert.match(h.text(),/Report archived;/);
   }
 });
+
+
+test('deferred archive state updater rechecks origin when a new account has reloaded the same report ID',async()=>{
+  const h=harness();await h.flush();await h.click('A');await h.click('Archive');
+  h.holdNextParentUpdater();await h.click('Confirm archive');
+  h.actor(67890,55523);h.sessionChange('login');await h.flush();
+  // Another leader restores the same report before the new account opens it.
+  h.reports.A.archived_at=null;await h.click('A');
+  assert.equal(h.summary().payoutRequiresReload,false);
+  h.releaseParentUpdater();await h.flush();
+  assert.equal(h.summary().payoutRequiresReload,false);
+  assert.doesNotMatch(h.text(),/Archived, read-only/);
+});
