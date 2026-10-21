@@ -152,3 +152,30 @@ test('object event names cannot coerce through enum lookup and serialize secret 
   assert.equal(JSON.parse(lines[0]).code, 'invalid_event');
   assert.doesNotMatch(lines.join(''), /SECRET|token/);
 });
+
+test('fixed auth access action supports body-free middleware denial and failure records', async () => {
+  const lines: string[] = [];
+  const record = createSecurityEventRecorder({ sink: async line => { lines.push(line); }, stderr: line => { lines.push(line); } });
+  for (const outcome of ['denied', 'failure'] as const) {
+    await record({ event: 'auth', action: 'access', outcome, requestId,
+      path: '/SECRET_PATH', cookie: 'SECRET_COOKIE', body: 'SECRET_BODY' } as unknown as SecurityEvent);
+  }
+  assert.deepEqual(lines.map(line => {
+    const event = JSON.parse(line);
+    return [event.event, event.action, event.outcome, event.requestId];
+  }), [['auth', 'access', 'denied', requestId], ['auth', 'access', 'failure', requestId]]);
+  assert.doesNotMatch(lines.join(''), /SECRET|cookie|path|body/);
+});
+
+test('permission change boundary action does not invent grant/revoke intent from unread bodies', async () => {
+  const lines: string[] = [];
+  const record = createSecurityEventRecorder({ sink: async line => { lines.push(line); }, stderr: line => { lines.push(line); } });
+  await record({ event: 'permission', action: 'guide_edit_change', outcome: 'denied', requestId,
+    scope: { type: 'family' }, body: { targetActorId: 999, allow: true, cookie: 'SECRET' } } as unknown as SecurityEvent);
+  const result = JSON.parse(lines[0]);
+  assert.equal(result.action, 'guide_edit_change');
+  assert.equal(result.outcome, 'denied');
+  assert.equal(result.requestId, requestId);
+  assert.deepEqual(result.scope, { type: 'family' });
+  assert.doesNotMatch(lines.join(''), /SECRET|targetActorId|body|cookie/);
+});

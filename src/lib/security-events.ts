@@ -4,7 +4,7 @@ import { createSecurityAlerts } from './security-alerts';
 
 export interface SecurityEvent {
   event: 'auth' | 'permission' | 'purge' | 'guide' | 'report';
-  action: 'login' | 'refresh' | 'revoke' | 'logout' | 'guide_edit_grant' | 'guide_edit_revoke' | 'raw_data_purge'
+  action: 'login' | 'refresh' | 'revoke' | 'logout' | 'access' | 'guide_edit_grant' | 'guide_edit_revoke' | 'guide_edit_change' | 'raw_data_purge'
     | 'guide_create' | 'guide_update' | 'guide_delete'
     | 'report_create' | 'report_replace' | 'report_version' | 'report_archive' | 'report_restore';
   outcome: 'success' | 'denied' | 'failure';
@@ -25,20 +25,27 @@ export function securityRequestId(value?: string | null): string {
 }
 let stderrInitialized = false;
 let stderrUnavailable = false;
+let stderrBackpressured = false;
+const maxStderrPendingBytes = 64 * 1024;
 export function securityStderr(line: string): void {
   if (!stderrInitialized) {
     stderrInitialized = true;
     // Writable pipe failures arrive as asynchronous events, outside a write() try/catch.
     process.stderr.on('error', () => { stderrUnavailable = true; });
+    process.stderr.on('drain', () => { stderrBackpressured = false; });
   }
-  if (!stderrUnavailable) process.stderr.write(line);
+  // Best effort: retain no application queue and drop while the collector is stalled.
+  // Bound even a single caller's line and account for other users of the same stream.
+  if (stderrUnavailable || stderrBackpressured || process.stderr.destroyed
+    || process.stderr.writableLength + Buffer.byteLength(line) > maxStderrPendingBytes) return;
+  if (!process.stderr.write(line)) stderrBackpressured = true;
 }
 export function securityDiagnostic(code: SecurityDiagnostic, stderr = securityStderr): void {
   try { stderr(JSON.stringify({ version: 1, event: 'security_diagnostic', code }) + '\n'); } catch { /* Logging must not change mutation outcomes. */ }
 }
 const actions = {
-  auth: ['login', 'refresh', 'revoke', 'logout'],
-  permission: ['guide_edit_grant', 'guide_edit_revoke'],
+  auth: ['login', 'refresh', 'revoke', 'logout', 'access'],
+  permission: ['guide_edit_grant', 'guide_edit_revoke', 'guide_edit_change'],
   purge: ['raw_data_purge'],
   guide: ['guide_create', 'guide_update', 'guide_delete'],
   report: ['report_create', 'report_replace', 'report_version', 'report_archive', 'report_restore'],

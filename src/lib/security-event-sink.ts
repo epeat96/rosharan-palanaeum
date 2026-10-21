@@ -4,6 +4,8 @@ import { isAbsolute, join, resolve } from 'node:path';
 
 interface JsonlOptions { directory: string; retentionDays?: number; maxBytes?: number; now?: () => number }
 const failure = () => new Error('Security audit sink unavailable');
+const maxLineBytes = 64 * 1024;
+const maxPendingBytes = 1024 * 1024;
 function ownedPrivate(stat: { uid: number; mode: number }, mode: number): boolean {
   return (typeof process.getuid !== 'function' || stat.uid === process.getuid()) && (stat.mode & 0o777) === mode;
 }
@@ -16,6 +18,7 @@ export function createJsonlSecuritySink(options: JsonlOptions): (line: string) =
   const directory = resolve(options.directory);
   let pending = Promise.resolve();
   let queued = 0;
+  let pendingBytes = 0;
   async function append(line: string) {
     try {
       await mkdir(directory, { recursive: true, mode: 0o700 });
@@ -30,7 +33,8 @@ export function createJsonlSecuritySink(options: JsonlOptions): (line: string) =
         const old = await lstat(path);
         if (old.isFile() && old.nlink === 1 && ownedPrivate(old, 0o600)) await unlink(path);
       }
-      const file = await open(join(directory, `security-${day}.jsonl`), constants.O_APPEND | constants.O_CREAT | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600);
+      // O_NONBLOCK prevents a substituted FIFO from hanging open before fstat can reject it.
+      const file = await open(join(directory, `security-${day}.jsonl`), constants.O_APPEND | constants.O_CREAT | constants.O_WRONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
       try {
         const stat = await file.stat();
         if (!stat.isFile() || stat.nlink !== 1 || !ownedPrivate(stat, 0o600) || stat.size + Buffer.byteLength(line) > maxBytes) throw failure();
@@ -40,10 +44,12 @@ export function createJsonlSecuritySink(options: JsonlOptions): (line: string) =
     } catch { throw failure(); }
   }
   return (line) => {
-    if (queued >= 256) return Promise.reject(failure());
+    const bytes = Buffer.byteLength(line);
+    if (bytes > maxLineBytes || queued >= 256 || pendingBytes + bytes > maxPendingBytes) return Promise.reject(failure());
     queued++;
+    pendingBytes += bytes;
     const result = pending.then(() => append(line));
-    pending = result.catch(() => {}).finally(() => { queued--; });
+    pending = result.catch(() => {}).finally(() => { queued--; pendingBytes -= bytes; });
     return result;
   };
 }

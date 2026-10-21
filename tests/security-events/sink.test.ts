@@ -92,3 +92,29 @@ test('JSONL burst bounds pending writes while preserving accepted event order', 
   assert.equal(records[0], '0');
   assert.equal(records.at(-1), '255');
 });
+
+test('JSONL pending UTF-8 bytes are bounded even before the event-count limit', async t => {
+  const root = await fixture(t);
+  const directory = join(root, 'private');
+  const sink = createJsonlSecuritySink({ directory, now: () => Date.UTC(2026, 9, 21) });
+  const line = 'é'.repeat(4095) + 'a\n'; // 8192 bytes, not 4097 characters.
+  const result = await Promise.allSettled(Array.from({ length: 130 }, () => sink(line)));
+  assert.equal(result.filter(r => r.status === 'fulfilled').length, 128);
+  assert.equal(result.filter(r => r.status === 'rejected').length, 2);
+  assert.equal((await stat(join(directory, 'security-2026-10-21.jsonl'))).size, 1048576);
+  await sink('recovered\n');
+  assert.ok((await readFile(join(directory, 'security-2026-10-21.jsonl'), 'utf8')).endsWith('recovered\n'));
+});
+
+test('JSONL rejects an oversized line without writing it and releases capacity after failures', async t => {
+  const root = await fixture(t);
+  const directory = join(root, 'private');
+  const sink = createJsonlSecuritySink({ directory, now: () => Date.UTC(2026, 9, 21) });
+  await assert.rejects(sink('x'.repeat(65536) + '\n'), { message: 'Security audit sink unavailable' });
+  await sink('safe\n');
+  await chmod(directory, 0o755);
+  await assert.rejects(sink('é'.repeat(32768)));
+  await chmod(directory, 0o700);
+  await sink('after failure\n');
+  assert.equal(await readFile(join(directory, 'security-2026-10-21.jsonl'), 'utf8'), 'safe\nafter failure\n');
+});
