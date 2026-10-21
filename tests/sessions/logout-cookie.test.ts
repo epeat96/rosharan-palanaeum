@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 process.env.NODE_ENV='development';process.env.JWT_SECRET='synthetic-signing-credential-for-sessions-only';process.env.TORN_LIMIT_MODE='single-instance';
+process.env.DATABASE_URL='postgresql://fixture:fixture@127.0.0.1:1/disposable';
 const {installUnitSessionFixture}=await import('../helpers/session-fixture');
 await installUnitSessionFixture();
 const {AstroCookies}=await import(new URL('../../node_modules/astro/dist/core/cookies/index.js',import.meta.url).href);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.NODE_ENV='development';process.env.JWT_SECRET='synthetic-signing-credential-for-sessions-only';process.env.TORN_LIMIT_MODE='single-instance';
+process.env.DATABASE_URL='postgresql://fixture:fixture@127.0.0.1:1/disposable';
 const {installUnitSessionFixture}=await import('../helpers/session-fixture');
 await installUnitSessionFixture();
 const {POST}=await import('../../src/pages/api/auth/login');
