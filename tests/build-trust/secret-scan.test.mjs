@@ -74,7 +74,8 @@ test('scanner can write Linux runner-owned reports with all capabilities dropped
   const report=run(['run','--rm','--network','none','--cap-drop','ALL','--read-only','-v',`${volume}:/fixture:ro`,'--entrypoint','cat',image,'/fixture/reports/secrets.json']);
   assert.equal(report.status,0);assert.deepEqual(JSON.parse(report.stdout),[]);
  } finally {
-  assert.equal(run(['volume','rm','--force',volume]).status,0,'synthetic Linux volume cleanup failed');
+  const cleanup=run(['volume','rm','--force',volume]);
   rmSync(cwd,{recursive:true,force:true});
+  assert.equal(cleanup.status,0,'synthetic Linux volume cleanup failed');
  }
 });

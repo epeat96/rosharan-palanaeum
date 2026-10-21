@@ -21,7 +21,9 @@ const layout=resolve('release-evidence',`.oci-${target}`);mkdirSync(layout,{recu
 const cache=resolve('release-evidence','.trivy-cache');mkdirSync(cache,{recursive:true});
 try {
  execFileSync('tar',['-xf',`${dir}/image.tar`,'-C',layout]);
- const scan=(format,output)=>run(['run','--rm','--cap-drop','ALL','--security-opt','no-new-privileges:true','-v',`${dir}:/reports`,'-v',`${layout}:/image:ro`,'-v',`${cache}:/root/.cache/`,inputs.trivy,'image','--input','/image','--scanners','vuln','--format',format,'--output',`/reports/${output}`,'--quiet']);
+ // The runner owns reports/cache; cap-drop ALL gives root no DAC override.
+ // Keep the writable cache outside root's private home for the runner UID.
+ const scan=(format,output)=>run(['run','--rm','--user',`${process.getuid()}:${process.getgid()}`,'--cap-drop','ALL','--security-opt','no-new-privileges:true','-v',`${dir}:/reports`,'-v',`${layout}:/image:ro`,'-v',`${cache}:/cache`,inputs.trivy,'image','--cache-dir','/cache','--input','/image','--scanners','vuln','--format',format,'--output',`/reports/${output}`,'--quiet']);
  scan('cyclonedx','sbom.cdx.json');
  scan('json','vulnerabilities.json');
  const result=spawnSync(process.execPath,['scripts/release-policy.mjs',`${dir}/vulnerabilities.json`,'.github/image-security-exceptions.json',target,`${dir}/policy.json`],{stdio:'inherit'});
