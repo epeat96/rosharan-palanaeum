@@ -84,8 +84,14 @@ Only immutable listed owned commits are integrated, in audit → API → session
 | war W1-W4 fix | `1d072bd07dc294bca026c3804f019d58a8a16db7` | `54f2eeae6b00d90df14194a4b2426b964b4b28de` |
 | war W1-W4 fix | `46ae266c5883362f2a54949071d8fea9f45cddc7` | `c272c6ca268eb94da72a924e1e7f96bd24b2601a` |
 | war W1-W4 fix report | `51d24ed6b7f6cb28aafee9009feacf9e83b3b166` | `cf6d8ad72cd69178e0c2ffd9c255dc2976d2f050` |
+| final B1/B2 fix wave | `9ed22fa505956f902f02a40abf5844806bf6d8bf` | `b2ddd5f7aed5efcb3f622d03653f306cad7c0293` |
+| final B1/B2 fix wave | `47625f4550e1e991e0a1254e60036d6f35094dcd` | `8c2a938c46e43dc2aa9482891bb7c1c99b97e6e9` |
+| final B1/B2 fix wave | `9267b3cfe89c8b02ae4a91f64d12ed0bc9f6fc86` | `dc2bd4006a50d62a119b38e6ed2048c1c40362fc` |
 
 ## Checkpoints
+
+- Final-wave B1/B2 candidates adopted only owned9ed22fa→47625f4→9267b3c, excluding source worker W prerequisite copies. Payout accept now validates displayed UUID/revision and compares under the existing row lock; confirm/correct preserve per-recipient revisions. Worker and web share actual runtime configuration/role validation before startup; healthcheck remains independent. Source owner is finishing root-library and late archive isolation plus narrow prerequisite fixture updates; no duplicate feature edits in integration.
+- Coordinator-requested automatic CI coverage: DB launcher sets FINAL_REVIEW_REAL_PG=1 only in db mode and serially runs both real payout-identity and bundled worker-role files after committed migration, alongside existing import/session-fence/shared-budget/runtime/report contracts. These fixtures create and remove only their own dynamic-loopback Docker PG resources; final integrated launcher execution pending final source wave.
 
 - Coordinator settled final-wave ownership in msg_10050816db00: integration owns only heading adapters for war/Dashboard/roster/admin; finalfixagent owns root index heading/verified edit controls, late archive acknowledgement isolation, payout accept identity/revision and runner role validation. Promoted roster/admin existing titles to h1 preserving classes and corrected obsolete roster localStorage-key comment. Root index script and feature logic remain untouched by integration. Actual production expectations now cover all five page groups plus blocked storage.
 
