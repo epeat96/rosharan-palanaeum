@@ -2,7 +2,7 @@
 
 Date: 2026-10-22
 
-Status: conversational design approved; written specification awaiting review.
+Status: written specification approved on 2026-10-22; implementation planning authorized with supervised parallel Orca worktrees and coordinated merging.
 
 ## Intent and approved direction
 
@@ -160,4 +160,4 @@ The implementation is accepted when the approved armored identity and original s
 
 ## Review checkpoint
 
-This document captures the approved conversational direction and makes its shared behavior explicit. Written-spec approval is the next checkpoint. After that review, produce the implementation plan and retain the user's requested supervised Orca worktree execution method.
+The user approved this written specification on 2026-10-22 and requested implementation using supervised parallel worktrees with coordinated merging. The implementation plan preserves that execution method and defines the shared interfaces and merge gates.
