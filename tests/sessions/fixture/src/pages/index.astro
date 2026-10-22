@@ -2,3 +2,8 @@
 import BaseLayout from '../../../../../src/layouts/BaseLayout.astro';
 ---
 <BaseLayout title="Fixture home"><h1>Fixture home</h1></BaseLayout>
+<script>
+  import { markPageReady } from '../../../../../src/lib/page-readiness';
+  // The synthetic home has no library controls to initialize.
+  markPageReady('guide-controls');
+</script>

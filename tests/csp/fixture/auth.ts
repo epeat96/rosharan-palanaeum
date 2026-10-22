@@ -4,6 +4,8 @@ export async function getUserAuth(request: Request) {
     ? { id: 714, name: 'CSP fixture member', factionId: 55523, position: 'Leader' } : null;
 }
 export const getRequestTornKey = async () => null;
+// Production CSP rendering has no development-role session notice.
+export const getRequestSession = async () => null;
 // Mirror the middleware request identity boundary without loading real auth/DB code.
 const requestIds = new WeakMap<Request, string>();
 export function authRequestId(request: Request): string {

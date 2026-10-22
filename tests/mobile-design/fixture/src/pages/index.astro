@@ -5,3 +5,8 @@ import Harness from '../../../harness';
 import '../../../theme.css';
 ---
 <BaseLayout title="Mobile fixture" activeNav="/war"><h1 class="text-2xl text-primary mb-6">War report</h1><Harness client:load payout={Astro.url.searchParams.get("payout") ?? "draft"} /></BaseLayout>
+<script>
+  import { markPageReady } from '../../../../../src/lib/page-readiness';
+  // This combined component fixture intentionally omits the library controls.
+  markPageReady('guide-controls');
+</script>
