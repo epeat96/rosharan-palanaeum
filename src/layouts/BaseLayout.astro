@@ -8,7 +8,9 @@ import ArchiveBackdrop, { type ArchiveScene } from '../components/ArchiveBackdro
 import UserProfile from '../components/UserProfile';
 import MobileNav from '../components/MobileNav.astro';
 import Sidebar from '../components/Sidebar.astro';
+import DevRoleNotice from '../components/DevRoleNotice.astro';
 import { getUserAuth } from '../lib/auth';
+import { isLocalDevelopment } from '../lib/dev-role';
 import { canManagePermissions, routePath } from '../lib/permissions';
 
 interface Props {
@@ -28,6 +30,7 @@ const {
 const authData = await getUserAuth(Astro.request);
 const isAuthenticated = !!authData;
 const isAdmin = canManagePermissions(authData);
+const showDevTools = isAuthenticated && isLocalDevelopment(Astro.request);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
   return Astro.redirect(`${base}/login`);
@@ -51,7 +54,7 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
     {!isAuthenticated ? <AuthGate client:load /> : <>
 
     <!-- Desktop Sidebar -->
-    <Sidebar activeNav={activeNav} isAdmin={isAdmin} />
+    <Sidebar activeNav={activeNav} isAdmin={isAdmin} showDevTools={showDevTools} />
 
     <!-- Main Content Area -->
     <div class="app-content flex-1 flex flex-col min-w-0">
@@ -66,6 +69,7 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
 
         <div class="app-effects"><EffectsExperience client:load /></div>
         <div class="background-view-slot" data-background-view-slot></div>
+        <DevRoleNotice request={Astro.request} />
 
         <!-- User profile -->
         <div class="app-profile min-w-0 lg:ml-auto">

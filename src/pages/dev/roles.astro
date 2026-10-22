@@ -29,6 +29,6 @@ const state = getDevRoleState(Astro.request, session.actualAuth)!;
       <button type="submit" class="btn btn-primary w-full sm:w-auto">Apply role</button>
     </form>
     <p class="text-sm">These controls are available only on localhost, 127.0.0.1, or ::1 in development. This page stays accessible when you select Member.</p>
-    <a class="link inline-flex items-center min-h-11" href={`${base}/`}>Return to dashboard</a>
+    <a class="link inline-flex items-center min-h-11" href={`${base}/tools/dashboard`}>Return to dashboard</a>
   </section>
 </BaseLayout>
