@@ -736,12 +736,12 @@ export default function WarReport() {
       )}
 
       <section
-        className="theme-panel card bg-base-300 border border-base-content/10 p-4 sm:p-6 space-y-3"
+        className="theme-panel theme-panel-body space-y-4 min-w-0"
         aria-labelledby="war-controls-heading"
       >
         <h2
           id="war-controls-heading"
-          className="text-lg font-cinzel text-primary"
+          className="theme-section-title"
         >
           1. Select a war or UTC range
         </h2>
@@ -750,7 +750,7 @@ export default function WarReport() {
           War ID overrides the manual range and uses the fetched outcome.
         </p>
         <div
-          className="theme-actions flex flex-wrap gap-2"
+          className="theme-actions flex flex-wrap gap-3"
           role="group"
           aria-label="UTC range presets"
         >
@@ -769,7 +769,7 @@ export default function WarReport() {
           <fieldset
             disabled={usingWarId || controlsLocked}
             aria-describedby="war-controls-range-help war-controls-range-error"
-            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 flex-1 min-w-0 disabled:opacity-60"
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 flex-1 min-w-0"
           >
             <legend className="sr-only">Manual UTC range</legend>
             {[
@@ -802,10 +802,10 @@ export default function WarReport() {
                 set: setEndTime,
               },
             ].map((field) => (
-              <div key={field.id} className="min-w-0">
+              <div key={field.id} className="theme-field">
                 <label
                   htmlFor={`war-controls-${field.id}`}
-                  className="block text-sm mb-1"
+                  className="text-sm"
                 >
                   {field.label}
                 </label>
@@ -822,8 +822,8 @@ export default function WarReport() {
               </div>
             ))}
           </fieldset>
-          <div className="lg:w-60 min-w-0">
-            <label htmlFor="war-controls-war-id" className="block text-sm mb-1">
+          <div className="theme-field lg:w-60">
+            <label htmlFor="war-controls-war-id" className="text-sm">
               War ID (optional override)
             </label>
             <input
@@ -857,9 +857,12 @@ export default function WarReport() {
         disabled={loadingReport || isSaving || Boolean(rangeError)}
         onBusyChange={setImportBusy}
       />
-      <section className="theme-panel space-y-3" aria-label="Load report">
-        <h2 className="text-lg font-cinzel text-primary">
-          2. Review the report
+      <section
+        className="theme-panel theme-panel-body space-y-4 min-w-0"
+        aria-label="Load report"
+      >
+        <h2 id="war-review-heading" className="theme-section-title">
+          3. Review the report
         </h2>
         <p className="text-sm">
           Load confirmed imported data at any stage. A report generated before
@@ -876,7 +879,7 @@ export default function WarReport() {
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="theme-status break-words"
+          className={statusMsg ? "theme-status break-words" : "break-words"}
         >
           {statusMsg}
         </div>
@@ -884,8 +887,8 @@ export default function WarReport() {
 
       {report && (
         <section className="space-y-4 min-w-0" aria-label="Loaded report">
-          <div className="theme-panel card bg-base-300 border border-base-content/10 p-4 space-y-3 min-w-0">
-            <h3 className="font-cinzel text-primary break-words">
+          <div className="theme-panel theme-panel-body space-y-4 min-w-0">
+            <h3 className="theme-section-title break-words">
               {currentReportName
                 ? `Viewing: ${currentReportName}`
                 : "Viewing Live Data"}
@@ -905,7 +908,7 @@ export default function WarReport() {
               </p>
             )}
             <div
-              className="theme-actions flex flex-wrap gap-2"
+              className="theme-actions flex flex-wrap gap-3"
               role="group"
               aria-label="Report view"
             >
@@ -974,7 +977,7 @@ export default function WarReport() {
               report.snapshotToken &&
               !historicalRevision && (
                 <div className="space-y-2">
-                  <label className="flex flex-col gap-1">
+                  <label className="theme-field">
                     {versionOrigin ? "New version name" : "Report name"}
                     <input
                       type="text"
@@ -1018,7 +1021,7 @@ export default function WarReport() {
                         payout history and requires the current revision. Rename
                         above to create a separate report.
                       </p>
-                      <div className="theme-actions flex flex-wrap gap-2">
+                      <div className="theme-actions flex flex-wrap gap-3">
                         <button
                           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
                           disabled={isSaving}
