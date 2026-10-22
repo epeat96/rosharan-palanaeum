@@ -107,6 +107,8 @@ Authenticated local development defaults to effective **Leader**. Open **Local d
 
 The armored command archive includes optional atmospheric particles, a targeting cursor, pointer-reactive light and background movement, scroll entrances, and hover/click feedback. A first-visit prompt asks whether to enable them; **Keep effects off**, Escape, or closing the prompt keeps the page still. The visible **Effects** switch on login and authenticated pages changes the choice immediately and remembers it in browser localStorage for that installation. Reduced-motion settings suppress decorative movement. The **eye icon** beside Effects hides the interface to view the current background; use the restore button or Escape to return with your form values and scroll position intact. This UI update needs no environment reset or database migration.
 
+Initial page content appears together after its session, data, background, and font checks settle. Translucent skeletons follow each page's layout; their breathing animation follows Effects and reduced-motion settings. Navigation, Effects, and the eye remain usable during loading. **Show available content** bypasses the wait; a stalled startup automatically reveals available content after 15 seconds and offers **Reload page**. Errors retain their normal retry controls. Later refreshes, imports, and polling do not hide the page again.
+
 ## Checks and schema development
 
 ```sh
