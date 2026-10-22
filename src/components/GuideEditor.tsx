@@ -1,3 +1,4 @@
+import { usePageReady } from '../lib/use-page-ready';
 import { useEffect, useRef, useState } from 'react';
 import { warControlsUrl } from '../lib/war-controls-state';
 import { createGuideDraft, guideDraftKey, pruneGuideDrafts, readGuideDraft, sameGuideFields,
@@ -17,6 +18,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
   const [recovery, setRecovery] = useState<GuideDraft | null>(null);
   const [identity, setIdentity] = useState<'checking' | 'ready' | 'expired' | 'changed' | 'denied' | 'unavailable'>('checking');
   const [draftChecked, setDraftChecked] = useState(false);
+  usePageReady('editor', identity !== 'checking');
   const [storageError, setStorageError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);

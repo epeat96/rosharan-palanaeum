@@ -50,6 +50,8 @@ function harness(base = '/') {
   const localRequire = createRequire(new URL('../../src/components/WarReport.tsx', import.meta.url));
   vm.runInNewContext(compiled, { module, exports: module.exports, URLSearchParams, Date, console, window:{location:{search:''},addEventListener(name:string,listener:any){const set=listeners.get(name)??new Set();set.add(listener);listeners.set(name,set);},removeEventListener(name:string,listener:any){listeners.get(name)?.delete(listener);}}, confirm: () => true, require(id: string) {
     if (id === 'react') return hooks;
+    // Loading is exercised with real React in tests/page-readiness/browser.mjs.
+    if (id.endsWith('/use-page-ready')) return { usePageReady() {} };
     if (id === '../lib/client-session') return {getSessionSnapshot:()=>({status:'loading',user:null}),subscribeSession:()=>()=>{}};
     if (id === '../lib/api-client') return { apiFetch: async (endpoint: string, options?: RequestInit) => {
       requests.push({ endpoint, options });

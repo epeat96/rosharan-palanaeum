@@ -1,9 +1,11 @@
+import { usePageReady } from '../lib/use-page-ready';
 import { useState } from 'react';
 import { useSession, logoutSession } from '../lib/client-session';
 import { warControlsUrl } from '../lib/war-controls-state';
 export default function UserProfile() {
   const session=useSession();const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const base=import.meta.env.BASE_URL;
+  usePageReady('session', session.status !== 'loading');
   async function leave() {
     setBusy(true);setError('');
     const result=await logoutSession();
