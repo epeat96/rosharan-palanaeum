@@ -4,6 +4,7 @@ import '../styles/app-shell.css';
 import AuthGate from '../components/AuthGate';
 import EffectsExperience from '../components/effects/EffectsExperience';
 import EffectsHead from '../components/effects/EffectsHead.astro';
+import BackgroundView from '../components/effects/BackgroundView.astro';
 import ArchiveBackdrop, { type ArchiveScene } from '../components/ArchiveBackdrop.astro';
 import UserProfile from '../components/UserProfile';
 import MobileNav from '../components/MobileNav.astro';
@@ -49,6 +50,7 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
   </head>
 
   <body class="archive-shell min-h-screen flex bg-base-200">
+    <BackgroundView />
     <ArchiveBackdrop scene={background} />
     <a href="#main-content" class="skip-link">Skip to content</a>
     {!isAuthenticated ? <AuthGate client:load /> : <>
