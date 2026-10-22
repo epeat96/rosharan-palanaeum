@@ -9,10 +9,13 @@ Orca run: `run_a085e81aec3a`.
 | --- | --- | --- | --- |
 | Local role tools | `local-role-tools` | `ctx_e50e00c4fd10` | Merged; worker released |
 | Background view and atmosphere | `reactive-atmosphere` | `ctx_5978bd570778` | Merged; worker released |
-| Page readiness and skeletons | `page-readiness` | `ctx_f2f712e46113` | Implementing |
-| Shell integration and verification | Main workspace, feature branch | Coordinator | Role/effects integrated; loading pending |
+| Page readiness and skeletons | `page-readiness` | `ctx_f2f712e46113` | Merged; worker released |
+| Shell integration and verification | Main workspace, feature branch | Coordinator | All initial workstreams integrated; final review fixes/refinement pending |
 | Independent role review | Main workspace, read-only | `ctx_516d8ae56083` | Approved; terminal reused for browser verification |
-| Isolated role browser verification | Main workspace, test files only | `ctx_d473ffbb99a0` | Root/subpath development/production matrix passed; report finishing |
+| Isolated role browser verification | Main workspace, test files only | `ctx_d473ffbb99a0` | 12-context matrix passed; worker released |
+| Combined source review | Main workspace, read-only | `ctx_bd3dc18f0ce3` | Three P2 findings; worker released |
+| Screenshot-matched skeleton geometry | `skeleton-geometry` | `ctx_5e6495075425` | Implementing user clarification and overflow fix |
+| Loading/motion/font integration fixes | `loading-motion-fixes` | `ctx_ddc3e0584ede` | Implementing confirmed review findings |
 
 ## Decisions and contracts
 
@@ -38,6 +41,18 @@ Orca run: `run_a085e81aec3a`.
 - Role browser tests passed 12 isolated development/production contexts across root/subpath, including native forms, no JavaScript, mobile320/desktop1440, cookie reload persistence, Member/actual reset, fresh-auth gates, remote Host rejection, production404 and ignored cookies. Evidence: `/tmp/living-archive-role-browser-evidence`.
 - Loading worker captured 88 loaded/skeleton reference images across 11 variants, two widths, root/subpath. Final merged rerun will add the dev screen and critical-asset readiness checks.
 - Shared-index note: coordinator commit `1602e54` included the role browser worker's already-staged tests/report with the README update. Work is preserved; worker was notified to verify that commit and finish its report. Subsequent coordinator commits wait for that worker's settlement.
+- Reinstalled the existing committed lockfile with `npm ci`: installed and locked Astro both 7.4.0. No dependency manifest, lockfile, environment, or Docker dependency volume changed.
+- Fresh combined verification on Astro 7.4.0: type check 0 errors/0 warnings/25 hints; full Node suite 1067 total, 971 passed, 96 gated skips, 0 failures; application production build passed.
+- Fresh actual-page loading matrix passed at root/subpath including 96 screenshots (12 variants × 2 widths × loaded/skeleton × 2 bases). The amended suite also passed background viewing while startup settles, followed by Escape restoring loaded content and eye focus.
+- Fresh role browser matrix passed all 12 contexts against the combined source.
+- Strict production CSP fixture passed root/subpath in report-only and enforce modes, including actual login/library hydration, controls/charts, guide search/navigation and rejection of unauthorized inline scripts.
+- Existing actual-shell compatibility matrix: 18/19 passed before geometry refinement. The enlarged-text failure reproduced in a focused run: 320px viewport, 352px scroll width, loading state, `.sk-eyebrow` extends x=32..352 because its unclamped 10rem width becomes 320px at 200% text. Diagnostic assertion committed in `32de92e`; fix belongs to skeleton geometry.
+
+## Final review findings and latest user clarification
+
+- Independent combined review `/tmp/living-archive-final-review.md`: three confirmed P2 findings, no new authentication/security bypass. Scroll discovery permanently marks hidden panels seen; content-only fonts do not start loading under `display:none`; skeleton eyebrow overflows at 200% text. First two belong to `loading-motion-fixes`; the third belongs to `skeleton-geometry`. Final acceptance waits for fixes and targeted re-review.
+- User explicitly clarified that each skeleton must use its fully loaded page screenshot as reference and match the actual overall shape. Geometry worker compares all real-rendered route/breakpoint pairs, improves panel/heading/field/table/card structure and dimensions, differentiates war report/new/edit variants, and considers known SSR empty states. A runtime screenshot bitmap is still excluded.
+- Geometry owns skeleton markup/CSS and shape-only PageLoading props/frontmatter. Fixer owns reactive effects, asset helper and PageLoading controller only; preserve both hunks at merge.
 
 ## Integration verification checklist
 
