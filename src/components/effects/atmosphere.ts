@@ -77,11 +77,13 @@ export function startAtmosphere(canvas: HTMLCanvasElement): () => void {
     } catch { fail(); }
   }
   function sync() {
-    win!.cancelAnimationFrame(frameId); frameId = 0;
-    marks = []; lastFrame = -Infinity;
     if (stopped) return;
-    clear();
-    if (!doc.hidden && !reduced.matches) frameId = win!.requestAnimationFrame(frame);
+    try {
+      win!.cancelAnimationFrame(frameId); frameId = 0;
+      marks = []; lastFrame = -Infinity;
+      clear();
+      if (!doc.hidden && !reduced.matches) frameId = win!.requestAnimationFrame(frame);
+    } catch { fail(); }
   }
   function mark(event: Event, spark: boolean) {
     const pointer = event as PointerEvent;
