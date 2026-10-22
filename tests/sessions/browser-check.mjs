@@ -23,7 +23,7 @@ for(const base of ['/','/library','/library/']) {
   try {
     await server.start();
     if(base==='/') {
-      const delayed=await browser.newContext();await seedEffectsOff(delayed,base);const delayedPage=await delayed.newPage();
+      const delayed=await browser.newContext();await seedEffectsOff(delayed,base);await delayed.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());const delayedPage=await delayed.newPage();
       let release;
       const barrier=new Promise(resolve=>{release=resolve;});
       await delayedPage.route('**/*AuthGate.tsx*',async route=>{await barrier;await route.continue();});
@@ -34,6 +34,7 @@ for(const base of ['/','/library','/library/']) {
       } finally {release();await delayed.close();}
     }
     const context=await browser.newContext({viewport:{width:320,height:780}});
+    await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
     await context.addInitScript(()=>{
       for(const name of ['localStorage','sessionStorage'])Object.defineProperty(window,name,{get(){throw new DOMException('Storage blocked','SecurityError');}});
     });
@@ -72,7 +73,7 @@ for(const base of ['/','/library','/library/']) {
     assert.equal(sent.some(request=>request.headers()['x-torn-apikey']),false);assert.deepEqual(errors,[]);
     await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Leader',outage:false}});
     await context.close();
-    const normal=await browser.newContext();await seedEffectsOff(normal,base);await normal.addInitScript(()=>Object.defineProperty(window,'BroadcastChannel',{value:undefined}));const normalPage=await normal.newPage();
+    const normal=await browser.newContext();await seedEffectsOff(normal,base);await normal.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());await normal.addInitScript(()=>Object.defineProperty(window,'BroadcastChannel',{value:undefined}));const normalPage=await normal.newPage();
     await normalPage.goto(origin+prefix+'/login');
     await normalPage.evaluate(()=>{localStorage.setItem('rosharan_torn_api_key','OLD_PERSISTED_KEY');localStorage.setItem('rosharan_auth_verified','true');});
     await normalPage.getByLabel('Torn API key',{exact:true}).fill('0123456789abcdef');await normalPage.getByRole('button',{name:'Verify & Enter'}).click();await normalPage.waitForURL(origin+prefix+'/');await normalPage.getByText('Fixture Archivist',{exact:true}).waitFor();

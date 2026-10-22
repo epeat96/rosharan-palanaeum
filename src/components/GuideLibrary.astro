@@ -18,7 +18,7 @@ const end = start + result.items.length - 1;
 ---
 <section aria-label="Guide library">
   <form method="get" action={resetUrl} class="theme-panel guide-library-search mb-6">
-    <div class="card-body theme-panel-body gap-4">
+    <div class="theme-panel-body flex flex-col gap-4">
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <div class="theme-field">
           <label for="guide-query" class="text-sm font-semibold">Search the archives</label>
@@ -56,7 +56,7 @@ const end = start + result.items.length - 1;
   </p>}
 
   {result.total === 0 ? <div class="theme-panel">
-    <div class="card-body theme-panel-body text-center items-center">
+    <div class="theme-panel-body flex flex-col text-center items-center">
       <p class="text-4xl mb-2" aria-hidden="true">📜</p>
       <h3 class="theme-section-title">{result.librarySize === 0 ? 'The Archives Await Your Wisdom' : 'No guides match these filters'}</h3>
       <p class="text-sm text-base-content/70">{result.librarySize === 0 ? 'No guides have been written yet. Add some from the admin panel to begin.' : 'Try different search words or another tag, or reset to browse every guide.'}</p>

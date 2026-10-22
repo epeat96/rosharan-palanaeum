@@ -11,7 +11,7 @@ const published = guidePublicationDate(guide.pubDate);
 const tags = (guide.tags ?? []).filter(tag => typeof tag === 'string');
 ---
 <article class="theme-panel guide-library-card h-full relative group">
-  <div class="card-body theme-panel-body">
+  <div class="theme-panel-body flex flex-col">
     <a href={guidePath} class="absolute inset-0 z-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={`Read ${guide.title}`}></a>
     <div class="relative z-10 pointer-events-none h-full flex flex-col">
       <div class="flex items-start justify-between gap-3 mb-3">

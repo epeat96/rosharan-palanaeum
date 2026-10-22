@@ -30,7 +30,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         stream?.on('data', data => { serverLogs = (serverLogs + data).slice(-10000); });
     const browser = await chromium.launch();
     let currentPage: Page | undefined;
-    const evidence = 'docs/superpowers/progress/integration-evidence';
+    const evidence = process.env.INTEGRATION_EVIDENCE_DIR || 'docs/superpowers/progress/integration-evidence';
     await mkdir(evidence, { recursive: true });
     const errors: string[] = [];
     const metrics: any[] = [];
@@ -271,6 +271,19 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         assert.equal(dash.status(), 200);
         const dashboard = await dash.json();
         assert.equal(dashboard.faction.id, 55523);
+        if (process.env.ARCHIVE_VISUAL_REVIEW === '1') {
+            const screens = [['library', '/'], ['guide-detail', '/guides/integration-disposable-guide'], ['roster', '/roster'], ['admin', '/admin'], ['dashboard', '/tools/dashboard'], ['accolades', `/war/accolades?reportId=${reportId}`]];
+            for (const width of [320, 1440]) for (const [name, path] of screens) {
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto(`${origin}${base}${path}`);
+                await page.waitForFunction(() => document.documentElement.dataset.effects === 'off');
+                await layout(page, `${name}-${width}-off`);
+                await page.getByRole('switch').click();
+                await page.waitForFunction(() => document.documentElement.dataset.effects === 'on');
+                await layout(page, `${name}-${width}-on`);
+                await page.getByRole('switch').click();
+            }
+        }
         for (const size of [{ width: 320, height: 780, name: '320' }, { width: 390, height: 844, name: '390' }, { width: 667, height: 320, name: 'landscape' }]) {
             await page.setViewportSize(size);
             await page.goto(`${origin}${base}/war`);

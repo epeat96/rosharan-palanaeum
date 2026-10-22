@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import '../styles/app-shell.css';
 import AuthGate from '../components/AuthGate';
+import EffectsExperience from '../components/effects/EffectsExperience';
 import UserProfile from '../components/UserProfile';
 import MobileNav from '../components/MobileNav.astro';
 import Sidebar from '../components/Sidebar.astro';
@@ -56,6 +57,8 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
             Rosharan Palanaeum
           </a>
         </div>
+
+        <div class="app-effects"><EffectsExperience client:load /></div>
 
         <!-- User profile -->
         <div class="app-profile min-w-0 lg:ml-auto">

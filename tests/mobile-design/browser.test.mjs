@@ -9,7 +9,7 @@ if(evidenceDir)mkdirSync(evidenceDir,{recursive:true});
 const evidence=[];
 function record(value){evidence.push(value);if(evidenceDir)writeFileSync(resolve(evidenceDir,'metrics.json'),JSON.stringify(evidence,null,2)+'\n');}
 const enabled = Boolean(process.env.MOBILE_BASE_URL);
-const base = process.env.MOBILE_BASE_URL || 'http://127.0.0.1:4606';
+const base = (process.env.MOBILE_BASE_URL || 'http://127.0.0.1:4606').replace(/\/$/, '');
 async function fixture(viewport = { width: 320, height: 740 }) {
  const browser = await chromium.launch({ headless: true });
  try {
@@ -24,7 +24,7 @@ async function fixture(viewport = { width: 320, height: 740 }) {
   if(url.pathname.includes('/api/')) return route.fulfill({ json: url.pathname.endsWith('/users/me') ? {id:999,name:'Synthetic long profile name',factionId:55523,position:'Leader',hasCredential:true,can_edit_guides:true,can_manage_payouts:true,can_manage_reports:true,can_manage_permissions:true} : url.pathname.endsWith('/admin/users') ? [] : {members: ['Okay','Traveling','Abroad','Hospital','Jail','Federal','Fallen'].map((state,i)=>({id:Number(url.pathname.match(/faction\/(\d+)/)?.[1] || 1)*100+i,name:state+' member',level:20,position:'Member',days_in_faction:4,is_on_wall:false,is_in_oc:false,status:{state,description:state},last_action:{status:'Offline',relative:'2 hours ago',timestamp:1}}))} });
   return route.continue();
  });
- const page = await context.newPage(); await page.goto(base); await page.getByText('Total Budget ($):',{exact:true}).waitFor();
+ const page = await context.newPage(); await page.goto(base+'/'); await page.getByText('Total Budget ($):',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Federal member',exact:true}).first().waitFor();
  return { browser, page };
  } catch (error) { await browser.close(); throw error; }
@@ -131,7 +131,7 @@ test('ready payout AX names contain the full visible phrase and member on mobile
   const {browser,page}=await fixture({width,height:900});try {
    const cdp=await page.context().newCDPSession(page);
    for(const [state,phrase] of [['accepted','Confirm paid'],['paid','Correct status']]) {
-    await page.goto(base+'?payout='+state);
+    await page.goto(base+'/?payout='+state);
     const action=page.getByRole('button').filter({hasText:new RegExp('^'+phrase+'$'),visible:true});
     await action.waitFor();
     await page.getByRole('button',{name:'Saved',exact:true}).waitFor();
@@ -162,7 +162,7 @@ test('payout pending, correction and error keyboard recovery preserve payment gu
    const held=new Promise(resolve=>{release=resolve;});started();await held;
    await route.fulfill({status:503,json:{error:'Synthetic uncertain response'}});
   });
-  await page.goto(base+'?payout=accepted');
+  await page.goto(base+'/?payout=accepted');
   const confirm=page.getByRole('button',{name:'Confirm paid for Kaladin Stormblessed',exact:true});await confirm.waitFor();await confirm.focus();await page.keyboard.press('Enter');
   await pending;
   const saving=page.getByRole('status').filter({hasText:'Saving payout change…'});await saving.waitFor();
@@ -179,7 +179,7 @@ test('payout pending, correction and error keyboard recovery preserve payment gu
   const reload=page.getByRole('button',{name:'Reload report',exact:true});await reload.focus();
   await Promise.all([page.waitForEvent('load'),page.keyboard.press('Enter')]);
   await confirm.waitFor();assert.equal(await confirm.isEnabled(),true);assert.equal(requests,1);
-  await page.goto(base+'?payout=paid');
+  await page.goto(base+'/?payout=paid');
   pending=new Promise(resolve=>{started=resolve;});
   const correct=page.getByRole('button',{name:'Correct status for Kaladin Stormblessed',exact:true});await correct.waitFor();await correct.focus();await page.keyboard.press('Enter');
   const reason=page.getByRole('textbox',{name:'Correction reason for Kaladin Stormblessed'});

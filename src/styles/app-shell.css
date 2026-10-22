@@ -1,5 +1,5 @@
 /* Local shell framing leaves the theme primitives and scroll containers overridable. */
-.archive-shell { isolation: isolate; }
+.archive-shell { isolation: isolate; background: var(--theme-surface-canvas); }
 .archive-shell .app-content { position: relative; z-index: 1; }
 .archive-sidebar, .app-header {
   border-color: var(--theme-separator);
@@ -20,4 +20,18 @@
 .guide-library-card:hover { border-color: var(--theme-border); }
 @media (min-width: 64rem) {
   .archive-shell #main-content { --theme-safe-spacing: 2rem; }
+}
+/* Effects stay in the content stacking context at z0. These wrappers must not
+   establish a context around the fixed canvas; raise the real content instead. */
+.app-effects, .app-effects > astro-island { display: contents; }
+.archive-shell #main-content, .archive-shell footer,
+.app-header > :not(.app-effects), .app-header .effects-switch,
+.app-header .effects-feedback { position: relative; z-index: 1; }
+.app-header .effects-feedback { flex: 1 1 100%; }
+.app-header .effects-switch { flex: 0 1 auto; max-width: 100%; }
+.archive-login .login-header { justify-content: flex-end; }
+.archive-login #main-content {
+  background: transparent;
+  min-height: calc(100dvh - 5rem - var(--theme-safe-top));
+  padding-bottom: max(1rem, var(--theme-safe-bottom));
 }

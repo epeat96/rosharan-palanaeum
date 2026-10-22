@@ -36,7 +36,7 @@ export default function AuthGate({ initiallyAuthenticated = false, returnTo = '/
   return <main id="main-content" tabIndex={-1} className="min-h-dvh w-full min-w-0 flex items-center justify-center p-4 sm:p-8 bg-base-200">
     <section className="w-full max-w-lg min-w-0 space-y-5" aria-labelledby="login-title">
       <div><p className="font-cinzel text-sm tracking-widest text-primary mb-2">Rosharan Palanaeum</p><h1 id="login-title" className="text-3xl font-bold header-title">Enter the archives</h1><p className="mt-2">For Rosharan Alliance, Vanguard and Citadel members.</p></div>
-      <form onSubmit={submit} className="card bg-base-100 border border-base-content/15 p-5 sm:p-6 space-y-4" aria-busy={!ready||busy}>
+      <form onSubmit={submit} className="theme-panel theme-panel-body space-y-4" aria-busy={!ready||busy}>
         <div><label htmlFor="auth-api-key-input" className="block font-semibold mb-2">Torn API key</label>
           <div className="flex min-w-0 flex-wrap gap-2"><input id="auth-api-key-input" type={visible?'text':'password'} value={key} onChange={event=>setKey(event.target.value)} className="input input-bordered min-w-0 w-full flex-1 text-base" style={{minHeight:44}} autoComplete="off" autoCapitalize="none" spellCheck={false} required disabled={!ready||busy} aria-invalid={!!error} aria-describedby={error?'login-error credential-notice':'credential-notice'} />
             <button type="button" onClick={()=>setVisible(value=>!value)} className="btn btn-ghost min-h-11" aria-controls="auth-api-key-input" aria-pressed={visible}>{visible?'Hide':'Show'} key</button></div>
