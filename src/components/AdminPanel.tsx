@@ -1,3 +1,4 @@
+import { usePageReady } from '../lib/use-page-ready';
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { FactionRosterStatus, useFactionRoster } from '../lib/roster-view-state';
 import { PermissionStore, readPermissions, writePermission } from '../lib/roster-permissions';
@@ -24,6 +25,7 @@ export default function AdminPanel() {
   ));
   const permissionState = useSyncExternalStore(permissions.subscribe, permissions.getSnapshot, permissions.getSnapshot);
   useEffect(() => { void permissions.reload(); }, [permissions]);
+  usePageReady('permissions', permissionState.ready || !!permissionState.error);
   const updating = Object.values(permissionState.pending).some(Boolean);
   const disabled = (member: Member) => {
     const state = permissions.getSnapshot();

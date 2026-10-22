@@ -1,3 +1,4 @@
+import { usePageReady } from '../lib/use-page-ready';
 import { useState, useCallback, useEffect, useRef } from "react";
 import { apiFetch } from "../lib/api-client";
 import { getSessionSnapshot, subscribeSession } from "../lib/client-session";
@@ -108,6 +109,10 @@ export default function WarReport() {
     "loading" | "ready" | "error"
   >("loading");
   const permissionRequest = useRef(0);
+  const [initialSourceSettled, setInitialSourceSettled] = useState(false);
+  usePageReady('war-permissions', permissionsStatus !== 'loading');
+  usePageReady('war-source', permissionsStatus === 'error' || initialSourceSettled);
+  usePageReady('war-imports', permissionsStatus === 'error');
   const [sessionIdentity, setSessionIdentity] = useState<string | null>(null);
   const sessionIdentityRef = useRef<string | null>(null);
   const knownAccount = useRef<string | null>(null);
@@ -544,7 +549,8 @@ export default function WarReport() {
           Number.isSafeInteger(Number(revision))
           ? Number(revision)
           : undefined,
-      );
+      ).finally(() => { if (mounted.current) setInitialSourceSettled(true); });
+    else setInitialSourceSettled(true);
   }, [permissionsStatus, loadSavedReport]);
 
   const saveReport = useCallback(

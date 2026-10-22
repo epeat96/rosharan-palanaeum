@@ -1,3 +1,4 @@
+import { usePageReady } from '../../lib/use-page-ready';
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api-client";
 export interface SavedReportEntry {
@@ -75,6 +76,7 @@ export function ReportHistory({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
+  usePageReady('war-history', status !== 'loading');
   const [retry, setRetry] = useState(0);
   const [message, setMessage] = useState("");
   const [confirm, setConfirm] = useState<string | null>(null);

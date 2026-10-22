@@ -1,3 +1,4 @@
+import { usePageReady } from '../../lib/use-page-ready';
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api-client";
 import {
@@ -87,6 +88,8 @@ export function ImportJobsPanel({
 }) {
   const [job, setJob] = useState<ImportJob | null>(null);
   const [connected, setConnected] = useState(false);
+  const [initialSettled, setInitialSettled] = useState(false);
+  usePageReady('war-imports', initialSettled);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [reconnect, setReconnect] = useState(0);
@@ -150,7 +153,9 @@ export function ImportJobsPanel({
       })
       .catch((err) => {
         if (current()) setError(err.message);
-      });
+      })
+      // Only the finite reconnect request participates; live polling below does not.
+      .finally(() => { if (current()) setInitialSettled(true); });
     return () => controller.abort();
   }, [reconnect, identityKey]);
   useEffect(() => {

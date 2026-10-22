@@ -1,3 +1,4 @@
+import { usePageReady } from '../../lib/use-page-ready';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DashboardData } from '../../lib/dashboard-types';
 import { DashboardRequestError, fetchDashboard } from '../../lib/dashboard-client';
@@ -12,6 +13,7 @@ export default function Dashboard({ base = '/' }: { base?: string }) {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [denied, setDenied] = useState(false);
+  usePageReady('dashboard', session.status !== 'loading' && !busy);
   const [now, setNow] = useState(Date.now);
   const controller = useRef<AbortController | null>(null);
   const href = (path: string) => warControlsUrl(base, path);

@@ -1,0 +1,714 @@
+{
+  "artifactRoot": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness",
+  "fixture": "actual application pages/shell with isolated synthetic auth/storage and network-level API responses",
+  "breakpoints": [
+    1440,
+    390
+  ],
+  "entries": [
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-login-1440-loaded.png",
+      "installation": "/",
+      "sha256": "9832cdddc0c885e10e21e9fa478b83ef7d105fa27455e0d3499ecb9daf459d2f"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-library-1440-loaded.png",
+      "installation": "/",
+      "sha256": "237ec520551c584bb8dca0db8172debf6e57d0e0ecb5320a1f64f46dcd340852"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-reading-1440-loaded.png",
+      "installation": "/",
+      "sha256": "03e16a89d7bf2b84457260e8466be588190b678ed36bc27960a852a0cedc2f19"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-new-1440-loaded.png",
+      "installation": "/",
+      "sha256": "e40679ab4667cbff383d7d6fe9c7b446307ca6f93095eda90a68ed8f4c3cd864"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-edit-1440-loaded.png",
+      "installation": "/",
+      "sha256": "fcf15230db41dabaea32601c611dae07c57428785d341f71087a084a20ff60d6"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-dashboard-1440-loaded.png",
+      "installation": "/",
+      "sha256": "2dd231dfd56fe6786399f4bce6d6672d56fc6d1a682cb05183ecbe91fef7852f"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-1440-loaded.png",
+      "installation": "/",
+      "sha256": "ad493e96414f094ffdd574a9d77e64a89bc5f464d6d733e8ddd61724152a94b6"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-deep-1440-loaded.png",
+      "installation": "/",
+      "sha256": "09b52a3d3227bb05523647b0906f348b6cd9705505f22d249d511121adef6f18"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-accolades-1440-loaded.png",
+      "installation": "/",
+      "sha256": "204a2cd2061b8b2835fe665ed9db7209a80542ac8659e9e6ee2ae2572c26b5cd"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-roster-1440-loaded.png",
+      "installation": "/",
+      "sha256": "bc8cfb281a176b88b006f4cd611995555991a69e245fae8780808af5979b0c2b"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-admin-1440-loaded.png",
+      "installation": "/",
+      "sha256": "78222ea477418a1a940764081cbd18634450e06f8cb8d48db5e9c5fc2dc63d98"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-login-390-loaded.png",
+      "installation": "/",
+      "sha256": "ba1b672ac235be47c682a686c63be62317fe310471538388034a4f9b6ee7552b"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-library-390-loaded.png",
+      "installation": "/",
+      "sha256": "34052515a01682ba6b65a051c8b4cf4bc4d50aa485f6da72e8743910bf694240"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-reading-390-loaded.png",
+      "installation": "/",
+      "sha256": "513458213a7192134703b7c0084029555d116f963e26a4d2a64d039cae340664"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-new-390-loaded.png",
+      "installation": "/",
+      "sha256": "b832ad3540a4f52b69cfa0b0828b2c2b3f84593a295d06a89b326df08fbf69d9"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-edit-390-loaded.png",
+      "installation": "/",
+      "sha256": "4a35ff8be4078e2668c64d6300d460328bd0e7fb37d19d557b0ec2a5aab7127c"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-dashboard-390-loaded.png",
+      "installation": "/",
+      "sha256": "0d3867ae8f2248898cc6cede6f10649b06f9b89d11758f4bbfc72077145e442e"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-390-loaded.png",
+      "installation": "/",
+      "sha256": "87766be8b606a7669f54bd91a26a590f0df909bfae754e89d7958475d95da472"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-deep-390-loaded.png",
+      "installation": "/",
+      "sha256": "d219e1955675dca446cc5170f2bbe1075acd9b61210d064b9c377209d781aa9c"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-accolades-390-loaded.png",
+      "installation": "/",
+      "sha256": "7c022af49ad05c92d7db73df0bbd7910a90e786c35c5d2b0697b1e36fe18a957"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-roster-390-loaded.png",
+      "installation": "/",
+      "sha256": "4b2d64ab71b749436063988d2073b4a215387ffa6c290cd7e0d1d284f4b8b576"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-admin-390-loaded.png",
+      "installation": "/",
+      "sha256": "b0f329dba0c7934feddd493daf9e21fb4c5e746927338ed43faa39be968a6ab8"
+    },
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-login-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "c800b31c7f4c8cf47430c51baeb83cc88dd5593cdb10ca2ba66bdc57a57a179a"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-library-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "762165b89282cd30d7cb5d3dc6fbee5888d5fb7ea2a8ea7e4f33869fc06dbaf1"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-reading-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "fa7b7ca4a164f5b15fe934573013dd8cdc5c6d38509d95f4f03e8abb44e4915d"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-new-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "bf3935c53f7930ccb5577e2e5749fd39f9d75f7af04d9e93715d3a1ee656be0a"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-edit-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "664ed73da04ffeb103e2b9e4b5639c3e9ca8730be5203202b747e6a0b84951da"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-dashboard-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "c419177ee4e1730d54b8af386052117e4d0bf3302a8dcc86d8831d9a44d75cc5"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "8f9b03c49b2130064915a1f70d820296b74d1bffb624efe47e10dfc898c51a7d"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-deep-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "8f9b03c49b2130064915a1f70d820296b74d1bffb624efe47e10dfc898c51a7d"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-accolades-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "d4cb83a57bdf7ca37cfa7df078e133305eefbd20462411cc0eacd4fbf24bc4d1"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-roster-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "ad48007a0be6ea040dc841a9f5260ebfe5920503dc2e16824a2efd2babe2a4b7"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-admin-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "8540110579509615dce3e6d11e2a8f634ed4691c0ee7dc363e92ca2f8e65f659"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-login-390-skeleton.png",
+      "installation": "/",
+      "sha256": "ce096654c4a713bd47b765c4418b3d9ba4ac09ae37b4b87050ec05dc08c6b3dc"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-library-390-skeleton.png",
+      "installation": "/",
+      "sha256": "ee6cedbefb38a614590c83507df49628c6bec4d7b67bf045fc8ad48f05a3afc2"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-reading-390-skeleton.png",
+      "installation": "/",
+      "sha256": "b8801d73b109db7a562c15251f0ccb4b27f3a85478b59488398e8196e2aeef64"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-new-390-skeleton.png",
+      "installation": "/",
+      "sha256": "7931338a25aab86428762adf94b32e77aa908b774c60b2fb51fbcb7204203af3"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-edit-390-skeleton.png",
+      "installation": "/",
+      "sha256": "7931338a25aab86428762adf94b32e77aa908b774c60b2fb51fbcb7204203af3"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-dashboard-390-skeleton.png",
+      "installation": "/",
+      "sha256": "2d57b3024408e8980c6026fcd95307c3d795b54d1c25f41e92e222f63f5468bb"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-390-skeleton.png",
+      "installation": "/",
+      "sha256": "2ec6aa65204f642910b0e907a944f49b0f2a7a81e93771e1a129d7f37838c1c1"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-deep-390-skeleton.png",
+      "installation": "/",
+      "sha256": "2ec6aa65204f642910b0e907a944f49b0f2a7a81e93771e1a129d7f37838c1c1"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-accolades-390-skeleton.png",
+      "installation": "/",
+      "sha256": "6b8952fd61efbad471214cfa8bdc815d68dd7303fcf459923af32ad96a49ad2a"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-roster-390-skeleton.png",
+      "installation": "/",
+      "sha256": "8c06f01799bdc8371a7bfef3f62e0788b30572a2f137b00cc07401767b1c123b"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-admin-390-skeleton.png",
+      "installation": "/",
+      "sha256": "369cec47551fa111ddda830efef8a83e877f492df5c9313be51c93943eeda8f3"
+    },
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-login-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "9832cdddc0c885e10e21e9fa478b83ef7d105fa27455e0d3499ecb9daf459d2f"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-library-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "237ec520551c584bb8dca0db8172debf6e57d0e0ecb5320a1f64f46dcd340852"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-reading-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "03e16a89d7bf2b84457260e8466be588190b678ed36bc27960a852a0cedc2f19"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-new-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "e40679ab4667cbff383d7d6fe9c7b446307ca6f93095eda90a68ed8f4c3cd864"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-edit-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "fcf15230db41dabaea32601c611dae07c57428785d341f71087a084a20ff60d6"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-dashboard-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "53ff22bbb36529586a9c2182582eab25109b1bbf9f51aceb1c4a027597ceba49"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "ad493e96414f094ffdd574a9d77e64a89bc5f464d6d733e8ddd61724152a94b6"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-deep-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "09b52a3d3227bb05523647b0906f348b6cd9705505f22d249d511121adef6f18"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-accolades-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "204a2cd2061b8b2835fe665ed9db7209a80542ac8659e9e6ee2ae2572c26b5cd"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-roster-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "06d5dfd2ef51581f31cd5fc955019ba597752bdd982630f1049c406caf4a4c1f"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-admin-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "b8556f891a4fcd5ef039468401fa5cea327f4d3777fdaf9c2ece27c94c40f0ff"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-login-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "ba1b672ac235be47c682a686c63be62317fe310471538388034a4f9b6ee7552b"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-library-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "34052515a01682ba6b65a051c8b4cf4bc4d50aa485f6da72e8743910bf694240"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-reading-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "513458213a7192134703b7c0084029555d116f963e26a4d2a64d039cae340664"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-new-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "b832ad3540a4f52b69cfa0b0828b2c2b3f84593a295d06a89b326df08fbf69d9"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-edit-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "4a35ff8be4078e2668c64d6300d460328bd0e7fb37d19d557b0ec2a5aab7127c"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-dashboard-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "0abb710d444e4239663b566e8d45df72c95df97e59ea1ef769788fd4da087038"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "87766be8b606a7669f54bd91a26a590f0df909bfae754e89d7958475d95da472"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-deep-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "d219e1955675dca446cc5170f2bbe1075acd9b61210d064b9c377209d781aa9c"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-accolades-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "7c022af49ad05c92d7db73df0bbd7910a90e786c35c5d2b0697b1e36fe18a957"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-roster-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "996693f05b26f0ae5d29d4d5b20aa0eb9be47f3a98daf3f5d3437d6de518581b"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "loaded",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-admin-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "effd950ea25d3b93dc032e5f8ce1693cbb18571aa7748c1188013ce347ae4a67"
+    },
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-login-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "c800b31c7f4c8cf47430c51baeb83cc88dd5593cdb10ca2ba66bdc57a57a179a"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-library-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "762165b89282cd30d7cb5d3dc6fbee5888d5fb7ea2a8ea7e4f33869fc06dbaf1"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-reading-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a408427b446e26000a7fae676d80c7da86c17a15cae33f2171e412da5e5dbbf0"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-new-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "664ed73da04ffeb103e2b9e4b5639c3e9ca8730be5203202b747e6a0b84951da"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-edit-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "bf3935c53f7930ccb5577e2e5749fd39f9d75f7af04d9e93715d3a1ee656be0a"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-dashboard-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "4125686a99900262990e9e1b884d69239b8a2b4f06e1458a630a0b3f1957afab"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "94f07800c68207a1f474f7b004573a7c6df7732de3f8b28c5053d4ab464a6b64"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-deep-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "94f07800c68207a1f474f7b004573a7c6df7732de3f8b28c5053d4ab464a6b64"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-accolades-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a118675b604f1653425eb1bc9ea9bbdf28405b2de69bbcccadd3b8d7b60ddb1d"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-roster-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "ad48007a0be6ea040dc841a9f5260ebfe5920503dc2e16824a2efd2babe2a4b7"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-admin-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "3d54e6d43877e63fd8567b383dff193d1563d377d3deb07070f1526c01dc583d"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-login-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "ce096654c4a713bd47b765c4418b3d9ba4ac09ae37b4b87050ec05dc08c6b3dc"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-library-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "f7d48ddceef53b64674139c4f9dd5bbac0a9540df910da3d477bba56f2b46baa"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-reading-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "1e3598d3536b5658360a6af63e1d8d2ad675e4312a08bf5af369677ab22b6237"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-new-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "7931338a25aab86428762adf94b32e77aa908b774c60b2fb51fbcb7204203af3"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-edit-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "7931338a25aab86428762adf94b32e77aa908b774c60b2fb51fbcb7204203af3"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-dashboard-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "2d57b3024408e8980c6026fcd95307c3d795b54d1c25f41e92e222f63f5468bb"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "2ec6aa65204f642910b0e907a944f49b0f2a7a81e93771e1a129d7f37838c1c1"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-deep-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "2ec6aa65204f642910b0e907a944f49b0f2a7a81e93771e1a129d7f37838c1c1"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-accolades-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "6b8952fd61efbad471214cfa8bdc815d68dd7303fcf459923af32ad96a49ad2a"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-roster-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "8c06f01799bdc8371a7bfef3f62e0788b30572a2f137b00cc07401767b1c123b"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "skeleton",
+      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-admin-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "fbbcd05b9a97f69a85c668c6cbafe2538b81c5120055ca67cff6fb339cac9954"
+    }
+  ]
+}

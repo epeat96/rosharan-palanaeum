@@ -1,0 +1,37 @@
+---
+import type { PageLoadingKind } from '../../lib/page-readiness';
+interface Props { kind: PageLoadingKind }
+const { kind } = Astro.props;
+const rows = Array.from({ length: 5 });
+const cards = Array.from({ length: kind === 'accolades' ? 3 : 6 });
+---
+<div class:list={['page-skeleton', `page-skeleton--${kind}`]} aria-hidden="true">
+  <div class="sk-heading"><i class="sk-line sk-eyebrow"></i><i class="sk-line sk-title"></i><i class="sk-line sk-subtitle"></i></div>
+  {kind === 'login' ? <>
+    <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><i class="sk-field"></i><i class="sk-field sk-button"></i></div>
+    <div class="sk-stack">{rows.map(() => <i class="sk-line"></i>)}</div>
+  </> : kind === 'editor' ? <div class="sk-panel sk-stack sk-editor">
+    <i class="sk-line sk-title"></i><i class="sk-line"></i><i class="sk-line"></i>
+    {Array.from({ length: 4 }).map(() => <div class="sk-stack sk-field-group"><i class="sk-line sk-short"></i><i class="sk-field"></i></div>)}
+    <i class="sk-line sk-short"></i><i class="sk-chart sk-textarea"></i><i class="sk-field sk-button"></i>
+  </div> : kind === 'reading' ? <div class="sk-panel sk-stack sk-article">
+    <i class="sk-line sk-title"></i><i class="sk-line sk-subtitle"></i><i class="sk-line sk-subtitle"></i>
+    {Array.from({ length: 3 }).map(() => <div class="sk-stack sk-paragraph"><i class="sk-line sk-short"></i>{rows.map(() => <i class="sk-line"></i>)}</div>)}
+  </div> : kind === 'dashboard' ? <>
+    <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><i class="sk-line"></i><i class="sk-field sk-button"></i><i class="sk-line sk-short"></i></div>
+    <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><i class="sk-chart sk-status"></i><div class="sk-grid sk-grid-three">{[0,1,2].map(() => <div class="sk-stack"><i class="sk-line sk-short"></i><i class="sk-number"></i></div>)}</div><i class="sk-line"></i></div>
+    <div class="sk-grid sk-grid-two">{[0,1].map(() => <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><i class="sk-line"></i><i class="sk-field sk-button"></i>{rows.map(() => <i class="sk-line"></i>)}</div>)}</div>
+  </> : kind === 'war' ? <>
+    <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><i class="sk-line"></i><div class="sk-grid sk-grid-three">{[0,1,2,3,4,5].map(() => <div class="sk-stack"><i class="sk-line sk-short"></i><i class="sk-field"></i></div>)}</div></div>
+    {[0,1].map(() => <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><i class="sk-line"></i><i class="sk-field sk-button"></i></div>)}
+    <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><div class="sk-grid sk-grid-two">{[0,1,2,3].map(() => <i class="sk-field"></i>)}</div>{rows.map(() => <i class="sk-line"></i>)}</div>
+  </> : kind === 'roster' || kind === 'admin' ? <div class:list={['sk-stack', { 'sk-admin': kind === 'admin' }]}>
+    <div class="sk-panel sk-grid sk-grid-three">{[0,1,2].map(() => <div class="sk-stack"><i class="sk-line"></i><i class="sk-number"></i></div>)}</div>
+    <div class="sk-grid sk-grid-three">{[0,1,2].map(() => <div class="sk-panel sk-stack"><i class="sk-line"></i><i class="sk-line"></i><i class="sk-line sk-short"></i></div>)}</div>
+    <div class="sk-panel sk-grid sk-grid-three">{[0,1,2].map(() => <i class="sk-field"></i>)}</div>
+    {kind === 'admin' ? <div class="sk-panel sk-stack">{cards.map(() => <div class="sk-table-row"><i class="sk-line"></i><i class="sk-line"></i><i class="sk-line sk-short"></i><i class="sk-check"></i></div>)}</div> : <div class="sk-grid sk-grid-three">{cards.map(() => <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><i class="sk-line"></i><i class="sk-line"></i></div>)}</div>}
+  </div> : kind === 'accolades' ? <div class="sk-grid sk-grid-three">{cards.map(() => <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i>{[0,1].map(() => <div class="sk-award"><i class="sk-number"></i><div class="sk-stack"><i class="sk-line"></i><i class="sk-line"></i><i class="sk-line"></i></div></div>)}</div>)}</div> : kind === 'dev' ? <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><i class="sk-line"></i><i class="sk-field"></i><i class="sk-field sk-button"></i></div> : <>
+    <div class="sk-panel sk-stack"><div class="sk-grid sk-grid-three">{[0,1,2].map(() => <div class="sk-stack"><i class="sk-line sk-short"></i><i class="sk-field"></i></div>)}</div><i class="sk-line"></i><i class="sk-field sk-button"></i></div>
+    <div class="sk-grid sk-grid-three">{cards.slice(0,3).map(() => <div class="sk-panel sk-stack"><i class="sk-line sk-short"></i><i class="sk-line"></i><i class="sk-line"></i><i class="sk-line sk-short"></i></div>)}</div>
+  </>}
+</div>
