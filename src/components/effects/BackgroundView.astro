@@ -1,0 +1,22 @@
+---
+import '../../styles/background-view.css';
+---
+<!-- Mount once directly inside body; the controller places the eye in the header slot. -->
+<archive-background-view>
+  <button type="button" class="background-view-open" data-background-open hidden aria-label="View background" title="View background">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
+  <button type="button" class="background-view-restore" data-background-restore hidden aria-label="Restore interface" title="Restore interface (Escape)">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m9 6-6 6 6 6M3 12h12a5 5 0 0 1 5 5"/></svg>
+    <span class="effects-sr-only">Restore interface (Escape)</span>
+  </button>
+</archive-background-view>
+<script>
+  import { mountBackgroundView } from './background-view';
+  class ArchiveBackgroundView extends HTMLElement {
+    private stop?: () => void;
+    connectedCallback() { this.stop ??= mountBackgroundView(this); }
+    disconnectedCallback() { this.stop?.(); this.stop = undefined; }
+  }
+  if (!customElements.get('archive-background-view')) customElements.define('archive-background-view', ArchiveBackgroundView);
+</script>
