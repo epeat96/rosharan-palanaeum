@@ -49,9 +49,14 @@ try {
         assert.equal((await login.allHeaders())[mode === 'enforce' ? 'content-security-policy-report-only' : 'content-security-policy'], undefined);
         assert.equal(await page.locator('meta[http-equiv="content-security-policy"]').count(), 0, 'No second enforcing meta policy');
         await page.locator('#auth-api-key-input').waitFor();
+        const presentationAsset = await page.locator('script[data-effects-key]').getAttribute('src');
+        assert.ok(new URL(presentationAsset, origin).pathname.startsWith(`${prefix}/`), 'Pre-paint effects script respects the installation base');
+        assert.equal((await context.request.get(new URL(presentationAsset, origin).href)).status(), 200);
+        assert.equal(await page.locator('html').getAttribute('data-effects-choice'), 'off');
         assert.equal(await page.getByRole('switch').count(), 1, 'Actual standalone login has one effects integration');
         await page.getByRole('switch').click();
         await page.waitForFunction(() => document.documentElement.dataset.effectsMotion === 'on');
+        assert.equal(await page.locator('html').getAttribute('data-effects-choice'), 'on');
         await page.locator('.effects-atmosphere').waitFor({ state: 'attached' });
         const cursorAsset = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--effects-cursor-url').match(/url\(["']?([^"')]+)/)[1]);
         assert.ok(new URL(cursorAsset, origin).pathname.startsWith(`${prefix}/`));

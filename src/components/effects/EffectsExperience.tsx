@@ -23,6 +23,11 @@ export default function EffectsExperience({ basePath = import.meta.env.BASE_URL 
   const cursor = on && environment.fine && !environment.forced && !rendererFailed;
 
   useEffect(() => {
+    // Preserve the pre-paint saved indicator until the store has read storage.
+    if (ready) document.documentElement.dataset.effectsChoice = on ? 'on' : 'off';
+  }, [ready, on]);
+
+  useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const fine = window.matchMedia('(pointer: fine) and (hover: hover)');
     const forced = window.matchMedia('(forced-colors: active)');
@@ -84,9 +89,9 @@ export default function EffectsExperience({ basePath = import.meta.env.BASE_URL 
     if (!dialogRef.current?.open && store.getSnapshot().choice === 'unknown') store.choose('off');
   }
   return <div className="effects-experience" data-effects-ready={ready}>
-    <button ref={switchRef} type="button" className="effects-switch" role="switch" aria-checked={on}
+    <button ref={switchRef} type="button" className="effects-switch" role="switch" aria-checked={on} aria-label={`Effects: ${on ? 'On' : 'Off'}`}
       onClick={() => store.choose(on ? 'off' : 'on')}>
-      Effects: {on ? 'On' : 'Off'}
+      Effects: <span className="effects-switch-state" aria-hidden="true"><span className="effects-state-on">On</span><span className="effects-state-off">Off</span></span>
     </button>
     <span role="status" className={snapshot.persistenceError ? 'effects-feedback' : 'effects-sr-only'}>
       {snapshot.persistenceError ? 'Effects apply to this page but could not be saved. You may be asked again on another page.' : ready ? `Effects ${on ? 'on' : 'off'}.` : ''}

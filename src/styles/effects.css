@@ -13,7 +13,13 @@
 .effects-switch:focus-visible, .effects-dialog button:focus-visible {
   outline: 2px solid var(--theme-focus, var(--color-secondary)); outline-offset: 3px;
 }
-.effects-switch[aria-checked="true"] { box-shadow: inset 3px 0 var(--color-primary); }
+/* Both labels reserve the same width; the head script restores their saved presentation. */
+.effects-switch-state { display: inline-grid; }
+.effects-switch-state > span { grid-area: 1 / 1; }
+.effects-state-on { visibility: hidden; }
+html[data-effects-choice="on"] .effects-state-on { visibility: visible; }
+html[data-effects-choice="on"] .effects-state-off { visibility: hidden; }
+html[data-effects-choice="on"] .effects-switch { box-shadow: inset 3px 0 var(--color-primary); }
 .effects-feedback { display: block; max-width: 32rem; font: .875rem/1.5 var(--theme-font-ui); color: var(--theme-text-body); }
 .effects-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .effects-dialog {
@@ -63,4 +69,4 @@ html[data-effects-motion="on"] .effects-switch { transition: box-shadow 160ms ea
 }
 }
 @media (prefers-reduced-motion: reduce) { html[data-effects-motion="on"] .effects-switch { transition: none; } .effects-seam { display: none; } }
-@media (forced-colors: active) { .effects-seam { display: none; } .effects-switch[aria-checked="true"] { border-style: double; border-width: 3px; } }
+@media (forced-colors: active) { .effects-seam { display: none; } html[data-effects-choice="on"] .effects-switch { border-style: double; border-width: 3px; } }

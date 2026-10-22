@@ -167,7 +167,7 @@ test('effects consent, persistence, media eligibility, cursor and failure recove
     const still = await context({ javaScriptEnabled: false }, 'on');
     // With JS disabled, init scripts do not run; the server-rendered output is independently still.
     const ssr = await still.newPage(); await ssr.goto(base.href);
-    assert.equal(await ssr.getByRole('switch').textContent(), 'Effects: Off');
+    assert.equal((await ssr.getByRole('switch').innerText()).replace(/\s+/g, ' '), 'Effects: Off');
     assert.equal(await ssr.locator('canvas, dialog[open]').count(), 0);
     assert.notEqual(await ssr.locator('html').getAttribute('data-effects-cursor'), 'on');
     await still.close();

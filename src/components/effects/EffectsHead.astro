@@ -1,0 +1,7 @@
+---
+import '../../styles/effects.css';
+import presentationUrl from './effects-presentation.js?url&no-inline';
+import { effectsStorageKey } from '../../lib/effects-preference';
+---
+<!-- Restore presentation before body paint; eligibility and consent remain owned by React. -->
+<script is:inline src={presentationUrl} data-effects-key={effectsStorageKey(import.meta.env.BASE_URL)}></script>

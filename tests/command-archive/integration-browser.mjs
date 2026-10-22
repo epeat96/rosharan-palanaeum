@@ -28,6 +28,47 @@ async function fixture(width, choice = 'off') {
   return { browser, context, page: await context.newPage() };
 }
 
+test('saved effects state and control geometry survive navigation before hydration', { skip: !enabled || process.env.ARCHIVE_SHARED_ONLY === '1', timeout: 60000 }, async () => {
+  for (const choice of ['on', 'off']) {
+    const { browser, context, page } = await fixture(390, choice);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+      for (const path of ['login', 'war', 'shared']) {
+        let release;
+        const held = new Promise(resolve => { release = resolve; });
+        const holdHydration = async route => { await held; await route.continue(); };
+        await context.route('**/src/components/effects/EffectsExperience.tsx*', holdHydration);
+        try {
+          await page.goto(`${base.href.replace(/\/$/, '')}/${path}`, { waitUntil: 'domcontentloaded' });
+          const toggle = page.getByRole('switch');
+          await toggle.waitFor();
+          assert.equal(await page.locator('.effects-experience').getAttribute('data-effects-ready'), 'false');
+          const measure = () => toggle.evaluate(el => {
+            const rect = el.getBoundingClientRect(), style = getComputedStyle(el);
+            return { text: el.innerText.replace(/\s+/g, ' ').trim(), width: rect.width, height: rect.height,
+              background: style.backgroundColor, border: style.borderColor, shadow: style.boxShadow };
+          });
+          const before = await measure();
+          assert.equal(before.text, choice === 'on' ? 'Effects: On' : 'Effects: Off', `${path}: saved state is visible before React loads`);
+          assert.equal(await page.locator('.effects-atmosphere, .effects-seam, dialog[open]').count(), 0);
+          assert.notEqual(await page.locator('html').getAttribute('data-effects-cursor'), 'on');
+          release();
+          await page.locator('.effects-experience[data-effects-ready="true"]').waitFor();
+          await page.waitForFunction(choice => document.documentElement.dataset.effects === choice, choice);
+          assert.deepEqual(await measure(), before, `${path}: hydration must not change the visible switch`);
+          assert.equal(await toggle.getAttribute('aria-checked'), String(choice === 'on'));
+          assert.equal(await page.evaluate(key => localStorage.getItem(key), key), choice);
+        } finally {
+          release();
+          await context.unroute('**/src/components/effects/EffectsExperience.tsx*', holdHydration);
+        }
+      }
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  }
+});
+
 async function operateEnlargedSwitch(page, choice, reduced = false) {
   const toggle = page.getByRole('switch');
   await page.evaluate(() => document.documentElement.style.fontSize = '200%');
