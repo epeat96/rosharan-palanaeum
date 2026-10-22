@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/app-shell.css';
 import AuthGate from '../components/AuthGate';
 import UserProfile from '../components/UserProfile';
 import MobileNav from '../components/MobileNav.astro';
@@ -38,7 +39,7 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
   </head>
 
-  <body class="min-h-screen flex bg-base-200">
+  <body class="archive-shell min-h-screen flex bg-base-200">
     <a href="#main-content" class="skip-link">Skip to content</a>
     {!isAuthenticated ? <AuthGate client:load /> : <>
 

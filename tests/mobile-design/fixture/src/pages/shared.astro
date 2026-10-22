@@ -1,0 +1,9 @@
+---
+import BaseLayout from '../../../../../src/layouts/BaseLayout.astro';
+import GuideLibrary from '../../../../../src/components/GuideLibrary.astro';
+const guides = [{ slug: 'field-manual', title: 'Field manual', description: 'Faction doctrine and operational records.', content: 'Synthetic field manual.', author: 'Archive fixture', pubDate: Date.UTC(2026, 9, 22), tags: ['war'], featured: true }];
+---
+<BaseLayout title="Shared archive fixture" activeNav="/">
+  <h1 class="header-title text-3xl mb-6">Info &amp; Guides</h1>
+  <GuideLibrary guides={guides} searchParams={Astro.url.searchParams} base={import.meta.env.BASE_URL} />
+</BaseLayout>

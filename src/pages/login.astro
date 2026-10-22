@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/app-shell.css';
 import AuthGate from '../components/AuthGate';
 import { getUserAuth } from '../lib/auth';
 import { safeReturnTarget } from '../lib/return-target';
@@ -10,5 +11,5 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <!doctype html>
 <html lang="en" data-theme="rosharan">
   <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" /><meta name="description" content="Sign in to the Rosharan archives." /><title>Sign in | Rosharan Palanaeum</title><link rel="icon" href={`${base}/favicon.svg`} /></head>
-  <body><AuthGate returnTo={returnTo} client:load /></body>
+  <body class="archive-shell archive-login"><a href="#main-content" class="skip-link">Skip to content</a><AuthGate returnTo={returnTo} client:load /></body>
 </html>

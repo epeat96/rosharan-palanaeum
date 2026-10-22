@@ -1,3 +1,4 @@
+import { seedEffectsOff } from '../helpers/effects-consent.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -25,6 +26,7 @@ try {
       server.stderr.on('data', value => { logs = (logs + value).slice(-15000); });
       const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
       try {
+        await seedEffectsOff(context, base);
         let ready = false;
         for (let attempt = 0; attempt < 100; attempt++) {
           if (server.exitCode !== null) break;

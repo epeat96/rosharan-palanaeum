@@ -1,3 +1,4 @@
+import { seedEffectsOff, dismissEffectsConsent } from '../helpers/effects-consent.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -61,6 +62,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         }
         assert.ok(ready, 'standalone readiness');
         const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        await seedEffectsOff(context, base);
         await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
         await context.addInitScript(() => { (window as any).__csp = []; document.addEventListener('securitypolicyviolation', event => { (window as any).__csp.push({ directive: event.effectiveDirective, disposition: event.disposition }); }); });
         const page = await context.newPage();
@@ -189,6 +191,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         const blockedPage = await blocked.newPage();
         blockedPage.on('pageerror', error => errors.push(error.message));
         await blockedPage.goto(`${origin}${base}/`);
+        await dismissEffectsConsent(blockedPage);
         await blockedPage.getByRole('link', { name: 'Add New Guide', exact: true }).waitFor();
         await blockedPage.getByRole('link', { name: 'Edit Integration edited guide', exact: true }).waitFor({ state: 'visible' });
         await layout(blockedPage, 'library-blocked-storage-320');

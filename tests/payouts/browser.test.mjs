@@ -1,3 +1,4 @@
+import { seedEffectsOff } from '../helpers/effects-consent.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const enabled=process.env.RUN_PAYOUT_BROWSER==='1';
@@ -13,6 +14,7 @@ test('current payout view hides member controls, preserves rejected drafts and n
  try{
  for(const width of [1280,390]){
   const context=await browser.newContext({viewport:{width,height:900}});
+  await seedEffectsOff(context, base.pathname);
   let capability=false,status=400,mutations=0;
   await context.addInitScript(()=>{localStorage.setItem('rosharan_auth_verified','true');localStorage.setItem('rosharan_player_name','Synthetic leader');});
   await context.route('**/*',route=>{

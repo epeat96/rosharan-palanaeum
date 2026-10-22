@@ -1,3 +1,4 @@
+import { seedEffectsOff } from '../helpers/effects-consent.mjs';
 // Reuses the supported mobile fixture; no server/login/JWT harness here.
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -17,6 +18,7 @@ test('shared theme computed contrast, readability, tokens, reduced motion and ke
   try {
     for (const width of [1280, 320]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+      await seedEffectsOff(context, base.pathname);
       await context.addInitScript(() => {
         localStorage.setItem('rosharan_auth_verified', 'true');
         localStorage.setItem('rosharan_player_name', 'Theme Fixture');

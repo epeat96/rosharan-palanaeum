@@ -1,3 +1,4 @@
+import { seedEffectsOff } from '../helpers/effects-consent.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -13,6 +14,7 @@ async function fixture(viewport = { width: 320, height: 740 }) {
  const browser = await chromium.launch({ headless: true });
  try {
  const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
+ await seedEffectsOff(context, new URL(base).pathname);
  await context.addInitScript(() => {
   localStorage.setItem('rosharan_auth_verified','true'); localStorage.setItem('rosharan_player_name','Synthetic long profile name'); localStorage.setItem('rosharan_torn_api_key','synthetic-key');
  });
@@ -203,7 +205,7 @@ test('standalone sign-in has one main/h1, named controls and keyboard error reco
  const {browser,page}=await fixture({width:320,height:480});try {
   await page.route('**/api/auth/login',route=>route.fulfill({status:401,json:{error:'Synthetic refusal'}}));
   await page.goto(base+'/login');
-  await page.locator('astro-island[component-url*="AuthGate"]:not([ssr])').waitFor();
+  await page.locator('astro-island[component-url*="AuthGate"]:not([ssr])').waitFor({state:'attached'});
   const input=page.getByLabel('Torn API key',{exact:true});await input.waitFor();
   assert.equal(await page.getByRole('main').count(),1);assert.equal(await page.locator('h1').count(),1);assert.equal(await page.locator('[aria-modal]').count(),0);assert.equal(await page.getByRole('navigation').count(),0);
   await page.keyboard.press('Tab');await page.keyboard.press('Enter');assert.equal(await page.locator('main').evaluate(el=>el===document.activeElement),true);

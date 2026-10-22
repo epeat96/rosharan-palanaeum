@@ -1,3 +1,4 @@
+import { seedEffectsOff, dismissEffectsConsent } from '../helpers/effects-consent.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {randomBytes} from 'node:crypto';
@@ -22,7 +23,7 @@ for(const base of ['/','/library','/library/']) {
   try {
     await server.start();
     if(base==='/') {
-      const delayed=await browser.newContext();const delayedPage=await delayed.newPage();
+      const delayed=await browser.newContext();await seedEffectsOff(delayed,base);const delayedPage=await delayed.newPage();
       let release;
       const barrier=new Promise(resolve=>{release=resolve;});
       await delayedPage.route('**/*AuthGate.tsx*',async route=>{await barrier;await route.continue();});
@@ -39,7 +40,7 @@ for(const base of ['/','/library','/library/']) {
     const page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.stack??error.message));
     const sent=[];page.on('request',request=>{if(request.url().includes('/api/'))sent.push(request);});
     const deep=`${prefix}/guides/deep?name=Named%20War&tab=details`;
-    await page.goto(origin+deep);await page.getByRole('button',{name:'Verify & Enter'}).waitFor();
+    await page.goto(origin+deep);await dismissEffectsConsent(page);await page.getByRole('button',{name:'Verify & Enter'}).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('returnTo'),deep);
     assert.equal(await page.getByRole('main').count(),1);assert.equal(await page.getByRole('heading',{level:1}).count(),1);assert.equal(await page.getByRole('dialog').count(),0);
     assert.ok((await page.getByLabel('Torn API key',{exact:true}).boundingBox()).height>=44);
@@ -47,21 +48,21 @@ for(const base of ['/','/library','/library/']) {
     await page.getByLabel('Torn API key',{exact:true}).fill('invalid-fixture');await page.getByRole('button',{name:'Verify & Enter'}).click();
     await page.getByRole('alert').waitFor();assert.equal(new URL(page.url()).searchParams.get('returnTo'),deep);
     await page.getByLabel('Torn API key',{exact:true}).fill('0123456789abcdef');await page.getByRole('button',{name:'Verify & Enter'}).click();
-    await page.waitForURL(origin+deep);await page.getByText('Fixture Archivist',{exact:true}).waitFor();await page.getByRole('link',{name:'Add New Guide'}).waitFor();
+    await page.waitForURL(origin+deep);await dismissEffectsConsent(page);await page.getByText('Fixture Archivist',{exact:true}).waitFor();await page.getByRole('link',{name:'Add New Guide'}).waitFor();
     assert.ok((await page.getByLabel('Replace Torn API key').boundingBox()).height>=44);
     const cookie=(await context.cookies()).find(cookie=>cookie.name==='rosharan_jwt');assert.ok(cookie?.httpOnly);assert.ok(!cookie.value.includes('0123456789abcdef'));
     const payload=JSON.parse(Buffer.from(cookie.value.split('.')[1],'base64url'));assert.equal(payload.iss,'rosharan-palanaeum');assert.equal(payload.apiKey,undefined);
-    const second=await context.newPage();await second.goto(origin+deep);await second.getByText('Fixture Archivist',{exact:true}).waitFor();
+    const second=await context.newPage();await second.goto(origin+deep);await dismissEffectsConsent(second);await second.getByText('Fixture Archivist',{exact:true}).waitFor();
     await page.getByLabel('Unsaved work').fill('Keep this unsaved draft');
     await page.getByRole('button',{name:'Simulate forbidden action'}).click();await page.getByRole('link',{name:'Verify session'}).waitFor();
     assert.equal(await page.getByRole('link',{name:'Add New Guide'}).count(),0);assert.equal(await page.getByLabel('Unsaved work').inputValue(),'Keep this unsaved draft');
-    await page.reload();await page.getByText('Fixture Archivist',{exact:true}).waitFor();
+    await page.reload();await dismissEffectsConsent(page);await page.getByText('Fixture Archivist',{exact:true}).waitFor();
     await page.route('**/api/auth/logout',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":"offline fixture"}'}));
     await page.getByRole('button',{name:'Leave',exact:true}).click();await page.getByRole('alert').filter({hasText:'server session may still be active'}).waitFor();assert.ok(page.url().includes('/guides/deep'));
     await page.unroute('**/api/auth/logout');await page.getByRole('button',{name:'Retry sign-out'}).click();await page.waitForURL(origin+prefix+'/login');
-    await second.getByRole('link',{name:'Verify session'}).waitFor();assert.equal(await second.getByRole('link',{name:'Add New Guide'}).count(),0);
+    await dismissEffectsConsent(page);await second.getByRole('link',{name:'Verify session'}).waitFor();assert.equal(await second.getByRole('link',{name:'Add New Guide'}).count(),0);
     assert.equal((await fetch(origin+prefix+'/api/users/me',{headers:{cookie:`rosharan_jwt=${cookie.value}`}})).status,401);
-    await page.getByLabel('Torn API key',{exact:true}).fill('fedcba9876543210');await page.getByRole('button',{name:'Verify & Enter'}).click();await page.waitForURL(origin+prefix+'/');await page.getByText('Second Archivist',{exact:true}).waitFor();
+    await page.getByLabel('Torn API key',{exact:true}).fill('fedcba9876543210');await page.getByRole('button',{name:'Verify & Enter'}).click();await page.waitForURL(origin+prefix+'/');await dismissEffectsConsent(page);await page.getByText('Second Archivist',{exact:true}).waitFor();
     await second.getByText('Second Archivist',{exact:true}).waitFor();
     const demote=await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Member'}});assert.ok(demote.ok());
     await pool.query('UPDATE sessions SET verified_at=$1 WHERE revoked_at IS NULL',[Date.now()-300001]);
@@ -71,7 +72,7 @@ for(const base of ['/','/library','/library/']) {
     assert.equal(sent.some(request=>request.headers()['x-torn-apikey']),false);assert.deepEqual(errors,[]);
     await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Leader',outage:false}});
     await context.close();
-    const normal=await browser.newContext();await normal.addInitScript(()=>Object.defineProperty(window,'BroadcastChannel',{value:undefined}));const normalPage=await normal.newPage();
+    const normal=await browser.newContext();await seedEffectsOff(normal,base);await normal.addInitScript(()=>Object.defineProperty(window,'BroadcastChannel',{value:undefined}));const normalPage=await normal.newPage();
     await normalPage.goto(origin+prefix+'/login');
     await normalPage.evaluate(()=>{localStorage.setItem('rosharan_torn_api_key','OLD_PERSISTED_KEY');localStorage.setItem('rosharan_auth_verified','true');});
     await normalPage.getByLabel('Torn API key',{exact:true}).fill('0123456789abcdef');await normalPage.getByRole('button',{name:'Verify & Enter'}).click();await normalPage.waitForURL(origin+prefix+'/');await normalPage.getByText('Fixture Archivist',{exact:true}).waitFor();

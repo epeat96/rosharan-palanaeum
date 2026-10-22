@@ -218,7 +218,7 @@ export default function RosterView() {
         ].map(({ label, value, icon }) => (
           <div key={label} className="stat place-items-center">
             <div className="stat-figure text-primary"><Icon name={icon as IconName} /></div>
-            <div className="stat-title font-cinzel text-xs">{label}</div>
+            <div className="stat-title text-sm">{label}</div>
             <div className="stat-value text-primary text-2xl">{value}</div>
           </div>
         ))}
@@ -227,8 +227,9 @@ export default function RosterView() {
       <FactionRosterStatus factions={factions} retry={ids => { void store.refresh(ids); }} />
 
       {/* ── Controls ── */}
-      <div className="theme-actions mb-5">
-        {/* Search */}
+      <div className="theme-actions roster-controls mb-6">
+        <div className="theme-field roster-search-field">
+        <label htmlFor="roster-search" className="text-sm font-semibold">Search members</label>
         <input
           type="text"
           className="input input-bordered input-sm flex-1 min-w-0 w-full sm:w-auto"
@@ -238,6 +239,10 @@ export default function RosterView() {
           aria-label="Search members"
           id="roster-search"
         />
+        </div>
+
+        <div className="theme-field roster-faction-field">
+        <label htmlFor="roster-faction-filter" className="text-sm font-semibold">Filter by faction</label>
 
         <select
           id="roster-faction-filter"
@@ -249,6 +254,7 @@ export default function RosterView() {
           <option value="">All factions</option>
           {ROSTER_FACTIONS.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
+        </div>
 
         {/* Sort buttons */}
         <div className="flex gap-1.5 flex-wrap">
@@ -289,7 +295,7 @@ export default function RosterView() {
               <div key={position}>
                 {/* Group heading */}
                 <div className="theme-actions mb-3">
-                  <h3 className="font-cinzel text-xs tracking-widest uppercase text-primary">
+                  <h3 className="theme-section-title">
                     {position}
                   </h3>
                   <div className="flex-1 h-px bg-base-content/10" />
