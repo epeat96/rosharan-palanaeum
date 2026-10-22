@@ -19,6 +19,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <a href="#main-content" class="skip-link">Skip to content</a>
     <header class="app-header login-header theme-safe-inline theme-safe-top">
       <div class="app-effects"><EffectsExperience client:load /></div>
+      <div class="background-view-slot" data-background-view-slot></div>
     </header>
     <AuthGate returnTo={returnTo} client:load />
   </body>

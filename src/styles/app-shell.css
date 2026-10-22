@@ -29,6 +29,8 @@
 .app-header .effects-feedback { position: relative; z-index: 1; }
 .app-header .effects-feedback { flex: 1 1 100%; }
 .app-header .effects-switch { flex: 0 1 auto; max-width: 100%; }
+.background-view-slot { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.background-view-slot:empty { display: none; }
 .archive-login .login-header { justify-content: flex-end; }
 .archive-login #main-content {
   background: transparent;
