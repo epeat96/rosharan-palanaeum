@@ -4,6 +4,7 @@ import { recordSecurityEvent } from './lib/security-events';
 import { apiError, isPublicRoute, jsonResponse, routePath, serverError } from './lib/permissions';
 import { applyCsp } from './lib/csp-policy.mjs';
 import { safeReturnTarget } from './lib/return-target';
+import { isLocalDevelopment } from './lib/dev-role';
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const requestId = authRequestId(context.request);
@@ -11,6 +12,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Reject lookalikes/outside-base paths before auth redirects or private route loading.
   const outsideBase = Boolean(base) && context.url.pathname !== base && !context.url.pathname.startsWith(`${base}/`);
   const path = routePath(context.url.pathname, base);
+  const unavailableDevRoute = ['/dev/roles', '/api/dev/role'].includes(path) && !isLocalDevelopment(context.request);
   const publicRoute = !outsideBase && (path === '/api/csp-report' || isPublicRoute(path, import.meta.env.DEV));
   const privateResponse = !publicRoute || path === '/login' || path.startsWith('/api/auth/');
   let auth: Awaited<ReturnType<typeof getUserAuth>> = null;
@@ -26,7 +28,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
   try {
-    if (outsideBase) {
+    if (outsideBase || unavailableDevRoute) {
       response = apiError('Not found', 404, requestId);
     } else {
       // Session resolution can fail when its repository is unavailable. Keep it
