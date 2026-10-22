@@ -71,8 +71,8 @@ const defeatUrl = new URL(currentUrl.toString());
 defeatUrl.searchParams.set('isVictory', 'false');
 ---
 
-<BaseLayout title="War Accolades" description="Rosharan Alliance — War Accolades" activeNav="/war">
-  <div class="max-w-6xl mx-auto px-4 py-8">
+<BaseLayout title="War Accolades" description="Rosharan Alliance — War Accolades" activeNav="/war" background="accolades">
+  <div class="max-w-6xl mx-auto">
     
     <div class="theme-actions mb-8 justify-between">
       <a href={`${base}/war`} class="btn btn-ghost btn-sm shrink-0">
@@ -124,9 +124,9 @@ defeatUrl.searchParams.set('isVictory', 'false');
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {assignedData.map((member) => (
           <div class="theme-panel overflow-hidden">
-            <div class="p-4 sm:p-6">
+            <div class="theme-panel-body">
               
-              <h3 class="card-title text-lg font-cinzel text-primary mb-4 flex items-center gap-3 border-b border-base-content/10 pb-2">
+              <h3 class="theme-section-title mb-4 flex items-center gap-3 border-b border-base-content/10 pb-2">
                 {member.memberName}
               </h3>
 

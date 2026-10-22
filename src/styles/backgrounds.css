@@ -1,0 +1,27 @@
+/* Static page art sits below content and opt-in effects, and never intercepts input. */
+.archive-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--theme-surface-canvas); }
+.archive-backdrop picture, .archive-backdrop img { display: block; width: 100%; height: 100%; }
+.archive-backdrop img { object-fit: cover; object-position: center top; }
+.archive-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(12 16 21 / .38), rgb(12 16 21 / .55)); }
+
+/* The credential explanation needs the same quiet reading surface as the form. */
+.archive-login #main-content > section { position: relative; isolation: isolate; }
+.archive-login #main-content > section::before {
+  content: ''; position: absolute; inset: -1rem; z-index: -1; pointer-events: none;
+  border: 1px solid var(--theme-separator); border-radius: .75rem;
+  background: rgb(12 16 21 / .88); box-shadow: var(--theme-shadow-raised);
+}
+
+/* Payouts is a section within a war report rather than a separate route. */
+.archive-payout-panel {
+  background-image: linear-gradient(180deg, rgb(12 16 21 / .55), rgb(23 31 40 / .96) 20rem), url('../assets/backgrounds/payouts-landscape.webp');
+  background-size: cover; background-position: center top; background-repeat: no-repeat;
+}
+@media (orientation: portrait) {
+  .archive-payout-panel { background-image: linear-gradient(180deg, rgb(12 16 21 / .55), rgb(23 31 40 / .96) 20rem), url('../assets/backgrounds/payouts-portrait.webp'); }
+}
+@media (forced-colors: active) {
+  .archive-backdrop { display: none; }
+  .archive-payout-panel { background-image: none; }
+  .archive-login #main-content > section::before { background: Canvas; }
+}

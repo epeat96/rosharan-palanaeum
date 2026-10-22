@@ -33,7 +33,7 @@ const htmlContent = renderGuideMarkdown(guide.content);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<BaseLayout title={guide.title} description={guide.description} activeNav="/guides">
+<BaseLayout title={guide.title} description={guide.description} activeNav="/guides" background="guide-entry">
 
   <article class="max-w-3xl mx-auto">
     <!-- Breadcrumbs -->
@@ -45,7 +45,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </ul>
     </div>
 
-    <div class="theme-panel card bg-base-100 p-5 sm:p-8">
+    <div class="theme-panel theme-panel-body">
       <div class="flex items-center justify-center gap-3 mb-4">
         <!-- Featured badge -->
         {guide.featured && (

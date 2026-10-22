@@ -82,7 +82,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
   return (
     <div className="theme-panel-raised p-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary">
+        <h3 className="theme-section-title">
           <Icon name="swords" /> Member Attacks &amp; Score
         </h3>
         <button
@@ -146,11 +146,11 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                   key={col.key}
                   scope="col"
                   aria-sort={sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className={`font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary whitespace-nowrap ${col.key === 'member' ? 'text-left' : 'text-right'}`}
+                  className={`text-sm font-semibold whitespace-nowrap ${col.key === 'member' ? 'text-left' : 'text-right'}`}
                 >
                   <button type="button" onClick={() => requestSort(col.key)}
                     aria-label={`${col.label}: sort ${sortConfig?.key === col.key && sortConfig.direction === 'asc' ? 'descending' : 'ascending'}`}
-                    className={`min-h-11 min-w-11 px-2 w-full cursor-pointer text-inherit uppercase tracking-inherit ${col.key === 'member' ? 'text-left' : 'text-right'} ${tableControlFocus}`}>
+                    className={`min-h-11 min-w-11 px-2 w-full cursor-pointer text-inherit normal-case tracking-normal ${col.key === 'member' ? 'text-left' : 'text-right'} ${tableControlFocus}`}>
                     {col.label}
                     <span aria-hidden="true">{sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕'}</span>
                   </button>

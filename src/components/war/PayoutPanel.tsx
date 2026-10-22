@@ -296,7 +296,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   const validBudget = budgetInput !== '' && isPayoutInteger(budget) && isPayoutInteger(totalAmount) && isPayoutInteger(remainder);
 
   if (!canManagePayouts) return (
-    <div className="theme-panel p-4 mt-6 theme-data">
+    <div className="theme-panel archive-payout-panel p-4 mt-6 theme-data">
       <h3 className="font-['Cinzel',serif] text-primary mb-4"><Icon name="coins" /> Payout Distribution</h3>
       <p role="status" className="text-sm theme-text-muted">{permissionStatus === 'loading' ? 'Checking payout permissions…' : permissionStatus === 'error' ? 'Payout permissions could not be verified.' : 'Only faction leadership can manage payouts.'}</p>
       {permissionStatus === 'error' && <button className="btn btn-sm btn-ghost" onClick={verifyCapability}>Retry permissions</button>}
@@ -311,7 +311,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   );
 
   return (
-    <div className="theme-panel p-4 mt-6 theme-data">
+    <div className="theme-panel archive-payout-panel p-4 mt-6 theme-data">
       <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary mb-4">
         <Icon name="coins" /> Payout Distribution
       </h3>

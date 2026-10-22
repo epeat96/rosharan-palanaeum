@@ -48,7 +48,7 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap gap-3 justify-between items-center mb-4">
-        <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary"><Icon name="heart" /> Member Revives</h3>
+        <h3 className="theme-section-title"><Icon name="heart" /> Member Revives</h3>
         <button type="button" aria-label="Export member revives CSV" className={`btn btn-primary btn-sm min-h-11 ${tableControlFocus}`} onClick={onExportCsv}>
           Export CSV
         </button>
@@ -76,11 +76,11 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
                   key={col.key}
                   scope="col"
                   aria-sort={sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className={`font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary whitespace-nowrap ${col.align === 'left' ? 'text-left' : 'text-right'}`}
+                  className={`text-sm font-semibold whitespace-nowrap ${col.align === 'left' ? 'text-left' : 'text-right'}`}
                 >
                   <button type="button" onClick={() => requestSort(col.key)}
                     aria-label={`${col.label}: sort ${sortConfig?.key === col.key && sortConfig.direction === 'asc' ? 'descending' : 'ascending'}`}
-                    className={`min-h-11 min-w-11 px-2 w-full cursor-pointer text-inherit uppercase tracking-inherit ${col.align === 'left' ? 'text-left' : 'text-right'} ${tableControlFocus}`}>
+                    className={`min-h-11 min-w-11 px-2 w-full cursor-pointer text-inherit normal-case tracking-normal ${col.align === 'left' ? 'text-left' : 'text-right'} ${tableControlFocus}`}>
                     {col.label}
                     <span aria-hidden="true">{sortConfig?.key === col.key ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕'}</span>
                   </button>

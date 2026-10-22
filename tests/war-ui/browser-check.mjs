@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
-const base = (process.env.BASE_PATH || "/").replace(/\/$/, "");
-const origin = "http://127.0.0.1:4607";
+const fixtureUrl = new URL(
+  process.env.WAR_UI_BASE_URL ||
+  "http://127.0.0.1:4607" + (process.env.BASE_PATH || "/"),
+);
+const base = fixtureUrl.pathname.replace(/\/$/, "");
+const origin = fixtureUrl.origin;
 const browser = await chromium.launch({ headless: true });
 const stage = (status) => ({
   status,
@@ -213,7 +217,7 @@ try {
     } else throw Error(`Unmocked ${request.method()} ${path}`);
     await route.fulfill({ status, headers, body: JSON.stringify(data) });
   });
-  await page.goto(origin + base + "/");
+  await page.goto(fixtureUrl.href);
   await page
     .getByRole("region", { name: "Import progress", exact: true })
     .waitFor();

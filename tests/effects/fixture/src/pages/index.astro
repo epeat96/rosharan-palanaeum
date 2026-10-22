@@ -1,0 +1,39 @@
+---
+import '../../../../../src/styles/global.css';
+import EffectsExperience from '../../../../../src/components/effects/EffectsExperience';
+---
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Isolated effects fixture</title></head>
+<body>
+  <header><EffectsExperience client:load /></header>
+  <main class="theme-panel fixture-content">
+    <h1>Command archive effects fixture</h1>
+    <p id="ordinary">Readable operational records.</p>
+    <label>Field notes <input id="notes" /></label>
+    <textarea aria-label="Resizable notes"></textarea>
+    <button id="action" class="btn">Record action</button><output id="count">0</output>
+    <button id="disabled" class="btn" disabled>Disabled action</button>
+    <fieldset disabled><button id="fieldset-disabled" class="btn">Disabled by fieldset</button></fieldset>
+    <button id="aria-disabled" class="btn" aria-disabled="true">Unavailable action</button>
+    <div id="resize" style="cursor: ew-resize">Resize handle</div>
+    <button id="utility-resize" class="cursor-col-resize">Resize columns</button>
+    <button id="class-resize" class="fixture-resize">Resize records</button>
+    <button id="drag" draggable="true">Draggable record</button>
+    <button id="editable" contenteditable="true">Editable record</button>
+    <div id="explicit-grab" style="cursor: grab">Grab record</div>
+    <button id="open-dialog">Open record dialog</button>
+    <dialog id="record-dialog"><p>Record details</p><form method="dialog"><button>Close record dialog</button></form></dialog>
+  </main>
+  <script>
+    let count = 0;
+    document.querySelector('#action')?.addEventListener('click', () => { document.querySelector('#count')!.textContent = String(++count); });
+    document.querySelector('#open-dialog')?.addEventListener('click', () => { document.querySelector<HTMLDialogElement>('#record-dialog')!.showModal(); });
+  </script>
+</body></html>
+<style is:global>
+  body { margin: 0; min-height: 100vh; background: var(--theme-surface-canvas); color: var(--theme-text-body); }
+  header { padding: 1rem; }
+  .fixture-content { position: relative; z-index: 1; margin: 1rem auto; padding: 1.5rem; max-width: 54rem; }
+  .fixture-content > :not(dialog) { display: block; margin-block: 1rem; }
+  .fixture-resize { cursor: ns-resize; }
+  input, button, textarea { min-height: 44px; font-size: 16px; }
+</style>

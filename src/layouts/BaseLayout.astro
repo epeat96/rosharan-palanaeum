@@ -1,6 +1,10 @@
 ---
 import '../styles/global.css';
+import '../styles/app-shell.css';
 import AuthGate from '../components/AuthGate';
+import EffectsExperience from '../components/effects/EffectsExperience';
+import EffectsHead from '../components/effects/EffectsHead.astro';
+import ArchiveBackdrop, { type ArchiveScene } from '../components/ArchiveBackdrop.astro';
 import UserProfile from '../components/UserProfile';
 import MobileNav from '../components/MobileNav.astro';
 import Sidebar from '../components/Sidebar.astro';
@@ -11,12 +15,14 @@ interface Props {
   title: string;
   description?: string;
   activeNav?: string;
+  background?: ArchiveScene;
 }
 
 const {
   title,
   description = 'The Rosharan Palanaeum — Knowledge base and utility dashboard for the Rosharan Alliance faction.',
   activeNav = '',
+  background = 'guides',
 } = Astro.props;
 
 const authData = await getUserAuth(Astro.request);
@@ -36,9 +42,11 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
     <meta name="description" content={description} />
     <title>{title} | Rosharan Palanaeum</title>
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <EffectsHead />
   </head>
 
-  <body class="min-h-screen flex bg-base-200">
+  <body class="archive-shell min-h-screen flex bg-base-200">
+    <ArchiveBackdrop scene={background} />
     <a href="#main-content" class="skip-link">Skip to content</a>
     {!isAuthenticated ? <AuthGate client:load /> : <>
 
@@ -55,6 +63,8 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
             Rosharan Palanaeum
           </a>
         </div>
+
+        <div class="app-effects"><EffectsExperience client:load /></div>
 
         <!-- User profile -->
         <div class="app-profile min-w-0 lg:ml-auto">

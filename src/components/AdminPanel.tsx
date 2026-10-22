@@ -52,8 +52,8 @@ export default function AdminPanel() {
   }, {});
 
   return (
-    <div className="theme-panel p-4 sm:p-6 max-w-4xl mx-auto">
-      <h3 className="text-xl font-bold mb-6 text-center font-['Cinzel',serif] text-primary tracking-wider uppercase">
+    <div className="theme-panel theme-panel-body max-w-4xl mx-auto">
+      <h3 className="theme-section-title mb-6">
         Faction Member Permissions
       </h3>
       

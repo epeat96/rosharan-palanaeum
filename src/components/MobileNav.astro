@@ -12,7 +12,7 @@ const tabs = [
   { href: `${base}/`, label: 'Guides', icon: 'book' as const },
   { href: `${base}/tools/dashboard`, label: 'Dash', icon: 'dashboard' as const },
   { href: `${base}/roster`, label: 'Roster', icon: 'users' as const },
-  { href: `${base}/war`, label: 'War', icon: 'swords' as const },
+  { href: `${base}/war`, label: 'War', icon: 'targeting' as const },
   { href: `${base}/admin`, label: 'Admin', icon: 'settings' as const, adminOnly: true },
 ];
 
@@ -44,7 +44,7 @@ function isTabActive(href: string) {
         ]}
       >
         <Icon name={icon} />
-        <span class="dock-label text-xs font-cinzel  mt-0.5">{label}</span>
+        <span class="dock-label text-xs mt-0.5">{label}</span>
       </a>
     );
   })}

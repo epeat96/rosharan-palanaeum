@@ -4,3 +4,10 @@ export async function getUserAuth(request: Request) {
     ? { id: 714, name: 'CSP fixture member', factionId: 55523, position: 'Leader' } : null;
 }
 export const getRequestTornKey = async () => null;
+// Mirror the middleware request identity boundary without loading real auth/DB code.
+const requestIds = new WeakMap<Request, string>();
+export function authRequestId(request: Request): string {
+  const id = requestIds.get(request) ?? crypto.randomUUID();
+  requestIds.set(request, id);
+  return id;
+}
