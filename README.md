@@ -103,6 +103,8 @@ Compose installs dev dependencies, sets `NODE_ENV=development`, waits for health
 
 Both setup paths assume a **new/disposable database**. Existing volumes never rerun `scripts/deployment-init-db.sh` or update passwords automatically; follow the adoption/role procedure below instead of deleting volumes.
 
+Authenticated local development defaults to effective **Leader**. Open **Local dev · Leader** in the header or **Dev tools** in the desktop sidebar to choose Leader, Co-leader, Member, or your actual Torn position at `/dev/roles`. The choice persists for 30 days and applies to server permissions as well as the interface. The screen remains accessible after selecting Member. Your actual account, faction, credential, and stored session role stay intact. This override is available only in development on `localhost`, `127.0.0.1`, or `::1`; production and other hosts ignore it and return 404 for the dev tools.
+
 The armored command archive includes optional atmospheric particles and a targeting cursor. A first-visit prompt asks whether to enable them; **Keep effects off**, Escape, or closing the prompt keeps the page still. The visible **Effects** switch on login and authenticated pages changes the choice immediately and remembers it in browser localStorage for that installation. Reduced-motion settings suppress decorative movement. This UI update needs no environment reset or database migration.
 
 ## Checks and schema development
