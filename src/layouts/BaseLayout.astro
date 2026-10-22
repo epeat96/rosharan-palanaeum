@@ -4,6 +4,7 @@ import '../styles/app-shell.css';
 import AuthGate from '../components/AuthGate';
 import EffectsExperience from '../components/effects/EffectsExperience';
 import EffectsHead from '../components/effects/EffectsHead.astro';
+import ArchiveBackdrop, { type ArchiveScene } from '../components/ArchiveBackdrop.astro';
 import UserProfile from '../components/UserProfile';
 import MobileNav from '../components/MobileNav.astro';
 import Sidebar from '../components/Sidebar.astro';
@@ -14,12 +15,14 @@ interface Props {
   title: string;
   description?: string;
   activeNav?: string;
+  background?: ArchiveScene;
 }
 
 const {
   title,
   description = 'The Rosharan Palanaeum — Knowledge base and utility dashboard for the Rosharan Alliance faction.',
   activeNav = '',
+  background = 'guides',
 } = Astro.props;
 
 const authData = await getUserAuth(Astro.request);
@@ -43,6 +46,7 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
   </head>
 
   <body class="archive-shell min-h-screen flex bg-base-200">
+    <ArchiveBackdrop scene={background} />
     <a href="#main-content" class="skip-link">Skip to content</a>
     {!isAuthenticated ? <AuthGate client:load /> : <>
 

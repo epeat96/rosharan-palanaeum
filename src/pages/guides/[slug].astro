@@ -33,7 +33,7 @@ const htmlContent = renderGuideMarkdown(guide.content);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<BaseLayout title={guide.title} description={guide.description} activeNav="/guides">
+<BaseLayout title={guide.title} description={guide.description} activeNav="/guides" background="guide-entry">
 
   <article class="max-w-3xl mx-auto">
     <!-- Breadcrumbs -->

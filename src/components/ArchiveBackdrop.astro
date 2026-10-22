@@ -1,0 +1,16 @@
+---
+import '../styles/backgrounds.css';
+
+export type ArchiveScene = 'sign-in' | 'dashboard' | 'guides' | 'guide-entry' | 'war' | 'accolades' | 'roster' | 'admin';
+interface Props { scene: ArchiveScene }
+const { scene } = Astro.props;
+const images = import.meta.glob<{ default: { src: string } }>('../assets/backgrounds/*.webp', { eager: true });
+const landscape = images[`../assets/backgrounds/${scene}-landscape.webp`].default.src;
+const portrait = images[`../assets/backgrounds/${scene}-portrait.webp`].default.src;
+---
+<div class="archive-backdrop" aria-hidden="true" data-scene={scene}>
+  <picture>
+    <source media="(orientation: portrait)" srcset={portrait} />
+    <img src={landscape} alt="" width="1916" height="821" decoding="async" fetchpriority="high" />
+  </picture>
+</div>
