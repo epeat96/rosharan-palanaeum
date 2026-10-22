@@ -2,7 +2,7 @@
 
 Date: 2026-10-22
 
-Status: written specification approved on 2026-10-22; implementation planning authorized with supervised parallel Orca worktrees and coordinated merging.
+Status: approved and implemented on 2026-10-22 using supervised parallel Orca worktrees; merged into local main as `dbb404a`. See [implementation evidence](../progress/2026-10-22-armored-command-archive.md).
 
 ## Intent and approved direction
 

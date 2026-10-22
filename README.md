@@ -103,6 +103,8 @@ Compose installs dev dependencies, sets `NODE_ENV=development`, waits for health
 
 Both setup paths assume a **new/disposable database**. Existing volumes never rerun `scripts/deployment-init-db.sh` or update passwords automatically; follow the adoption/role procedure below instead of deleting volumes.
 
+The armored command archive includes optional atmospheric particles and a targeting cursor. A first-visit prompt asks whether to enable them; **Keep effects off**, Escape, or closing the prompt keeps the page still. The visible **Effects** switch on login and authenticated pages changes the choice immediately and remembers it in browser localStorage for that installation. Reduced-motion settings suppress decorative movement. This UI update needs no environment reset or database migration.
+
 ## Checks and schema development
 
 ```sh
