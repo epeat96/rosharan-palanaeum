@@ -28,6 +28,114 @@ async function fixture(width, choice = 'off') {
   return { browser, context, page: await context.newPage() };
 }
 
+async function operateEnlargedSwitch(page, choice, reduced = false) {
+  const toggle = page.getByRole('switch');
+  await page.evaluate(() => document.documentElement.style.fontSize = '200%');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, '200% text reflows');
+  await page.keyboard.press('Tab');
+  await toggle.focus();
+  await toggle.scrollIntoViewIfNeeded();
+  const result = await toggle.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return { focus: el === document.activeElement, outline: el.matches(':focus-visible') && getComputedStyle(el).outlineStyle === 'solid',
+      visible: rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth,
+      hit: el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)), height: rect.height };
+  });
+  assert.ok(result.focus && result.outline && result.visible && result.hit && result.height >= 44, JSON.stringify(result));
+  const changed = choice === 'on' ? 'off' : 'on';
+  async function assertChoice(expected) {
+    await page.waitForFunction(expected => document.documentElement.dataset.effects === expected, expected);
+    await page.waitForFunction(expected => document.documentElement.dataset.effectsMotion === expected, expected === 'on' && !reduced ? 'on' : 'off');
+    await page.waitForFunction(expected => document.documentElement.dataset.effectsCursor === expected, expected);
+    assert.equal(await toggle.getAttribute('aria-checked'), String(expected === 'on'));
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), key), expected);
+    assert.equal(await page.locator('.effects-atmosphere').count(), expected === 'on' && !reduced ? 1 : 0);
+  }
+  await page.keyboard.press('Enter');
+  await assertChoice(changed);
+  await toggle.click();
+  await assertChoice(choice);
+  return result;
+}
+
+test('actual war commands use eligible targeting cursors and retain native disabled hit targets and action barriers', { skip: !enabled, timeout: 60000 }, async () => {
+  const { browser, page } = await fixture(1440);
+  const evidence = [];
+  try {
+    await page.goto(`${base.href.replace(/\/$/, '')}/war`);
+    const commands = ['Fetch Data', 'Load Report'].map(name => page.getByRole('button', { name, exact: true }));
+    for (const command of commands) await command.waitFor();
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some(el => el.textContent === 'Fetch Data' && !el.disabled));
+    const start = page.getByLabel('Start Date (UTC)', { exact: true });
+    const date = await start.inputValue();
+    await page.evaluate(() => {
+      window.disabledCommandClicks = 0;
+      document.addEventListener('click', event => {
+        if (event.target.closest('button:disabled')) window.disabledCommandClicks++;
+      }, true);
+    });
+    const mutations = [];
+    page.on('request', request => { if (request.url().includes('/api/war/') && request.method() !== 'GET') mutations.push(request.url()); });
+    for (const state of ['off', 'on', 'reduced', 'forced-colors']) {
+      if (state === 'on') await page.getByRole('switch').click();
+      if (state === 'reduced') await page.emulateMedia({ reducedMotion: 'reduce' });
+      if (state === 'forced-colors') await page.emulateMedia({ forcedColors: 'active' });
+      const eligible = state === 'on' || state === 'reduced';
+      await page.waitForFunction(expected => document.documentElement.dataset.effectsCursor === expected, eligible ? 'on' : 'off');
+      await page.waitForFunction(expected => document.documentElement.dataset.effectsMotion === expected, state === 'on' ? 'on' : 'off');
+      for (const disabled of [false, true]) {
+        if (disabled) await start.fill('');
+        for (const command of commands) {
+          await command.scrollIntoViewIfNeeded();
+          const result = await command.evaluate(el => {
+            const rect = el.getBoundingClientRect(), style = getComputedStyle(el);
+            const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+            return { name: el.textContent, disabled: el.disabled, nativeDisabled: el.matches(':disabled'), cursor: style.cursor, pointerEvents: style.pointerEvents,
+              hit: el.contains(hit), hitCursor: hit && getComputedStyle(hit).cursor, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+          });
+          evidence.push({ state, ...result });
+          console.log('Actual command cursor:', JSON.stringify({ state, ...result }));
+          assert.equal(result.disabled, disabled);
+          assert.equal(result.nativeDisabled, disabled);
+          if (eligible) {
+            assert.equal(result.hit, true, JSON.stringify(result));
+            assert.equal(result.pointerEvents, 'auto');
+            if (disabled) {
+              assert.equal(result.cursor, 'not-allowed');
+              assert.equal(result.hitCursor, 'not-allowed');
+            } else {
+              assert.match(result.cursor, /targeting-cursor.*16 16.*pointer/);
+              assert.match(result.hitCursor, /targeting-cursor.*16 16.*pointer/);
+            }
+          } else {
+            assert.doesNotMatch(result.cursor, /targeting-cursor/);
+            assert.doesNotMatch(result.hitCursor, /targeting-cursor/);
+            if (!disabled) assert.equal(result.cursor, 'pointer');
+          }
+          if (disabled) {
+            await page.mouse.click(result.x, result.y);
+            await command.evaluate(el => {
+              if (!(el instanceof HTMLButtonElement)) throw new Error('Expected a native command button');
+              el.click(); el.focus();
+            });
+            assert.equal(await command.evaluate(el => el === document.activeElement), false, 'Disabled native command cannot receive focus');
+          }
+        }
+        if (disabled) await start.fill(date);
+      }
+    }
+    assert.equal(await page.evaluate(() => window.disabledCommandClicks), 0, 'Disabled native commands dispatch no click');
+    assert.deepEqual(mutations, [], 'Disabled clicks cannot mutate import/report state');
+  } finally {
+    try {
+      if (process.env.ARCHIVE_EVIDENCE_DIR) {
+        mkdirSync(process.env.ARCHIVE_EVIDENCE_DIR, { recursive: true });
+        writeFileSync(resolve(process.env.ARCHIVE_EVIDENCE_DIR, `${prefix ? 'subpath' : 'root'}-command-cursors.json`), JSON.stringify(evidence, null, 2));
+      }
+    } finally { await browser.close(); }
+  }
+});
+
 test('roster labels remain visible and activate their fields; operational tables use readable headings', { skip: !enabled, timeout: 60000 }, async () => {
   for (const width of [320, 1440]) {
     const { browser, page } = await fixture(width);
@@ -151,13 +259,26 @@ test('actual shells keep effects behind usable content, resolve local cursor ass
           mkdirSync(process.env.ARCHIVE_EVIDENCE_DIR, { recursive: true });
           await page.screenshot({ path: resolve(process.env.ARCHIVE_EVIDENCE_DIR, `${prefix ? 'subpath' : 'root'}-${path}-${width}-${choice}.png`), fullPage: true });
         }
-        // The switch must remain reachable after 200% text enlargement as well.
-        await page.evaluate(() => document.documentElement.style.fontSize = '200%');
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${path}: 200% reflow`);
+        await operateEnlargedSwitch(page, choice);
       }
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   }
+});
+
+test('persistent actual-shell switch operates by keyboard and pointer after 200% text at narrow and short reduced-motion viewports', { skip: !enabled || process.env.ARCHIVE_SHARED_ONLY === '1', timeout: 60000 }, async () => {
+  const evidence = [];
+  for (const path of ['login', 'war']) for (const height of [740, 256]) {
+    const { browser, page } = await fixture(320);
+    try {
+      await page.setViewportSize({ width: 320, height });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`${base.href.replace(/\/$/, '')}/${path}`);
+      await page.waitForFunction(() => document.documentElement.dataset.effects === 'off');
+      evidence.push({ path, viewportHeight: height, ...await operateEnlargedSwitch(page, 'off', true) });
+    } finally { await browser.close(); }
+  }
+  if (process.env.ARCHIVE_EVIDENCE_DIR) writeFileSync(resolve(process.env.ARCHIVE_EVIDENCE_DIR, `${prefix ? 'subpath' : 'root'}-enlarged-switch.json`), JSON.stringify(evidence, null, 2));
 });
 
 test('actual login with blocked storage dismisses consent once and keeps sign-in interactive', { skip: !enabled || process.env.ARCHIVE_SHARED_ONLY === '1', timeout: 60000 }, async () => {

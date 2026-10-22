@@ -10,12 +10,15 @@ import EffectsExperience from '../../../../../src/components/effects/EffectsExpe
     <p id="ordinary">Readable operational records.</p>
     <label>Field notes <input id="notes" /></label>
     <textarea aria-label="Resizable notes"></textarea>
-    <button id="action">Record action</button><output id="count">0</output>
-    <button id="disabled" disabled>Disabled action</button>
+    <button id="action" class="btn">Record action</button><output id="count">0</output>
+    <button id="disabled" class="btn" disabled>Disabled action</button>
+    <fieldset disabled><button id="fieldset-disabled" class="btn">Disabled by fieldset</button></fieldset>
+    <button id="aria-disabled" class="btn" aria-disabled="true">Unavailable action</button>
     <div id="resize" style="cursor: ew-resize">Resize handle</div>
     <button id="utility-resize" class="cursor-col-resize">Resize columns</button>
     <button id="class-resize" class="fixture-resize">Resize records</button>
-    <div id="drag" draggable="true">Draggable record</div>
+    <button id="drag" draggable="true">Draggable record</button>
+    <button id="editable" contenteditable="true">Editable record</button>
     <div id="explicit-grab" style="cursor: grab">Grab record</div>
     <button id="open-dialog">Open record dialog</button>
     <dialog id="record-dialog"><p>Record details</p><form method="dialog"><button>Close record dialog</button></form></dialog>

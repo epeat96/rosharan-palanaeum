@@ -51,8 +51,18 @@ test('effects consent, persistence, media eligibility, cursor and failure recove
     assert.equal(await cursor(p, '#utility-resize'), 'col-resize');
     assert.equal(await cursor(p, '#class-resize'), 'ns-resize');
     assert.equal(await cursor(p, '#drag'), 'grab');
+    assert.equal(await cursor(p, '#editable'), 'text');
     assert.equal(await cursor(p, '#explicit-grab'), 'grab');
     assert.equal(await cursor(p, '#disabled'), 'not-allowed');
+    assert.equal(await cursor(p, '#fieldset-disabled'), 'not-allowed');
+    for (const selector of ['#disabled', '#fieldset-disabled']) {
+      assert.equal(await p.locator(selector).evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return el.matches(':disabled') && getComputedStyle(el).pointerEvents === 'auto'
+          && el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      }), true, `${selector}: native-disabled button remains the pointer hit target`);
+    }
+    assert.equal(await p.locator('#aria-disabled').evaluate(el => getComputedStyle(el).pointerEvents), 'none', 'Do not remove aria-disabled activation barriers');
     await p.getByRole('button', { name: 'Open record dialog' }).click();
     assert.equal(await cursor(p, '#record-dialog button'), 'auto');
     await p.getByRole('button', { name: 'Close record dialog' }).click();

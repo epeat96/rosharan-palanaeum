@@ -43,16 +43,23 @@
 @keyframes effects-seam-breathe { 50% { opacity: .28; } }
 /* CSS transitions are confined to eligible decorative seams; controls stay immediate. */
 html[data-effects-motion="on"] .effects-switch { transition: box-shadow 160ms ease-out; }
-/* Cursor overrides are intentionally weaker than existing component/utility cursors. */
+/* Keep native content cursors in base so explicit resize/drag utilities win. */
 @layer base {
 @media (pointer: fine) and (hover: hover) and (forced-colors: none) {
   html[data-effects-cursor="on"] { cursor: var(--effects-cursor-url), auto; }
-  :where(html[data-effects-cursor="on"] :is(button, a[href], [role="button"], [role="switch"], label):not(:disabled):not([aria-disabled="true"]):not([style*="cursor"])) { cursor: var(--effects-cursor-url), pointer; }
   html[data-effects-cursor="on"] :is(input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"], p, pre, code) { cursor: text; }
   html[data-effects-cursor="on"] :is([draggable="true"], [draggable="true"] *) { cursor: grab; }
-  html[data-effects-cursor="on"] :is(:disabled, [aria-disabled="true"], fieldset:disabled *) { cursor: not-allowed; }
   html[data-effects-cursor="on"] dialog,
   html[data-effects-cursor="on"] dialog :is(button, a[href], [role="button"], [role="switch"], label) { cursor: auto !important; }
+}
+}
+/* Beat DaisyUI's nested button defaults, but leave explicit cursor utilities stronger. */
+@layer utilities {
+@media (pointer: fine) and (hover: hover) and (forced-colors: none) {
+  :where(html[data-effects-cursor="on"] :is(button, a[href], [role="button"], [role="switch"], label):not(:disabled):not([aria-disabled="true"]):not([style*="cursor"]):not([contenteditable="true"]):not([draggable="true"], [draggable="true"] *)) { cursor: var(--effects-cursor-url), pointer; }
+  :where(html[data-effects-cursor="on"] :is(:disabled, [aria-disabled="true"], fieldset:disabled *)) { cursor: not-allowed; }
+  /* Native disabled buttons still reject activation; aria-disabled controls keep their barriers. */
+  :where(html[data-effects-cursor="on"] button:disabled) { pointer-events: auto; }
 }
 }
 @media (prefers-reduced-motion: reduce) { html[data-effects-motion="on"] .effects-switch { transition: none; } .effects-seam { display: none; } }
