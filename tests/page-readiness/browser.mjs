@@ -112,6 +112,31 @@ try {
       } finally { release(); await context.close(); }
     }
     console.log('PASS delayed hydration/session for every route and breakpoint');
+    // Background viewing remains usable while the page is waiting, and settling
+    // that work must not reveal chrome until the user restores the interface.
+    {
+      let release; const wait = new Promise(resolve => { release = resolve; });
+      const { context, page, errors } = await fixture(390, { wait, match: p => p === '/api/users/me' });
+      try {
+        await page.goto(`${base.replace(/\/$/, '')}/tools/dashboard`);
+        await page.locator('.effects-experience[data-effects-ready="true"]').waitFor();
+        const eye = page.getByRole('button', { name: 'View background', exact: true });
+        await eye.click();
+        assert.equal(await page.locator('html').getAttribute('data-background-view'), 'on');
+        assert.equal(await page.locator('[data-page-placeholder]').isVisible(), false);
+        assert.equal(await page.locator('.app-content').evaluate(el => el.inert), true);
+        assert.equal(await page.getByRole('button', { name: 'Restore interface', exact: true }).isVisible(), true);
+        release();
+        await page.locator('[data-page-loading][data-state="ready"]').waitFor({ state: 'attached' });
+        assert.equal(await page.locator('[data-page-content]').isVisible(), false);
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('html').getAttribute('data-background-view'), null);
+        assert.equal(await page.locator('[data-page-content]').isVisible(), true);
+        assert.equal(await eye.evaluate(el => el === document.activeElement), true);
+        assert.deepEqual(errors, []);
+      } finally { release(); await context.close(); }
+    }
+    console.log('PASS background viewing while startup settles and Escape focus restoration');
     for (const resource of ['scene', 'font']) for (const fail of [false, true]) {
       let release; const wait = new Promise(resolve => { release = resolve; });
       const seen = new Set();
