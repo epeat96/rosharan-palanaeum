@@ -1,0 +1,58 @@
+/* Effects consume the shared semantic tokens; the first render has no motion/cursor overrides. */
+.effects-experience { display: contents; }
+.effects-switch, .effects-dialog button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: .625rem 1rem;
+  border: 1px solid var(--theme-border);
+  border-radius: .375rem;
+  background: var(--theme-surface-raised);
+  color: var(--theme-text-body);
+  font: 600 1rem/1.4 var(--theme-font-ui);
+}
+.effects-switch:focus-visible, .effects-dialog button:focus-visible {
+  outline: 2px solid var(--theme-focus, var(--color-secondary)); outline-offset: 3px;
+}
+.effects-switch[aria-checked="true"] { box-shadow: inset 3px 0 var(--color-primary); }
+.effects-feedback { display: block; max-width: 32rem; font: .875rem/1.5 var(--theme-font-ui); color: var(--theme-text-body); }
+.effects-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.effects-dialog {
+  box-sizing: border-box; width: min(32rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem);
+  margin: auto; padding: 1.5rem; overflow: auto;
+  background: var(--theme-surface-panel); color: var(--theme-text-body);
+  border: 1px solid var(--theme-border); border-radius: .5rem;
+  font: 1rem/1.6 var(--theme-font-ui);
+}
+.effects-dialog::backdrop { background: rgb(0 0 0 / .7); }
+.effects-dialog h2 { margin: 0 2.5rem 1rem 0; font: 600 1.25rem/1.4 var(--theme-font-ui); }
+.effects-dialog p { margin: 0 0 1.5rem; }
+.effects-dialog .effects-close { position: absolute; top: .5rem; right: .5rem; width: 44px; padding: 0; font-size: 1.5rem; }
+.effects-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.effects-actions > button { flex: 1 1 11rem; }
+.effects-dialog .effects-enable { background: var(--color-primary); color: var(--color-primary-content); }
+.effects-atmosphere { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; overflow: clip; }
+.effects-seam { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.effects-seam::before, .effects-seam::after {
+  content: ''; position: absolute; top: 1rem; width: 1px; height: 4rem;
+  background: var(--theme-focus, var(--color-secondary)); opacity: .1;
+  animation: effects-seam-breathe 6s steps(144) infinite;
+}
+.effects-seam::before { left: 8px; }
+.effects-seam::after { right: 8px; }
+@keyframes effects-seam-breathe { 50% { opacity: .28; } }
+/* CSS transitions are confined to eligible decorative seams; controls stay immediate. */
+html[data-effects-motion="on"] .effects-switch { transition: box-shadow 160ms ease-out; }
+/* Cursor overrides are intentionally weaker than existing component/utility cursors. */
+@layer base {
+@media (pointer: fine) and (hover: hover) and (forced-colors: none) {
+  html[data-effects-cursor="on"] { cursor: var(--effects-cursor-url), auto; }
+  :where(html[data-effects-cursor="on"] :is(button, a[href], [role="button"], [role="switch"], label):not(:disabled):not([aria-disabled="true"]):not([style*="cursor"])) { cursor: var(--effects-cursor-url), pointer; }
+  html[data-effects-cursor="on"] :is(input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"], p, pre, code) { cursor: text; }
+  html[data-effects-cursor="on"] :is([draggable="true"], [draggable="true"] *) { cursor: grab; }
+  html[data-effects-cursor="on"] :is(:disabled, [aria-disabled="true"], fieldset:disabled *) { cursor: not-allowed; }
+  html[data-effects-cursor="on"] dialog,
+  html[data-effects-cursor="on"] dialog :is(button, a[href], [role="button"], [role="switch"], label) { cursor: auto !important; }
+}
+}
+@media (prefers-reduced-motion: reduce) { html[data-effects-motion="on"] .effects-switch { transition: none; } .effects-seam { display: none; } }
+@media (forced-colors: active) { .effects-seam { display: none; } .effects-switch[aria-checked="true"] { border-style: double; border-width: 3px; } }
