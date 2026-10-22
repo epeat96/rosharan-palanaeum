@@ -72,7 +72,12 @@ test('saved effects state and control geometry survive navigation before hydrati
 async function operateEnlargedSwitch(page, choice, reduced = false) {
   const toggle = page.getByRole('switch');
   await page.evaluate(() => document.documentElement.style.fontSize = '200%');
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, '200% text reflows');
+  const reflow = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
+    loading: document.querySelector('[data-page-loading]')?.getAttribute('data-state'),
+    overflow: [...document.querySelectorAll('body *')].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden')
+      .map(el => ({ tag: el.tagName, class: el.className?.toString(), left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right }))
+      .filter(el => el.left < -.5 || el.right > innerWidth + .5).slice(0, 10) }));
+  assert.equal(reflow.scrollWidth <= reflow.width, true, `200% text reflows: ${JSON.stringify(reflow)}`);
   await page.keyboard.press('Tab');
   await toggle.focus();
   await toggle.scrollIntoViewIfNeeded();
