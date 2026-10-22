@@ -1,6 +1,31 @@
 <section id="theme-fixture" class="space-y-6">
-  <h2 class="text-2xl text-primary">Rosharan theme: disposable visual fixture</h2>
-  <p class="text-base-content/60">Metadata stays readable on stone surfaces, with identity headings and UI data typography.</p>
+  <h1 id="page-title" class="text-2xl text-primary">Torn command archive: disposable theme fixture</h1>
+  <p class="text-base-content/60">Metadata stays readable on armor surfaces, with identity headings and UI data typography.</p>
+  <div id="panel-default" class="theme-panel"><span>Edge-to-edge wrapper</span></div>
+  <div id="panel-raised" class="theme-panel-raised"><span>Raised wrapper</span></div>
+  <div id="panel-override" class="theme-panel bg-base-300"><span>Deliberately raised panel</span></div>
+  <div id="raised-override" class="theme-panel-raised bg-base-100"><span>Deliberately lowered panel</span></div>
+  <div id="panel-padded" class="theme-panel theme-panel-body"><div id="panel-content">Inset content</div></div>
+  <div id="panel-inner-body" class="theme-panel"><div class="theme-panel-body"><div id="inner-content">Inset inner body</div></div></div>
+  <div id="actions-override" class="theme-actions gap-2"><button class="btn">One</button><button class="btn">Two</button></div>
+  <h2 id="section-title" class="theme-section-title">Review the report</h2>
+  <label id="field-group" class="theme-field"><span>War report name</span><input class="input" value="A long saved report name" /></label>
+  <div id="surface-probes" class="space-y-4"></div>
+  <template id="surface-probe">
+    <div class="theme-panel theme-panel-body">
+      <p class="theme-text-muted">Readable operational metadata</p>
+      <fieldset disabled>
+        <label class="theme-field"><span>Disabled input</span><input class="input" value="1234.50" /></label>
+        <label class="theme-field"><span>Disabled select</span><select class="select"><option>Saved report</option></select></label>
+        <label class="theme-field"><span>Disabled notes</span><textarea class="textarea">Useful retained values</textarea></label>
+        <button class="btn btn-primary">Unavailable action</button>
+      </fieldset>
+      <input class="input" aria-label="Enabled control" value="Enabled value" />
+      <select class="select" aria-label="Enabled selection"><option>Current war</option></select>
+      <textarea class="textarea" aria-label="Enabled notes">Report notes</textarea>
+      <label><input type="checkbox" class="checkbox" /> Include member</label>
+    </div>
+  </template>
   <div class="card bg-base-300 p-6 space-y-4">
     <h3>Saved War Report</h3>
     <div class="flex flex-wrap gap-2">

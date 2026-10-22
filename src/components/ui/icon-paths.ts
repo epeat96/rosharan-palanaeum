@@ -3,6 +3,7 @@ export const iconPaths = {
   book: ['M4 4h6a2 2 0 0 1 2 2v15a3 3 0 0 0-3-2H4z', 'M20 4h-6a2 2 0 0 0-2 2v15a3 3 0 0 1 3-2h5z'],
   dashboard: ['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
   users: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8'],
+  targeting: ['M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', 'M12 8v8M8 12h8'],
   swords: ['m3 3 7 2 11 14-2 2L5 10z', 'm21 3-7 2-3 4M3 21l6-6M2 16l6 6M16 2l6 6'],
   settings: ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2'],
   chart: ['M3 3v18h18M7 16v-4M12 16V7M17 16v-7'],

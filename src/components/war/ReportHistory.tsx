@@ -28,14 +28,14 @@ export function ReportHistoryRow({
   children?: React.ReactNode;
 }) {
   return (
-    <li className="theme-panel-raised border border-base-content/10 rounded-lg p-3 space-y-2 min-w-0 break-words">
+    <li className="theme-panel-raised rounded-lg p-4 space-y-3 min-w-0 break-words">
       <button
-        className="btn btn-outline min-h-11 h-auto whitespace-normal max-w-full min-w-0 break-all"
+        className="btn btn-outline min-h-11 h-auto whitespace-normal max-w-full min-w-0 break-words [overflow-wrap:anywhere] text-left justify-start font-semibold"
         aria-label={`Open ${entry.name}`}
         disabled={disabled}
         onClick={onLoad}
       >
-        {entry.name}
+        <span className="min-w-0 [overflow-wrap:anywhere]">{entry.name}</span>
       </button>
       <p className="text-sm">
         Revision {entry.revision} · Outcome: {entry.war_result ?? "unknown"}
@@ -44,7 +44,7 @@ export function ReportHistoryRow({
       <p className="text-sm">
         Created {date(entry.created_at)} · Updated {date(entry.updated_at)}
       </p>
-      <p className="text-xs break-all">Report ID: {entry.id}</p>
+      <p className="text-sm break-words [overflow-wrap:anywhere]">Report ID: {entry.id}</p>
       {children}
     </li>
   );
@@ -224,12 +224,12 @@ export function ReportHistory({
   };
   return (
     <section
-      className="theme-panel card bg-base-300 border border-base-content/10 p-4 space-y-4 min-w-0"
+      className="theme-panel theme-panel-body space-y-4 min-w-0"
       aria-label="Saved report history"
     >
-      <h2 className="text-lg font-cinzel text-primary">Saved reports</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1">
+      <h2 className="theme-section-title">Saved reports</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label className="theme-field">
           Search saved reports
           <input
             type="search"
@@ -239,7 +239,7 @@ export function ReportHistory({
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="theme-field">
           Sort reports
           <select
             className="select select-bordered min-h-11 w-full"
@@ -254,7 +254,7 @@ export function ReportHistory({
             <option value="name">Name</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="theme-field">
           Sort direction
           <select
             className="select select-bordered min-h-11 w-full"
@@ -268,7 +268,7 @@ export function ReportHistory({
             <option value="asc">Ascending</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="theme-field">
           Report state
           <select
             className="select select-bordered min-h-11 w-full"
@@ -310,7 +310,7 @@ export function ReportHistory({
               disabled={disabled || pending}
               onLoad={() => onLoad(entry)}
             >
-              <div className="theme-actions flex flex-wrap gap-2">
+              <div className="theme-actions flex flex-wrap gap-3">
                 <button
                   className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
                   disabled={pending}
@@ -368,7 +368,7 @@ export function ReportHistory({
                       </li>
                     ))}
                   </ul>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-3">
                     <button
                       className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
                       disabled={history.offset === 0}
@@ -397,7 +397,7 @@ export function ReportHistory({
         </ul>
       )}
       {historyStatus && <p role="status">{historyStatus}</p>}
-      <nav className="flex flex-wrap gap-2" aria-label="Saved report pages">
+      <nav className="flex flex-wrap gap-3" aria-label="Saved report pages">
         <button
           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
           disabled={status === "loading" || offset === 0 || pending}

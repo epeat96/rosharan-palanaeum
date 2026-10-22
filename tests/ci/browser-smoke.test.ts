@@ -1,3 +1,4 @@
+import { seedEffectsOff } from '../helpers/effects-consent.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawn } from 'node:child_process';
@@ -105,6 +106,7 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
 
     browser = await chromium.launch();
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    await seedEffectsOff(context, base);
     // Deny external browser traffic; all credentials and data are disposable fixtures.
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     page = await context.newPage();

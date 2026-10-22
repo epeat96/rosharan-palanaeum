@@ -45,13 +45,17 @@ export function ImportJobDetails({ job }: { job: ImportJob }) {
         {formatWarControlsUTC(job.to)}
       </p>
       {(["attacks", "revives"] as const).map((kind) => (
-        <p key={kind}>
+        <div
+          key={kind}
+          role="group"
+          aria-label={`${kind === "attacks" ? "Attacks" : "Revives"} progress`}
+        >
           {kind === "attacks" ? "Attacks" : "Revives"}:{" "}
           {job.stages[kind].status} · {job.stages[kind].pages} pages ·{" "}
           {job.stages[kind].rows} rows seen · {job.stages[kind].inserted}{" "}
           persisted · {job.stages[kind].duplicates} duplicates
           {job.stages[kind].error ? ` · ${job.stages[kind].error}` : ""}
-        </p>
+        </div>
       ))}
       <p className="text-sm">
         Last update: {new Date(job.updatedAt).toISOString()}{" "}
@@ -244,8 +248,13 @@ export function ImportJobsPanel({
     }
   };
   return (
-    <section className="theme-panel space-y-3" aria-label="Import progress">
-      <h3 className="font-cinzel text-primary">Import data</h3>
+    <section
+      className="theme-panel theme-panel-body space-y-4 min-w-0"
+      aria-label="Import progress"
+    >
+      <h2 id="war-import-heading" className="theme-section-title">
+        2. Import data if needed
+      </h2>
       <p className="text-sm">
         Import runs on the server. Reloading reconnects to your existing job; it
         does not start another import.
@@ -253,9 +262,15 @@ export function ImportJobsPanel({
       {!connected && !error && (
         <p role="status">Reconnecting to import history…</p>
       )}
+      {connected && !job && (
+        <p role="status">
+          Connected to import history. No import job is listed. Load Report to
+          review confirmed imported data, or use Fetch Data for the selected range.
+        </p>
+      )}
       {job && <ImportJobDetails job={job} />}
       {error && <p role="alert">{error}</p>}
-      <div className="theme-actions flex flex-wrap gap-2">
+      <div className="theme-actions flex flex-wrap gap-3">
         <button
           className="btn btn-primary min-h-11 h-auto whitespace-normal max-w-full min-w-0"
           disabled={!identityKey || disabled || mutating.current || pending || !connected || active(job)}

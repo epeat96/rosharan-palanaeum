@@ -1,3 +1,4 @@
+import { seedEffectsOff } from '../helpers/effects-consent.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -25,6 +26,7 @@ try {
       server.stderr.on('data', value => { logs = (logs + value).slice(-15000); });
       const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
       try {
+        await seedEffectsOff(context, base);
         let ready = false;
         for (let attempt = 0; attempt < 100; attempt++) {
           if (server.exitCode !== null) break;
@@ -47,6 +49,13 @@ try {
         assert.equal((await login.allHeaders())[mode === 'enforce' ? 'content-security-policy-report-only' : 'content-security-policy'], undefined);
         assert.equal(await page.locator('meta[http-equiv="content-security-policy"]').count(), 0, 'No second enforcing meta policy');
         await page.locator('#auth-api-key-input').waitFor();
+        assert.equal(await page.getByRole('switch').count(), 1, 'Actual standalone login has one effects integration');
+        await page.getByRole('switch').click();
+        await page.waitForFunction(() => document.documentElement.dataset.effectsMotion === 'on');
+        await page.locator('.effects-atmosphere').waitFor({ state: 'attached' });
+        const cursorAsset = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--effects-cursor-url').match(/url\(["']?([^"')]+)/)[1]);
+        assert.ok(new URL(cursorAsset, origin).pathname.startsWith(`${prefix}/`));
+        assert.equal((await context.request.get(new URL(cursorAsset, origin).href)).status(), 200);
         await page.locator('#auth-api-key-input').fill('0123456789abcdef');
         await page.locator('#auth-verify-btn').click();
         await page.getByRole('alert').filter({ hasText: /Membership in Rosharan/ }).waitFor();
@@ -63,6 +72,10 @@ try {
         await page.getByRole('link', { name: /Add New Guide/ }).waitFor();
         await page.locator('[data-chart="deviation"] .recharts-wrapper > .recharts-surface').waitFor();
         await page.locator('[data-chart="losses"] .recharts-wrapper > .recharts-surface').waitFor();
+        assert.equal(await page.getByRole('switch').count(), 1, 'Authenticated shell has one effects integration');
+        await page.getByRole('switch').click();
+        await page.waitForFunction(() => document.documentElement.dataset.effectsMotion === 'on');
+        await page.locator('.effects-atmosphere').waitFor({ state: 'attached' });
         await page.locator('#script-probe').click();
         assert.equal(await page.locator('#script-result').textContent(), 'working');
         assert.equal(scriptViolations.length, 0, 'Trusted island/chart/processed scripts execute under CSP');
@@ -92,7 +105,7 @@ try {
         assert.doesNotMatch(logs, /cspUnauthorized|0123456789abcdef|script-sample|document-uri/);
         const anonymous = await fetch(`${origin}${prefix}/api/csp-report`, { method: 'POST', headers: { 'Content-Type': 'application/csp-report' }, body: JSON.stringify({ 'csp-report': { 'effective-directive': 'object-src', 'blocked-uri': 'inline', disposition: 'enforce' } }) });
         assert.equal(anonymous.status, 204);
-        console.log(JSON.stringify({ base, mode, loginHydrated: true, clientOnlyControls: true, charts: 2, processedScript: true, guideSearch: true, desktopMobileNavigation: true, unauthorizedInlineExecuted: mode === 'report-only', unauthorizedHandlerExecuted: mode === 'report-only', realRedactedReports: true }));
+        console.log(JSON.stringify({ base, mode, loginHydrated: true, actualShellEffectsAndCursor: true, clientOnlyControls: true, charts: 2, processedScript: true, guideSearch: true, desktopMobileNavigation: true, unauthorizedInlineExecuted: mode === 'report-only', unauthorizedHandlerExecuted: mode === 'report-only', realRedactedReports: true }));
       } finally {
         await context.close();
         if (server.exitCode === null) { server.kill('SIGTERM'); await once(server, 'exit'); }

@@ -1,8 +1,9 @@
 ---
-import '../../../../../../src/styles/global.css';
-import UserProfile from '../../../../../../src/components/UserProfile';
+import BaseLayout from '../../../../../../src/layouts/BaseLayout.astro';
 import GuideControls from '../../../../../../src/components/GuideControls';
 import ApiKeyManager from '../../../../../../src/components/ApiKeyManager';
 import SessionProbe from '../../components/SessionProbe';
 ---
-<html lang="en" data-theme="rosharan"><head><meta charset="UTF-8" /><title>Private fixture</title></head><body><UserProfile client:load /><main><h1>Private deep link</h1><textarea aria-label="Unsaved work"></textarea><GuideControls client:load /><SessionProbe client:load /><ApiKeyManager client:load /></main></body></html>
+<BaseLayout title="Private fixture">
+  <h1>Private deep link</h1><textarea aria-label="Unsaved work"></textarea><GuideControls client:load /><SessionProbe client:load /><ApiKeyManager client:load />
+</BaseLayout>
