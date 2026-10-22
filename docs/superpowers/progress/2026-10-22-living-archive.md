@@ -7,10 +7,12 @@ Orca run: `run_a085e81aec3a`.
 
 | Task | Worktree | Dispatch | State |
 | --- | --- | --- | --- |
-| Local role tools | `local-role-tools` | `ctx_e50e00c4fd10` | Implementing |
-| Background view and atmosphere | `reactive-atmosphere` | `ctx_5978bd570778` | Implementing |
+| Local role tools | `local-role-tools` | `ctx_e50e00c4fd10` | Merged; worker released |
+| Background view and atmosphere | `reactive-atmosphere` | `ctx_5978bd570778` | Merged; worker released |
 | Page readiness and skeletons | `page-readiness` | `ctx_f2f712e46113` | Implementing |
-| Shell integration and verification | Main workspace, feature branch | Coordinator | Waiting for stable interfaces |
+| Shell integration and verification | Main workspace, feature branch | Coordinator | Role/effects integrated; loading pending |
+| Independent role review | Main workspace, read-only | `ctx_516d8ae56083` | Approved; terminal reused for browser verification |
+| Isolated role browser verification | Main workspace, test files only | `ctx_d473ffbb99a0` | Root/subpath development/production matrix passed; report finishing |
 
 ## Decisions and contracts
 
@@ -26,6 +28,16 @@ Orca run: `run_a085e81aec3a`.
 - `npm run check`: 427 files, 0 errors, 0 warnings, 24 existing hints.
 - Local Docker services remained running and healthy; no environment, database, or import-worker changes.
 - Live pre-change war view captured at `/tmp/living-archive-evidence/war-before.jpg` (Orca full-page capture repeats fixed chrome; automated Playwright screenshots will provide precise layout references).
+
+## Completed verification
+
+- Coordinator reran `npm test -- tests/dev-role`: 17 passed, 0 failures.
+- Independent source review `/tmp/living-archive-role-review.md`: spec compliance PASS, quality/security APPROVE, no actionable findings.
+- Live localhost authenticated API cycle: default Leader/actual Commander with admin/editor 200; Member and actual Commander each yielded management/edit capabilities false and admin/editor 403; selecting Leader restored both 200. Final live selection is Leader. No guide/admin database mutations were performed.
+- Coordinator reran `EFFECTS_BROWSER=1 node --import tsx --test tests/effects/browser.test.ts`: 24 passed, 0 failures, root/subpath.
+- Role browser tests passed 12 isolated development/production contexts across root/subpath, including native forms, no JavaScript, mobile320/desktop1440, cookie reload persistence, Member/actual reset, fresh-auth gates, remote Host rejection, production404 and ignored cookies. Evidence: `/tmp/living-archive-role-browser-evidence`.
+- Loading worker captured 88 loaded/skeleton reference images across 11 variants, two widths, root/subpath. Final merged rerun will add the dev screen and critical-asset readiness checks.
+- Shared-index note: coordinator commit `1602e54` included the role browser worker's already-staged tests/report with the README update. Work is preserved; worker was notified to verify that commit and finish its report. Subsequent coordinator commits wait for that worker's settlement.
 
 ## Integration verification checklist
 
