@@ -2,6 +2,8 @@
 
 Implemented `tests/dev-role/browser.mjs`, `tests/dev-role/run-browser.mjs` and a dedicated `tests/dev-role/fixture/`. No product/auth/layout source, another worker's fixture, user environment file, Docker resource, port 4321 server, or user browser was changed. No subagents or new dependencies were used.
 
+Tests and the initial report are committed in `1602e54` (the coordinator's shared-index commit also includes its README update). Verified that all ten worker-owned files were captured intact; no history was rewritten.
+
 ## Fixture boundary
 
 Astro-injected routes load the actual `/dev/roles` page, `/api/dev/role`, `/api/users/me`, `/admin` page and `/api/guides` POST handler. The actual middleware, auth accessors, effective-role helper, permissions, BaseLayout, sidebar, mobile navigation, role notice and React islands execute. The shell follows the live integration source; it is not a copied mock.
@@ -13,6 +15,7 @@ The runner passes only a small operating-system environment allowlist, never app
 ## Command and final results
 
 ```sh
+mkdir -p /tmp/living-archive-role-browser-evidence
 ROLE_BROWSER_EVIDENCE=/tmp/living-archive-role-browser-evidence node tests/dev-role/run-browser.mjs > /tmp/living-archive-role-browser-evidence/run.log 2>&1
 ```
 
@@ -64,3 +67,5 @@ Visually inspected final desktop and mobile captures. These are full-page captur
 The first root development browser pass succeeded, but its production launch failed because externalized packages could not resolve from the temporary build directory. The runner now links the existing node_modules directory into its own temporary parent. Visual inspection then caught missing utility CSS from the fixture's separate Tailwind scan root; the fixture now scans the actual application source and tests responsive shell visibility and touch-target height. Final results above include both corrections and the remote-host/capability and Admin-navigation assertions.
 
 Both fixture production builds passed with existing Astro warnings about Shiki inline styles and script-src-attr precedence; no security setting was weakened. The fixture isolates cryptographic/session persistence and upstream credential validation rather than proving those external boundaries; their prior focused auth tests remain the relevant evidence. No product defect or remaining role-browser blocker was found.
+
+The coordinator subsequently identified compatibility work for its pending PageLoading integration: the synthetic root omits GuideControls, so it must call `markPageReady('guide-controls')` from `src/lib/page-readiness.ts` once that module is merged. The coordinator explicitly retained that fixture adaptation and the browser-matrix rerun against the combined source; this worker's final matrix above covers the completed role and then-current shell integration. No missing-module import was added ahead of that merge.
