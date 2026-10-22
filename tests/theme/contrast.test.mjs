@@ -37,11 +37,17 @@ for (const role of ['primary', 'secondary', 'info', 'success', 'warning', 'error
 test('muted metadata stays readable without depending on foreground opacity', () => {
   for (const surface of surfaces) meets('--theme-text-muted', surface);
 });
+test('focus and necessary control borders remain distinguishable on every theme surface', () => {
+  for (const surface of surfaces) {
+    meets('--theme-focus', surface, 3);
+    meets('--theme-border', surface, 3);
+  }
+});
 test('chart tooltip text and legends use legible shared surfaces', () => {
   meets('--theme-chart-text', '--theme-chart-surface');
   meets('--theme-chart-muted', '--theme-chart-surface');
 });
-test('chart series and grid remain distinguishable from brown surfaces', () => {
+test('chart series and grid remain distinguishable from theme surfaces', () => {
   for (const role of ['gold', 'teal', 'error', 'success', 'grid']) {
     for (const surface of surfaces) meets(`--theme-chart-${role}`, surface, 3);
   }
