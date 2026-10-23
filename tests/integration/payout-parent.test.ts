@@ -146,12 +146,14 @@ test('a stale success cannot clear a 409 reload lock or regress newer committed 
   assert.equal(summary(h).report.payout.distribution[0].paid, true);
 });
 
-test('permission failure hides report actions and in-place retry recovers the loaded report', async () => {
+test('permission failure clears loaded data and retry requires an explicit report reopen', async () => {
   const h = await parent(); await load(h, 'A', plan(10));
   const snapshot = summary(h).report;
   h.failPermissions(true); await h.permissionsChanged();
   assert.ok(h.button('Retry permissions'));
   h.failPermissions(false); await h.button('Retry permissions').onClick(); h.render();
+  assert.equal(h.exists('h3', 'Viewing: A'), false);
+  await load(h, 'A', plan(10));
   assert.deepEqual(JSON.parse(JSON.stringify(summary(h).report)), JSON.parse(JSON.stringify(snapshot))); assert.match(summary(h).reportIdentity, /^714:55523:/);
   assert.equal(summary(h).payoutRequiresReload, false);
 });

@@ -1,0 +1,7 @@
+---
+export const prerender = false;
+import Harness from '../Harness';
+import '../theme.css';
+---
+<html lang="en" data-theme="dark"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Payout financial fixture</title></head>
+<body><main class="mx-auto max-w-6xl p-4"><h1>Payout financial fixture</h1><Harness client:load factionId={Number(Astro.url.searchParams.get('faction') || '53765')} mode={Astro.url.searchParams.get('mode') || 'draft'} /></main></body></html>

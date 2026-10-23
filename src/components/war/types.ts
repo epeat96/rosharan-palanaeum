@@ -1,3 +1,4 @@
+import type { PayoutFinancialBreakdown } from '../../lib/payout-calculation';
 import type { TierLabel } from "../../lib/warConfig";
 import type { ReportFactionIdentity } from '../../lib/report-faction';
 
@@ -91,6 +92,11 @@ export interface ReportData {
 }
 
 export interface PayoutRow {
+  receivesBonus?: boolean;
+  bonusCash?: number;
+  calculatedBaseCash?: number;
+  baseAmountCash?: number;
+  baseAmountOverrideCash?: number;
   memberId: number;
   member: string;
   shares: number;
@@ -105,6 +111,7 @@ export interface PayoutRow {
 }
 
 export interface PayoutPlan {
+  financial?: PayoutFinancialBreakdown;
   budget: number;
   distribution: PayoutRow[];
   remainder?: number;

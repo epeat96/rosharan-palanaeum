@@ -25,9 +25,9 @@ test('current payout view hides member controls, preserves rejected drafts and n
   });
   const page=await context.newPage();await page.goto(base.href);assert.match(await page.title(),/Mobile fixture/);
   await page.getByText('Commander rank or above required to manage payouts.',{exact:true}).waitFor();
-  assert.equal(await page.getByRole('textbox',{name:'Total Budget ($):',exact:true}).count(),0);
+  assert.equal(await page.getByRole('textbox',{name:'Gross cache-sale cash ($)',exact:true}).count(),0);
   capability=true;await page.reload();
-  const budget=page.getByRole('textbox',{name:'Total Budget ($):',exact:true});await budget.fill('11');await budget.blur();
+  const budget=page.getByRole('textbox',{name:'Gross cache-sale cash ($)',exact:true});await budget.fill('11');await budget.blur();
   await page.getByRole('button',{name:'Recalculate',exact:true}).click();
   for(status of [400,401,403,404,409]){
    await page.getByRole('button',{name:/^(Retry )?Accept Payout$/}).click();

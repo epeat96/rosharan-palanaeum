@@ -251,6 +251,7 @@ export default function WarReport() {
   const invalidateAccountState = useCallback(() => {
     reportRequest.current++;
     reportOwner.current = null;
+    setSessionIdentity(null);
     visibleIdentity.current = null;
     setReport(null);
     setReportSource(null);
@@ -271,8 +272,9 @@ export default function WarReport() {
     identityGeneration.current++;
     reportRequest.current++;
     visiblePayoutMutable.current = false;
+    // Keep the display identity stable while capability verification is pending.
+    // The verified ref and mutation gates are revoked synchronously below.
     sessionIdentityRef.current = null;
-    setSessionIdentity(null);
     management.current = false;
     setCanManageReports(false);
     setCanManagePayouts(false);
@@ -313,6 +315,7 @@ export default function WarReport() {
       setPermissionsStatus("ready");
     } catch {
       if (!mounted.current || permissionRequest.current !== attempt) return;
+      invalidateAccountState();
       setPermissionsStatus("error");
     }
   }, [invalidateAccountState]);
@@ -335,7 +338,8 @@ export default function WarReport() {
         if (identity !== sessionIdentityRef.current) {
           visiblePayoutMutable.current = false;
           sessionIdentityRef.current = null;
-          if (knownAccount.current && knownAccount.current !== identity)
+          if ((knownAccount.current && knownAccount.current !== identity) ||
+              (priorManagement.current && snapshot.user.can_manage_reports !== true))
             invalidateAccountState();
           void loadPermissions();
         } else {
@@ -361,7 +365,9 @@ export default function WarReport() {
         setCanManageReports(false);
         setLoadingReport(false);
         setPermissionsStatus("error");
-        if (snapshot.status === "anonymous") invalidateAccountState();
+        setCanManagePayouts(false);
+        management.current = false;
+        invalidateAccountState();
       }
     });
     // Reverify missed cross-tab changes before restoring actions on return.
@@ -491,6 +497,7 @@ export default function WarReport() {
         [...payoutCache.current].map(([key, value]) => [key, value.revision]),
       );
       setLoadingReport(true);
+      setStatusMsg("Loading saved report…");
       try {
         const response = await apiFetch(
           `/api/war/reports/id/${encodeURIComponent(entry.id)}${revision ? `?revision=${revision}` : ""}`,
@@ -594,7 +601,7 @@ export default function WarReport() {
           : operation === "version"
             ? (currentSaved ?? versionOrigin)
             : null;
-      if (operation !== "create" && !origin) return;
+      if (operation !== "create" && (!origin || origin.trust !== "server-generated")) return;
       if (
         origin &&
         [...payoutCache.current.values()].some(
@@ -632,15 +639,15 @@ export default function WarReport() {
         if (!response.ok) {
           if (response.status === 409) {
             let existing = data.existing;
-            // Private middleware may redact error metadata. Resolve the exact name,
+            // Conflict metadata may omit trust, or middleware may redact it. Resolve the exact name,
             // never scan an unbounded substring result or silently retry the write.
-            if (!existing) {
+            if (!existing || !["server-generated", "legacy-unverified"].includes(existing.trust)) {
               const lookup = await apiFetch(
                 `/api/war/reports/${encodeURIComponent(saveNameInput.trim())}`,
               );
               const stored = lookup.ok ? await lookup.json() : null;
               if (!current()) return;
-              existing = stored?.report;
+              existing = stored?.report ?? existing;
             }
             setSaveConflict(
               existing &&
@@ -753,8 +760,8 @@ export default function WarReport() {
       {permissionsStatus === "error" && (
         <div role="alert" className="theme-status alert alert-warning">
           <span>
-            Report permissions could not be verified. Retry to reopen your report
-            and verify available actions.
+            Report permissions could not be verified. Retry, then reopen a saved
+            report or reload live data to verify available actions.
           </span>
           <button
             className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
@@ -906,19 +913,23 @@ export default function WarReport() {
         >
           {loadingReport ? "Loading Report…" : "Load Report"}
         </button>
-        <div
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-          className={statusMsg ? "theme-status break-words" : "break-words"}
-        >
-          {statusMsg}
-        </div>
       </section>
 
       </>}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={statusMsg ? "theme-status break-words" : "break-words"}
+      >
+        {statusMsg}
+      </div>
       {!canManageReports && permissionsStatus === "ready" && <p>Open a saved report below to view results, charts, payouts and accolades. Reports are read-only.</p>}
-      {permissionsStatus === "ready" && report && (canManageReports || currentSaved) && (
+      {/* Retain the same owner's Summary/Panel hooks during a focus check.
+          Capability props stay false until verification succeeds; failure,
+          identity changes and rank loss discard the owner and loaded subtree. */}
+      {permissionsStatus !== "error" && report && sessionIdentity &&
+        reportOwner.current === sessionIdentity && (priorManagement.current || currentSaved) && (
         <section className="space-y-4 min-w-0" aria-label="Loaded report">
           <div className="theme-panel theme-panel-body space-y-4 min-w-0">
             <h3 className="theme-section-title break-words">
@@ -1052,8 +1063,9 @@ export default function WarReport() {
                       <p>
                         “{saveConflict.name}” exists at revision{" "}
                         {saveConflict.revision}. Replacing keeps protected
-                        payout history and requires the current revision. Rename
+                        payout history and requires the current revision and verified trust. Rename
                         above to create a separate report.
+                        {saveConflict.trust !== "server-generated" && " This report is read-only or its trust could not be verified."}
                       </p>
                       <div className="theme-actions flex flex-wrap gap-3">
                         <button
@@ -1063,14 +1075,14 @@ export default function WarReport() {
                         >
                           Reload existing report
                         </button>
-                        <button
+                        {saveConflict.trust === "server-generated" && <button
                           className="btn btn-warning min-h-11 h-auto whitespace-normal max-w-full min-w-0"
                           disabled={isSaving || isRunning || loadingReport}
                           onClick={() => saveReport("replace")}
                         >
                           Replace revision {saveConflict.revision}
-                        </button>
-                        <button
+                        </button>}
+                        {saveConflict.trust === "server-generated" && <button
                           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
                           disabled={isSaving}
                           onClick={() => {
@@ -1082,7 +1094,7 @@ export default function WarReport() {
                           }}
                         >
                           Prepare new version
-                        </button>
+                        </button>}
                         <button
                           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
                           disabled={isSaving}

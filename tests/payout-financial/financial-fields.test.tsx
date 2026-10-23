@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+const ui: any = await import('../../src/components/war/PayoutFinancialFields.tsx').catch(() => ({}));
+const props = { idPrefix: 'fixture', values: { gross: '1000', raPercent: '0', factionPercent: '0', expenses: '0' }, onChange() {}, factionId: 53765 };
+const render = (changes = {}) => {
+  assert.equal(typeof ui.PayoutFinancialFields, 'function');
+  return renderToStaticMarkup(createElement(ui.PayoutFinancialFields, { ...props, ...changes }));
+};
+
+test('financial fields expose labeled cash and percentages and hide RA only for authoritative RA identity', () => {
+  const other = render();
+  for (const label of ['Gross cache-sale cash', 'RA deduction (%)', 'Faction deduction (%)', 'War expenses and reimbursements']) assert.ok(other.includes(label));
+  const own = render({ factionId: 55523 });
+  assert.equal(own.includes('RA deduction (%)'), false);
+  assert.ok(own.includes('Faction deduction (%)'));
+});
+
+test('invalid numeric drafts remain visible and all financial controls honor frozen state', () => {
+  const invalid = render({ values: { ...props.values, gross: '-1' } });
+  assert.ok(invalid.includes('value="-1"'));
+  assert.ok(invalid.includes('aria-invalid="true"'));
+  assert.equal((render({ disabled: true }).match(/<input[^>]*disabled=""/g) ?? []).length, 4);
+});
+
+test('bonus checkbox exposes cash only when enabled, with member-specific accessible label', () => {
+  assert.equal(typeof ui.PayoutBonusField, 'function');
+  const bonus = (changes = {}) => renderToStaticMarkup(createElement(ui.PayoutBonusField, {
+    idPrefix: 'member', member: 'Lift', receivesBonus: false, bonusInput: '0', onToggle() {}, onChange() {}, ...changes,
+  }));
+  assert.ok(bonus().includes('Receives bonus'));
+  assert.equal(bonus().includes('Bonus cash for Lift'), false);
+  assert.ok(bonus({ receivesBonus: true }).includes('Bonus cash for Lift'));
+  assert.equal((bonus({ receivesBonus: true, disabled: true }).match(/disabled=""/g) ?? []).length, 2);
+});

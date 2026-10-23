@@ -1,3 +1,5 @@
+import { buildFinancialPayoutPlan } from './payout-financial-plan';
+import { PayoutCalculationError } from './payout-financial-input';
 import type { PayoutPlan, PayoutRow } from '../components/war/types';
 
 export class PayoutError extends Error {
@@ -13,6 +15,10 @@ export function applyPayoutMutation(report: any, body: any, actor: PayoutActor, 
   if (body.action === 'accept') {
     if (report.reportArchived === true) throw new PayoutError(409, 'Restore this archived report before accepting a new payout.');
     if (report.payout) throw new PayoutError(409, 'This payout plan is already accepted and frozen. Reload the report.');
+    if (body.financial !== undefined) {
+      try { return buildFinancialPayoutPlan(report.meta.ourFactionId, report.attacks?.members ?? [], body, actor, at); }
+      catch (error) { if (error instanceof PayoutCalculationError) reject(error.message); throw error; }
+    }
     if (!isPayoutInteger(body.budget) || !isPayoutInteger(body.remainder)) reject('Budget and remainder must be nonnegative safe integers.');
     if (!Array.isArray(body.distribution)) reject('Distribution must be an array.');
     const eligible = new Map<number, string>((report.attacks?.members ?? [])
