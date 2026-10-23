@@ -18,6 +18,9 @@ export async function updatePayoutLocked(
     const result = await connection.query('SELECT id, revision, data, snapshot_trust, archived_at FROM reports WHERE name = $1 AND faction_id = $2 FOR UPDATE', [name, factionId]);
     if (!result.rows.length) throw new PayoutError(404, 'Report not found. Save the report before accepting payouts.');
     const row = result.rows[0];
+    // Enforce immutability at storage, even if a caller supplies a mutation
+    // callback that ignores the JSON provenance or payout service checks.
+    if (row.snapshot_trust !== 'server-generated') throw new PayoutError(409, 'Historical legacy reports are read-only.');
     // Acceptance must bind the displayed saved snapshot, while this same row
     // lock also excludes report replacement. Payment revisions are independent.
     if (expectedReport && (row.id !== expectedReport.reportId || row.revision !== expectedReport.expectedReportRevision)) {

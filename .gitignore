@@ -25,3 +25,6 @@ pnpm-debug.log*
 
 # Local release evidence (CI uploads artifacts)
 release-evidence/
+
+# Private source dump; only reviewed archive snapshots belong in migrations.
+backup.sql

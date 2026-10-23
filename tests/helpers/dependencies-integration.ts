@@ -13,7 +13,7 @@ try {
   }
   if (mode === 'smoke') env.CI_BROWSER_SMOKE = '1';
   const files = mode === 'db'
-    ? ['tests/ci/migrations.test.ts', 'tests/final-review/payout-identity.test.ts', 'tests/final-review/worker-role.test.ts', 'tests/imports/jobs-postgres.test.ts', 'tests/imports/session-fence-postgres.test.ts', 'tests/imports/shared-budget-postgres.test.ts', 'tests/imports/runtime-postgres.test.ts', 'tests/integration/payout-report.test.ts', 'tests/guides/postgres.test.ts', 'tests/guides/routes.test.ts', 'tests/sessions/postgres.test.ts', 'tests/payouts/http-smoke.test.ts', 'tests/payouts/postgres.test.ts', 'tests/reports/store.test.ts', 'tests/reports/middleware-postgres.test.ts', 'tests/reports/routes.test.ts', 'tests/war-ui/raw-db.test.ts', 'tests/integration/http-contracts.ts', 'tests/war-ui/response-performance.ts']
+    ? ['tests/ci/migrations.test.ts', 'tests/legacy-archive/postgres.test.ts', 'tests/final-review/payout-identity.test.ts', 'tests/final-review/worker-role.test.ts', 'tests/imports/jobs-postgres.test.ts', 'tests/imports/session-fence-postgres.test.ts', 'tests/imports/shared-budget-postgres.test.ts', 'tests/imports/runtime-postgres.test.ts', 'tests/integration/payout-report.test.ts', 'tests/guides/postgres.test.ts', 'tests/guides/routes.test.ts', 'tests/sessions/postgres.test.ts', 'tests/payouts/http-smoke.test.ts', 'tests/payouts/postgres.test.ts', 'tests/reports/store.test.ts', 'tests/reports/middleware-postgres.test.ts', 'tests/reports/routes.test.ts', 'tests/war-ui/raw-db.test.ts', 'tests/integration/http-contracts.ts', 'tests/war-ui/response-performance.ts']
     : ['tests/ci/browser-smoke.test.ts', 'tests/helpers/dependencies-mobile.mjs', 'tests/sessions/logout-cookie.test.ts', 'tests/roster-admin/permission-notifications.test.ts', 'tests/sessions/browser-check.mjs', 'tests/integration-final/raw-pagination.test.ts'];
   // Apply migrations before route contracts; discovery alone would run these in parallel.
   for (const file of files) {
@@ -24,6 +24,7 @@ try {
     if (file.endsWith('sessions/browser-check.mjs')) childEnv.RUN_SESSION_BROWSER = '1';
     if (file.endsWith('raw-pagination.test.ts')) childEnv.RAW_PAGINATION_BROWSER = '1';
     const databaseFlags: Record<string,string> = {
+      'tests/legacy-archive/postgres.test.ts': 'RUN_LEGACY_ARCHIVE_POSTGRES',
       'tests/guides/postgres.test.ts': 'RUN_GUIDES_POSTGRES',
       'tests/guides/routes.test.ts': 'RUN_GUIDES_ROUTES',
       'tests/sessions/postgres.test.ts': 'RUN_SESSIONS_POSTGRES',

@@ -4,7 +4,7 @@ import { mkdtempSync, copyFileSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { resolve, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
-const variants = ['.env', '.envBU', '.env.backup', '.env.local', '.env.production', '.env.example.backup'];
+const variants = ['.env', '.envBU', '.env.backup', '.env.local', '.env.production', '.env.example.backup','backup.sql'];
 test('Git excludes every synthetic environment backup depth while examples remain trackable', () => {
  const cwd=mkdtempSync(resolve(tmpdir(),'build-trust-git-'));
  try {
