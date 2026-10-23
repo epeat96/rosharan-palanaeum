@@ -56,6 +56,15 @@ try {
     const accolades=page.getByRole('link',{name:'Accolades',exact:true});await accolades.waitFor();
     assert.ok((await accolades.getAttribute('class')).includes('btn-primary'));
     assert.equal(await accolades.getAttribute('href'),base+'war/accolades?snapshotId=synthetic-snapshot');
+    if(width===320){
+      for(const enlargedWidth of [320,640]){
+        await page.setViewportSize({width:enlargedWidth,height:900});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+        await page.getByRole('link',{name:'Members',exact:true}).click();await page.waitForFunction(()=>document.activeElement?.id==='war-report-members');
+        const enlarged=await page.evaluate(()=>({target:document.querySelector('#war-report-members').getBoundingClientRect().top,heading:document.querySelector('#war-report-members h3').getBoundingClientRect().top,nav:document.querySelector('.war-report-nav').getBoundingClientRect().bottom}));
+        assert.ok(enlarged.target>=enlarged.nav&&enlarged.heading>=enlarged.nav,JSON.stringify({enlargedWidth,...enlarged}));
+      }
+      await page.evaluate(()=>document.documentElement.style.fontSize='');await page.setViewportSize({width,height:900});
+    }
     await page.getByRole('link',{name:'Payouts',exact:true}).click();
     await page.waitForFunction(()=>document.activeElement?.id==='war-report-payouts');
     const gross=page.getByRole('textbox',{name:'Gross cache-sale cash ($)',exact:true}).filter({visible:true});await gross.fill('1000');

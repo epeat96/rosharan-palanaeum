@@ -4,13 +4,13 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
-function fixture(motion='off',reduced=false,exists=true){
+function fixture(motion='off',reduced=false,exists=true,navHeight=0){
  const events:any[]=[];const parent={open:false};
- const target={tagName:'SECTION',closest:()=>parent,focus:(options:any)=>events.push(['focus',options]),scrollIntoView:(options:any)=>events.push(['scroll',options])};
+ const target={style:{} as any,tagName:'SECTION',closest:()=>parent,focus:(options:any)=>events.push(['focus',options]),scrollIntoView:(options:any)=>events.push(['scroll',options])};
  const module={exports:{} as any};
  const source=readFileSync(new URL('../../src/components/war/report-navigation.ts',import.meta.url),'utf8');
- vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module,exports:module.exports,document:{documentElement:{dataset:{effectsMotion:motion}},getElementById:()=>exists?target:null},window:{matchMedia:()=>({matches:reduced})}});
- return {events,parent,go:()=>module.exports.navigateWarSection('war-report-payouts')};
+ vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module,exports:module.exports,document:{documentElement:{dataset:{effectsMotion:motion}},getElementById:()=>exists?target:null,querySelector:()=>navHeight?{getBoundingClientRect:()=>({height:navHeight})}:null},window:{matchMedia:()=>({matches:reduced}),getComputedStyle:()=>({top:'16px'})}});
+ return {events,parent,target,go:()=>module.exports.navigateWarSection('war-report-payouts')};
 }
 for(const [motion,reduced,behavior] of [['on',false,'smooth'],['off',false,'instant'],['on',true,'instant']] as const){
  test(`section navigation motion=${motion}, reduced=${reduced}`,()=>{
@@ -20,3 +20,8 @@ for(const [motion,reduced,behavior] of [['on',false,'smooth'],['off',false,'inst
  });
 }
 test('missing sections are safe and do not scroll',()=>{const f=fixture('on',false,false);assert.equal(f.go(),false);assert.deepEqual(f.events,[]);});
+
+test('enlarged sticky navigation uses its measured height and sticky top as clearance',()=>{
+ const f=fixture('off',false,true,395);f.go();
+ assert.equal(f.target.style.scrollMarginBlockStart,'427px');
+});

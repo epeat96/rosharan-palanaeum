@@ -1,3 +1,4 @@
+import { openWarDisclosure } from '../helpers/war-disclosures.mjs';
 import { seedEffectsOff } from '../helpers/effects-consent.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -165,7 +166,7 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     assert.ok(await page.locator('.recharts-surface').count() >= 2, 'Score and loss charts render');
     assert.ok(await page.locator('.recharts-bar-rectangle').count() > 0, 'Charts render actual bars');
     assert.equal(await page.locator('#auth-gate-overlay').count(), 0, 'Signed session dismisses gate');
-    assert.equal(await page.getByLabel('War ID (optional override)').count(),0,'Members have no live war controls');
+    assert.equal(await page.getByLabel('War ID').count(),0,'Members have no live war controls');
     for(const name of ['Load Report','Raw Data','Generate updated version'])assert.equal(await page.getByRole('button',{name,exact:true}).count(),0,`Members cannot ${name}`);
     assert.deepEqual(memberLiveRequests,[],'Member saved history and charts never request live sources');
     for(const endpoint of ['/api/war/report?from=1&to=100','/api/war/raw-events?kind=attacks&from=1&to=100','/api/war/get-war-times?warId=42','/api/war/import-jobs']){
@@ -200,9 +201,10 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     const commanderPage=await commanderContext.newPage();
     commanderPage.on('pageerror',error=>errors.push(error.message));
     assert.equal((await commanderPage.goto(`${origin}${base}/war`))?.status(),200);
+    await openWarDisclosure(commanderPage,'war-report-history');
     await commanderPage.getByRole('button',{name:`Open ${reportName}`,exact:true}).click();
     await commanderPage.getByRole('heading',{name:`Viewing: ${reportName}`,exact:true}).waitFor({state:'visible'});
-    const warId=commanderPage.getByLabel('War ID (optional override)');
+    const warId=commanderPage.getByLabel('War ID');
     assert.equal(await warId.inputValue(),'42','Commander restores saved source controls');
     await warId.fill('99');
     const commanderAccoladesHref=await commanderPage.getByRole('link',{name:'Accolades',exact:true}).getAttribute('href');
@@ -222,6 +224,7 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     assert.equal(liveReport.warResult,'victory');
     assert.ok(liveReport.snapshotToken,'Live report includes a signed snapshot');
     await commanderPage.getByRole('heading',{name:'Viewing Live Data',exact:true}).waitFor({state:'visible'});
+    await openWarDisclosure(commanderPage,'war-report-advanced');
     assert.equal(await commanderPage.getByRole('button',{name:'Raw Data',exact:true}).count(),1,'Commander retains raw data controls');
     await commanderContext.close();
     // Actual proxy session/owner limits; include the fresh authority proofs spent
