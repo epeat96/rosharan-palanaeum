@@ -24,7 +24,7 @@ test('current payout view hides member controls, preserves rejected drafts and n
    return route.continue();
   });
   const page=await context.newPage();await page.goto(base.href);assert.match(await page.title(),/Mobile fixture/);
-  await page.getByText('Only faction leadership can manage payouts.',{exact:true}).waitFor();
+  await page.getByText('Commander rank or above required to manage payouts.',{exact:true}).waitFor();
   assert.equal(await page.getByRole('textbox',{name:'Total Budget ($):',exact:true}).count(),0);
   capability=true;await page.reload();
   const budget=page.getByRole('textbox',{name:'Total Budget ($):',exact:true});await budget.fill('11');await budget.blur();
