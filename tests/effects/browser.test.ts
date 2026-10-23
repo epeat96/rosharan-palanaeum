@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
@@ -14,13 +14,14 @@ for (const base of ['/', '/palanaeum/']) test(`background controls and eligible 
   const root = resolve('.');
   const fixture = await mkdtemp(join(root, '.effects-browser-'));
   const astro = join(root, 'node_modules/.bin/astro');
+  const dependencies = await realpath(join(root, 'node_modules'));
   const port = base === '/' ? 4537 : 4538;
   let started = false;
   const browser = await chromium.launch({ headless: true });
   try {
     await mkdir(join(fixture, 'src/pages'), { recursive: true });
     await writeFile(join(fixture, 'package.json'), '{"type":"module"}');
-    await writeFile(join(fixture, 'astro.config.mjs'), `import config from ${JSON.stringify(pathToFileURL(join(root, 'astro.config.mjs')).href)}; export default {...config, root: ${JSON.stringify(root)}, srcDir: ${JSON.stringify(join(fixture, "src"))}, base: ${JSON.stringify(base)}, devToolbar: {enabled: false}};`);
+    await writeFile(join(fixture, 'astro.config.mjs'), `import config from ${JSON.stringify(pathToFileURL(join(root, 'astro.config.mjs')).href)}; export default {...config, root: ${JSON.stringify(root)}, srcDir: ${JSON.stringify(join(fixture, "src"))}, base: ${JSON.stringify(base)}, devToolbar: {enabled: false}, vite: {...config.vite, server: {fs: {allow: [${JSON.stringify(root)}, ${JSON.stringify(dependencies)}]}}}};`);
     const background = `import BackgroundView from '${root}/src/components/effects/BackgroundView.astro';`;
     const imports = `---\nimport '${root}/src/styles/global.css';\nimport '${root}/src/styles/app-shell.css';\nimport EffectsHead from '${root}/src/components/effects/EffectsHead.astro';\nimport EffectsExperience from '${root}/src/components/effects/EffectsExperience';\nimport ArchiveBackdrop from '${root}/src/components/ArchiveBackdrop.astro';\nimport AuthGate from '${root}/src/components/AuthGate';\n${background}\n---\n`;
     const head = '<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><EffectsHead /></head>';

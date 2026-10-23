@@ -31,10 +31,23 @@ const route = pageLoadingRoute(pathname, base);
     document.querySelectorAll<HTMLElement>('[data-page-loading]').forEach(root => {
       if (root.dataset.loadingBound) return;
       root.dataset.loadingBound = 'true';
+      if (root.dataset.state === 'recovered') return;
       const controller = new AbortController();
+      let assetsStarted = false;
       const page = createPageReadiness((root.dataset.expected ?? '').split(' ').filter(Boolean));
       for (const key of settledPageKeys(document)) page.settle(key);
       const finish = () => {
+        if (controller.signal.aborted) return;
+        // Initial participants signal from committed island effects. Snapshot
+        // their final typography only after all finite data/hydration keys settle.
+        const pending = page.getSnapshot().pending;
+        if (!assetsStarted && pending.includes('assets') && pending.every(key => key === 'assets')) {
+          assetsStarted = true;
+          void waitForPageAssets(document, controller.signal).then(() => {
+            if (controller.signal.aborted) return;
+            page.settle('assets'); finish();
+          });
+        }
         if (!page.getSnapshot().ready) return;
         if (root.dataset.state !== 'recovered') root.dataset.state = 'ready';
         root.removeAttribute('aria-busy');
@@ -53,10 +66,6 @@ const route = pageLoadingRoute(pathname, base);
       document.addEventListener('astro:before-swap', cleanup, { once: true });
       window.addEventListener('pagehide', cleanup, { once: true });
       root.addEventListener('archive:loading-finish', cleanup, { once: true });
-      void waitForPageAssets(document, controller.signal).then(() => {
-        if (controller.signal.aborted) return;
-        page.settle('assets'); finish();
-      });
       finish();
     });
   }

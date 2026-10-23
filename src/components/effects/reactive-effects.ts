@@ -11,6 +11,7 @@ export function startReactiveEffects(doc: Document, pointer: boolean): () => voi
   let frame = 0;
   let point = { x: 0, y: 0 };
   const seen = new WeakSet<Element>();
+  const revealed = new WeakSet<Element>();
   const animations = new Set<Animation>();
   const clicks = new WeakMap<Element, Animation>();
   const viewing = () => root.dataset.backgroundView === 'on';
@@ -35,6 +36,9 @@ export function startReactiveEffects(doc: Document, pointer: boolean): () => voi
   }, { threshold: .08 });
   function consider(element: HTMLElement) {
     if (seen.has(element)) return;
+    // A display:none loading ancestor has no measurable geometry yet. Leave
+    // these nodes eligible for the gate's one-time reveal discovery.
+    if (!element.getClientRects().length) return;
     seen.add(element);
     // Only enter unread, below-fold content; never move a form, table, dialog,
     // its descendants, or a containing panel while someone works with it.
@@ -52,6 +56,15 @@ export function startReactiveEffects(doc: Document, pointer: boolean): () => voi
       if (node instanceof HTMLElement) discover(node);
     }
   });
+  function loadingFinished(event: Event) {
+    const gate = event.target;
+    if (!(gate instanceof HTMLElement) || !gate.matches('[data-page-loading]') || gate.dataset.state === 'loading' || revealed.has(gate)) return;
+    revealed.add(gate);
+    discover(gate);
+  }
+  // Capture also receives the independent prepaint controller's non-bubbling
+  // normal/manual/timeout finish event. Only the revealed subtree is revisited.
+  doc.addEventListener('archive:loading-finish', loadingFinished, true);
   discover(doc);
   additions.observe(doc.body, { childList: true, subtree: true });
   function move(event: PointerEvent) {
@@ -90,5 +103,6 @@ export function startReactiveEffects(doc: Document, pointer: boolean): () => voi
     animations.forEach(animation => animation.cancel()); animations.clear();
     doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerleave', resetPointer);
     doc.removeEventListener('click', click); doc.removeEventListener('backgroundviewchange', backgroundChanged);
+    doc.removeEventListener('archive:loading-finish', loadingFinished, true);
   };
 }

@@ -42,3 +42,20 @@ The probe imports only the built synthetic fixture with adapter autostart disabl
 renders requests in process, and serves the returned HTML/assets through
 Playwright request interception. It verifies production CSP permits the loading
 asset and hydration on login/library without adding unsafe inline script trust.
+
+Focused loading/motion integration regressions can run without the screenshot
+matrix:
+
+```sh
+LOADING_MOTION_BROWSER=1 node --import tsx --test tests/page-readiness/loading-motion.test.ts
+```
+
+This starts/stops owned background fixture servers at root and `/palanaeum/`.
+It exercises saved Effects On with hydrated content hidden behind startup,
+normal/manual/timeout reveal, one-time unread entrances, listener/observer
+cleanup, Off/reduced motion, hidden guide/login fonts, delayed dashboard island
+hydration and committed content fonts, failed fonts, finite font batches, manual
+font recovery, original form identity, and no-JavaScript content. All APIs and
+fonts use synthetic network responses; no screenshots, real credentials, DB,
+or upstream calls are involved. `LOADING_MOTION_ROOT_ONLY=1` narrows a debugging
+run to root. Without the browser opt-in these cases are skipped by `npm test`.
