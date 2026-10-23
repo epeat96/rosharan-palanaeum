@@ -297,6 +297,10 @@ try {
       for (const [name, selector] of sections[kind])
         loaded.sections[name] = await rect(page, selector);
       const heading = await rect(page, "[data-page-content] h1");
+      const headingTypography = await page.locator("[data-page-content] h1").evaluate(el => {
+        const style = getComputedStyle(el);
+        return { family: style.fontFamily, tracking: style.letterSpacing };
+      });
       const actualFields = await page
         .locator(
           '[data-page-content] input:not([type="checkbox"]),[data-page-content] select,[data-page-content] textarea',
@@ -329,6 +333,13 @@ try {
         sections: {},
       };
       const skHeading = await rect(page, ".page-skeleton [data-sk-heading]");
+      const skeletonTypography = await page.locator(".page-skeleton [data-sk-heading]").evaluate(el => {
+        const style = getComputedStyle(el);
+        return { family: style.fontFamily, tracking: style.letterSpacing };
+      });
+      check(headingTypography.family === skeletonTypography.family &&
+        headingTypography.tracking === skeletonTypography.tracking,
+        `${kind} ${width}: heading typography differs`);
       check(
         Math.abs(heading.y - skHeading.y) <= 24 &&
           Math.abs(heading.h - skHeading.h) <= 8,

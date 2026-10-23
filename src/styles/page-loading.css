@@ -34,6 +34,14 @@
   color: var(--theme-text-muted, #b0bdc9);
   margin-bottom: 0.75rem;
 }
+/* Decorative titles retain the real h1 geometry without adding headings.
+   Base-layer defaults still yield to each route's tracking utilities. */
+@layer base {
+  :where(.page-skeleton [data-sk-heading]) {
+    font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
+    letter-spacing: 0.05em;
+  }
+}
 /* Geometry follows the loaded route's hierarchy. Text-shaped blocks retain
    invisible static copy to reproduce wrapping without fixed intrinsic widths. */
 .page-skeleton {
