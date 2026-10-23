@@ -1,3 +1,4 @@
+import { IMPORT_POLL_INTERVAL_MS } from "../../lib/import-pacing";
 import { usePageReady } from '../../lib/use-page-ready';
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api-client";
@@ -165,12 +166,21 @@ export function ImportJobsPanel({
       scope.current === identityKey && isIdentityCurrent(identityKey);
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
+      let nextPollMs = IMPORT_POLL_INTERVAL_MS;
       try {
         const response = await apiFetch(
           `/api/war/import-jobs/${encodeURIComponent(job!.id)}`,
           { signal: controller.signal },
         );
-        if (!response.ok) throw new Error();
+        if (!response.ok) {
+          // Fresh progress proofs share the owner budget. Honor a bounded server
+          // cooldown instead of spending another proof on every normal tick.
+          const retryAfter = response.headers.get("Retry-After");
+          const seconds = retryAfter && /^\d+$/.test(retryAfter)
+            ? Math.min(3600, Math.max(1, Number(retryAfter))) : 60;
+          nextPollMs = Math.max(IMPORT_POLL_INTERVAL_MS, seconds * 1000);
+          throw new Error();
+        }
         const data = await response.json();
         if (!data.job) throw new Error();
         if (current()) {
@@ -178,14 +188,15 @@ export function ImportJobsPanel({
           setError("");
         }
       } catch {
+        nextPollMs = Math.max(nextPollMs, 60_000);
         if (current())
           setError(
             "Progress connection interrupted. The server job may still be running; reconnect to check it.",
           );
       }
-      if (current()) timer = setTimeout(poll, 2000);
+      if (current()) timer = setTimeout(poll, nextPollMs);
     };
-    timer = setTimeout(poll, 1000);
+    timer = setTimeout(poll, IMPORT_POLL_INTERVAL_MS);
     return () => {
       controller.abort();
       clearTimeout(timer);
