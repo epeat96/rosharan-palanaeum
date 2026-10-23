@@ -312,10 +312,11 @@ for (const action of ['accept', 'confirm', 'correct'] as const) {
     const pending = h.button(label).onClick(); h.render(); await h.flush();
     if (afterCommit) assert.equal(h.reports.A.payout.distribution[0].paid, action === 'confirm', 'server COMMIT precedes held ACK');
     await h.click('Raw Data'); await h.click('Summary');
-    assert.equal(h.summary().payoutPending, true, 'originating request remains pending after child unmount');
+    assert.equal(h.summary().payoutPending, true, 'originating request remains pending during raw inspection');
     assert.ok(h.links().every(link => !link.href && link['aria-disabled'] === true), 'remounted stale links stay disabled before ACK');
-    const activeLabel = action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Correct status';
-    assert.equal(h.button(activeLabel).disabled, true, 'remounted mutation stays disabled');
+    // Raw inspection preserves this mount, so its in-flight saving label remains visible.
+    const activeLabel = action === 'accept' ? 'Saving payout…' : action === 'confirm' ? 'Saving…' : 'Correct status';
+    assert.equal(h.button(activeLabel).disabled, true, 'in-flight mutation stays disabled');
     // Invoke the handler directly too: the synchronous parent gate must cover a stale click.
     if (action !== 'correct') await h.button(activeLabel).onClick();
     assert.equal(h.requests.length, 1, 'remount cannot send a duplicate request');
@@ -344,7 +345,7 @@ for (const mode of ['500', 'network'] as const) for (const action of ['accept', 
   assert.equal(h.reports.A.payout.distribution[0].paid, action === 'confirm');
   await h.click('Raw Data'); await h.click('Summary');
   assert.ok(h.links().every(link => !link.href));
-  assert.equal(h.button(action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Correct status').disabled, true);
+  assert.equal(h.button(action === 'accept' ? 'Saving payout…' : action === 'confirm' ? 'Saving…' : 'Correct status').disabled, true);
   h.release(); await pending; await h.flush();
   assert.equal(h.summary().payoutPending, false, 'request is no longer outstanding');
   assert.equal(h.summary().payoutRequiresReload, true, 'uncertain ACK still requires reconciliation');

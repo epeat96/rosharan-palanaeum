@@ -27,6 +27,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   let actor = {id:12345,factionId:55523};
   const holds = new Map<string, {promise:Promise<void>; release:()=>void}>();
   const http: any[] = [];
+  const navigations: string[] = [];
   const sessionObservers=new Set<()=>void>();
   let sessionSnapshot:any={status:"loading",user:null};
   let warResult = 'victory';
@@ -138,6 +139,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
     const nativeRequire = createRequire(path);
     vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, AbortController, setTimeout, clearTimeout, confirm: () => true, window: { location: { search:options.search??'',reload() {} }, addEventListener(name:string,listener:any){const set=listeners.get(name)??new Set();set.add(listener);listeners.set(name,set);},removeEventListener(name:string,listener:any){listeners.get(name)?.delete(listener);} }, require(id: string) {
+      if (id.endsWith('/report-navigation')) return {navigateWarSection:(id:string)=>{navigations.push(id);return true;}};
       if (id === 'react') return { ...React, ...hooks };
       if (id.endsWith('/api-client')) return { apiFetch };
       if(id.endsWith('/client-session'))return {getSessionSnapshot:()=>sessionSnapshot,subscribeSession:(listener:()=>void)=>{sessionObservers.add(listener);return ()=>sessionObservers.delete(listener);}};
@@ -184,7 +186,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   async function flush() { await setImmediate(); render(); await setImmediate(); render(); }
   render();
   after(()=>{mounted=false;render();});
-  return { reports, requests, http, busy, render,
+  return { reports, requests, http, busy, render, navigations,
     capability(value:boolean){canManage=value;},
     unmount(){mounted=false;render();},
     holdNextParentUpdater(){holdParentUpdater=true;},

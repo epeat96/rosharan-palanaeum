@@ -1,3 +1,4 @@
+import { openWarDisclosure } from '../helpers/war-disclosures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -389,8 +390,9 @@ test('actual-parent history and loaded report retain standard insets and field s
     try {
       await page.goto(`${base.href.replace(/\/$/, '')}/war`);
       const history = page.getByRole('region', { name: 'Saved report history', exact: true });
+      await openWarDisclosure(page, 'war-report-history');
       await page.getByRole('button', { name: 'Open Integrated armor report', exact: true }).click();
-      const loaded = page.getByRole('region', { name: 'Loaded report', exact: true }).locator(':scope > .theme-panel').first();
+      const loaded = page.getByRole('region', { name: 'Loaded report', exact: true }).locator('#war-report-overview');
       await loaded.waitFor();
       for (const panel of [history, loaded]) {
         const metrics = await panel.evaluate(el => ({ padding: parseFloat(getComputedStyle(el).paddingLeft), fields: [...el.querySelectorAll('.theme-field')].map(field => ({ gap: getComputedStyle(field).rowGap, direction: getComputedStyle(field).flexDirection })) }));

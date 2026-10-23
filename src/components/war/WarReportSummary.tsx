@@ -57,7 +57,7 @@ export function WarReportSummary({
 
       <div className="divider" />
 
-      <section>
+      <section id="war-report-members" tabIndex={-1} className="war-section-target" aria-label="Report members">
         <AttacksTable
           members={report.attacks.members}
           onExportCsv={exportAttacksCsv}
@@ -66,7 +66,7 @@ export function WarReportSummary({
 
       <div className="divider" />
 
-      <section>
+      <section id="war-report-payouts" tabIndex={-1} className="war-section-target" aria-label="Report payouts">
         <PayoutPanel
           key={reportIdentity ?? reportName ?? "live"}
           canManage={canManagePayouts}
@@ -86,7 +86,7 @@ export function WarReportSummary({
 
       <div className="divider" />
 
-      <section>
+      <section id="war-report-revives" tabIndex={-1} className="war-section-target" aria-label="Report revives">
         <RevivesTable
           members={report.revives.members}
           onExportCsv={exportRevivesCsv}

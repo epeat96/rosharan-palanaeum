@@ -1,3 +1,4 @@
+import { openWarDisclosure } from '../helpers/war-disclosures.mjs';
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -40,6 +41,7 @@ const metadata = {
   updated_at: 1772324200,
   archived_at: null,
   war_result: "victory",
+  trust: "server-generated",
 };
 const savedMetadata = new Map(Array.from({ length: 50 }, (_, index) => {
   const entry = index === 0 ? metadata : { ...metadata, id: reportId(index + 1), name: index === 1 ? 'W'.repeat(200) : `War ${index + 1}` };
@@ -258,6 +260,7 @@ try {
     }
     measurements.push({ label, ...metrics });
   };
+  await openWarDisclosure(page, "war-report-history");
   await page
     .getByRole("button", { name: "Open Fixture war", exact: true })
     .waitFor();
@@ -314,6 +317,7 @@ try {
     .getByText("Cancellation stops future work", { exact: false })
     .waitFor();
   await page.getByRole("button", { name: "Load Report", exact: true }).click();
+  await openWarDisclosure(page, "war-report-advanced");
   await page.getByRole("button", { name: "Raw Data", exact: true }).click();
   await page.locator("[data-event-id]").first().waitFor();
   assert.equal(await page.locator("[data-event-id]").count(), 50);
@@ -343,6 +347,7 @@ try {
     .fill("Member");
   await page.waitForTimeout(450);
   assert.ok(rawRequests.at(-1).includes("q=Member"));
+  await openWarDisclosure(page, "war-report-history");
   failHistory = true;
   await page
     .getByRole("button", { name: "Reload history", exact: true })
@@ -361,6 +366,7 @@ try {
   await page
     .getByRole("button", { name: "Previous reports", exact: true })
     .click();
+  await openWarDisclosure(page, "war-report-history");
   await page
     .getByRole("button", { name: "Open Fixture war", exact: true })
     .click();
@@ -380,6 +386,7 @@ try {
   await page.getByText('Report restored.', { exact: true }).waitFor();
   assert.equal(archiveRequests[1].expectedRevision, 3);
   await page.getByRole('combobox', { name: 'Report state', exact: true }).selectOption('active');
+  await openWarDisclosure(page, 'war-report-history');
   await page.getByRole('button', { name: 'Open Fixture war', exact: true }).click();
   await page.getByText('Viewing: Fixture war', { exact: false }).waitFor();
   await page.getByRole("button", { name: "Load Report", exact: true }).click();
@@ -401,18 +408,21 @@ try {
   assert.equal(saves.at(-1).operation, "replace");
   assert.equal(saves.at(-1).expectedRevision, 4);
   assert.equal(saves.at(-1).snapshotToken, "signed-fixture-token");
+  await openWarDisclosure(page, 'war-report-advanced');
   await page.getByRole('button',{name:'Generate updated version',exact:true}).click();
   await page.getByRole('textbox',{name:'New version name',exact:true}).fill('Fixture war v3');
   await page.getByRole('button',{name:'Create version',exact:true}).click();
   await page.getByText('Viewing: Fixture war',{exact:false}).waitFor();
   assert.equal(saves.at(-1).operation,'version');assert.equal(saves.at(-1).id,reportId(1));assert.equal(saves.at(-1).expectedRevision,5);
+  await openWarDisclosure(page, "war-data-tools");
   await page
     .getByRole("button", { name: "Preview data removal", exact: true })
     .click();
   await page.getByText("12 attacks and 3 revives", { exact: false }).waitFor();
   await page
-    .getByRole("textbox", { name: "War ID (optional override)", exact: true })
+    .getByRole("textbox", { name: "War ID", exact: true })
     .fill("");
+  await openWarDisclosure(page, "war-source-advanced");
   await page.getByRole("button", { name: "Today (UTC)", exact: true }).click();
   assert.equal(
     await page
@@ -421,6 +431,7 @@ try {
     0,
     "range change invalidates preview",
   );
+  await openWarDisclosure(page, "war-data-tools");
   await page
     .getByRole("button", { name: "Preview data removal", exact: true })
     .click();

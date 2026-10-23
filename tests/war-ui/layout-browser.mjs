@@ -1,3 +1,4 @@
+import { openWarDisclosure } from '../helpers/war-disclosures.mjs';
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -95,6 +96,8 @@ try {
     });
   });
   await page.goto(fixture.href);
+  await openWarDisclosure(page, "war-report-history");
+  await openWarDisclosure(page, "war-source-advanced");
   await page
     .getByRole("button", { name: `Open ${name}`, exact: true })
     .waitFor();
@@ -104,7 +107,7 @@ try {
     })
     .waitFor();
   for (const title of [
-    "1. Select a war or UTC range",
+    "1. Choose a war",
     "2. Import data if needed",
     "3. Review the report",
   ])
@@ -154,7 +157,7 @@ try {
         'section[aria-label="Saved report history"]',
       );
       const status = document.querySelector(
-        'section[aria-label="Load report"] [role="status"]',
+        '[role="status"][aria-atomic="true"]',
       );
       const statusCss = getComputedStyle(status);
       const scopes = [
@@ -267,7 +270,7 @@ try {
   }
   await page.evaluate(() => (document.documentElement.style.fontSize = ""));
   await page
-    .getByRole("textbox", { name: "War ID (optional override)", exact: true })
+    .getByRole("textbox", { name: "War ID", exact: true })
     .fill("46631");
   await page.waitForFunction(() => document.querySelector("fieldset").disabled);
   assert.equal(
