@@ -271,6 +271,10 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
 
   const paymentActions = (row: PayoutRow) => {
     const canPay = isSaved && row.enabled && row.amount > 0 && !busy && !paymentStateStale;
+    const confirmationInHistory = row.paymentHistory?.some(event =>
+      event.action === 'confirm' && event.at === row.paidAt &&
+      (row.paidById !== undefined ? event.actorId === row.paidById : event.actor === row.paidBy),
+    );
     return (
       <div className="flex flex-wrap items-center justify-center gap-2">
         {!row.paid ? <>
@@ -282,7 +286,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
         </>}
         {Boolean(row.paidAt || row.paymentHistory?.length) && <details className="w-full text-left text-xs">
           <summary className="cursor-pointer">Payment history</summary>
-          {row.paidAt && <p>Confirmed by {row.paidBy} at {row.paidAt}</p>}
+          {row.paidAt && !confirmationInHistory && <p>Confirmed by {row.paidBy} at {row.paidAt}</p>}
           {row.paymentHistory?.map((event, index) => <p key={index}>{event.action === 'confirm' ? 'Confirmed' : 'Corrected'} by {event.actor} at {event.at}{event.reason ? `: ${event.reason}` : ''}</p>)}
         </details>}
       </div>
