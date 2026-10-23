@@ -6,6 +6,7 @@ import EffectsExperience from '../components/effects/EffectsExperience';
 import EffectsHead from '../components/effects/EffectsHead.astro';
 import BackgroundView from '../components/effects/BackgroundView.astro';
 import PageLoading from '../components/loading/PageLoading.astro';
+import type { PageSkeletonShape } from '../lib/page-readiness';
 import ArchiveBackdrop, { type ArchiveScene } from '../components/ArchiveBackdrop.astro';
 import UserProfile from '../components/UserProfile';
 import MobileNav from '../components/MobileNav.astro';
@@ -20,6 +21,7 @@ interface Props {
   description?: string;
   activeNav?: string;
   background?: ArchiveScene;
+  skeletonShape?: PageSkeletonShape;
 }
 
 const {
@@ -27,6 +29,7 @@ const {
   description = 'The Rosharan Palanaeum — Knowledge base and utility dashboard for the Rosharan Alliance faction.',
   activeNav = '',
   background = 'guides',
+  skeletonShape = {},
 } = Astro.props;
 
 const authData = await getUserAuth(Astro.request);
@@ -82,7 +85,7 @@ if (!isAuthenticated && routePath(Astro.url.pathname, base) !== '/login') {
 
       <!-- Main Content -->
       <main id="main-content" tabindex="-1" class="flex-1 min-w-0 w-full mx-auto theme-safe-inline pt-4 pb-8 lg:py-8 lg:px-8 max-w-6xl">
-        <PageLoading pathname={Astro.url.pathname} base={import.meta.env.BASE_URL}><slot /></PageLoading>
+        <PageLoading pathname={Astro.url.pathname} base={import.meta.env.BASE_URL} shape={{ title, ...skeletonShape }}><slot /></PageLoading>
       </main>
 
       <!-- Footer (Mobile only, desktop handled by sidebar) -->

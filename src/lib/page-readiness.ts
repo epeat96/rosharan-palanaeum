@@ -1,3 +1,9 @@
+/** Server-known presentation hints only; never participate in readiness. */
+export interface PageSkeletonShape {
+  title?: string;
+  library?: { featured: number; regular: number; empty: boolean; filtered: boolean; hasGuides: boolean };
+}
+
 export type PageLoadingKind = 'login' | 'library' | 'reading' | 'editor' | 'dashboard' | 'war' | 'accolades' | 'roster' | 'admin' | 'dev' | 'other';
 
 /** Explicit finite participants; unknown/later work can never extend the gate. */
