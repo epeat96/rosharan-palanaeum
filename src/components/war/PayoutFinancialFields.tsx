@@ -5,18 +5,19 @@ const invalidInput = (value: string, percent = false) => {
   try { (percent ? parsePercentInput : parseCashInput)(value); return false; } catch { return true; }
 };
 
-export function PayoutFinancialFields({ idPrefix, values, onChange, factionId, disabled = false }: {
+export function PayoutFinancialFields({ idPrefix, values, onChange, factionId, disabled = false, describedBy }: {
   idPrefix: string;
   values: FinancialFieldValues;
   onChange: (values: FinancialFieldValues) => void;
   factionId: number;
   disabled?: boolean;
+  describedBy?: string;
 }) {
   const field = (key: keyof FinancialFieldValues, label: string, percent = false) => (
     <label className="flex min-w-0 flex-col gap-1 text-sm" htmlFor={`${idPrefix}-${key}`}>
       <span>{label}</span>
       <input id={`${idPrefix}-${key}`} type="text" inputMode={percent ? 'decimal' : 'numeric'}
-        aria-invalid={invalidInput(values[key], percent) || undefined}
+        aria-invalid={invalidInput(values[key], percent) || undefined} aria-describedby={describedBy} placeholder={key === 'gross' ? '0' : undefined}
         className="input input-bordered input-sm w-full text-right" disabled={disabled}
         value={values[key]} onChange={event => onChange({ ...values, [key]: event.target.value })} />
     </label>

@@ -1,7 +1,10 @@
 import { useState, useCallback, useEffect, useRef, useId } from 'react';
 import { apiFetch } from '../../lib/api-client';
 import { submitPayoutMutation, createPayoutMutationGate, loadPayoutCapability, PayoutMutationError, type PayoutChange, type PayoutOrigin } from '../../lib/payout-client';
-import { isPayoutInteger } from '../../lib/payout-service';
+import { calculateFinancialPayout, type PayoutFinancialBreakdown as FinancialBreakdown } from '../../lib/payout-calculation';
+import { parseCashInput, parsePercentInput } from '../../lib/payout-financial-input';
+import { PayoutFinancialFields, PayoutBonusField, type FinancialFieldValues } from './PayoutFinancialFields';
+import { PayoutFinancialBreakdown, payoutCashText } from './PayoutFinancialBreakdown';
 import { Icon } from '../ui/Icon';
 import type { ExpectedPayoutReport } from '../../lib/payout-store';
 import type { MemberAttackMetrics, ReportMeta, PayoutRow, PayoutPlan } from './types';
@@ -21,7 +24,12 @@ interface PayoutPanelProps {
   onPayoutChange?: (change: PayoutChange) => void;
 }
 
-function FormattedNumberInput({
+function invalidCashDraft(value: string | undefined): boolean {
+  if (value === undefined) return false;
+  try { parseCashInput(value); return false; } catch { return true; }
+}
+
+function CashDraftInput({
   value,
   onChange,
   disabled,
@@ -42,42 +50,9 @@ function FormattedNumberInput({
   describedBy?: string;
   invalid?: boolean;
 }) {
-  const [isFocused, setIsFocused] = useState(false);
-  const [localValue, setLocalValue] = useState(value.toString());
-
-  useEffect(() => {
-    if (!isFocused) {
-      setLocalValue(value === '' || value === 0 ? (value === 0 ? '0' : '') : Number(value).toLocaleString());
-    }
-  }, [value, isFocused]);
-
-  return (
-    <input
-      id={id}
-      aria-label={label}
-      aria-describedby={describedBy}
-      aria-invalid={invalid || undefined}
-      type="text"
-      inputMode="numeric"
-      value={isFocused ? localValue : (value === '' || value === 0 ? (value === 0 ? '0' : '') : Number(value).toLocaleString())}
-      onFocus={() => {
-        setIsFocused(true);
-        setLocalValue(value === 0 ? '' : value.toString());
-      }}
-      onBlur={() => {
-        setIsFocused(false);
-        onChange(localValue);
-      }}
-      onChange={(e) => {
-        const raw = e.target.value.replace(/[^0-9]/g, '');
-        setLocalValue(raw);
-        onChange(raw);
-      }}
-      disabled={disabled}
-      className={className}
-      placeholder={placeholder}
-    />
-  );
+  return <input id={id} aria-label={label} aria-describedby={describedBy}
+    aria-invalid={invalid || undefined} type="text" inputMode="numeric" value={value}
+    onChange={event => onChange(event.target.value)} disabled={disabled} className={className} placeholder={placeholder} />;
 }
 
 export const PayoutPanel = ({ canManage, readOnly = false, members, meta, reportName, initialPayout, reportIdentity, savedReport, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
@@ -102,7 +77,11 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
   // that releases pending. Passive effects must never reopen old unpaid links.
   const authoritativePayout = onPayoutBegin ? initialPayout : undefined;
   const budgetInput = authoritativePayout ? String(authoritativePayout.budget) : localBudgetInput;
-  const rows = authoritativePayout?.distribution ?? localRows;
+  const sourceRows = authoritativePayout?.distribution ?? localRows;
+  const [financialFields, setFinancialFields] = useState<FinancialFieldValues>({ gross: '', raPercent: '0', factionPercent: '0', expenses: '0' });
+  const [bonusDrafts, setBonusDrafts] = useState<Record<number, { enabled: boolean; cash: string }>>({});
+  const [baseOverrides, setBaseOverrides] = useState<Record<number, string>>({});
+  const [localFinancial, setLocalFinancial] = useState<FinancialBreakdown | undefined>(initialPayout?.financial);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveMsg, setSaveMsg] = useState<string>('');
   const [localSaved, setIsSaved] = useState<boolean>(false);
@@ -133,7 +112,6 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
   useEffect(() => { void verifyCapability(); }, [verifyCapability]);
 
   const draftSnapshotKey = JSON.stringify([identity, meta, members
-    .filter(member => member.effectiveShares > 0)
     .map(member => [member.attackerId, member.member, member.effectiveShares])]);
   const previousSnapshot = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -146,11 +124,12 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
     setReloadRequired(payoutRequiresReload);
     if (initialPayout) {
       setBudgetInput(initialPayout.budget.toString());
+      setLocalFinancial(initialPayout.financial);
+      if (initialPayout.financial) setFinancialFields({ gross: String(initialPayout.financial.grossCash), expenses: String(initialPayout.financial.expensesCash), raPercent: String(initialPayout.financial.raBasisPoints / 100), factionPercent: String(initialPayout.financial.factionBasisPoints / 100) });
       setRows(initialPayout.distribution);
       setIsSaved(true);
     } else if (!preserveDraft) {
       const initialRows: PayoutRow[] = members
-        .filter(m => m.effectiveShares > 0)
         .map(m => ({
           memberId: m.attackerId,
           member: m.member,
@@ -161,23 +140,34 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
         }));
       setRows(initialRows);
       setBudgetInput('');
+      setLocalFinancial(undefined); setFinancialFields({ gross: '', raPercent: '0', factionPercent: '0', expenses: '0' });
+      setBonusDrafts({}); setBaseOverrides({});
       setIsSaved(false);
     }
     // A parent reload lock is not a new snapshot: preserve a rejected draft.
   }, [identity, initialPayout, members, draftSnapshotKey]);
 
-  const recalculate = useCallback((newRows: PayoutRow[], budget: number) => {
-    const totalShares = newRows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
-    const updated = newRows.map(r => ({
-      ...r,
-      amount: isPayoutInteger(budget) && r.enabled && totalShares > 0 ? Math.floor(budget * (r.shares / totalShares)) : 0
-    }));
-    setRows(updated);
-    setIsSaved(false);
-  }, []);
+  let preview: FinancialBreakdown | undefined;
+  let financialError = '';
+  if (!isSaved) {
+    try {
+      preview = calculateFinancialPayout(meta.ourFactionId, members, {
+        version: 1, grossCash: parseCashInput(financialFields.gross), expensesCash: parseCashInput(financialFields.expenses),
+        raBasisPoints: meta.ourFactionId === 55523 ? 0 : parsePercentInput(financialFields.raPercent), factionBasisPoints: parsePercentInput(financialFields.factionPercent),
+      }, sourceRows.map(row => {
+        const receivesBonus = row.enabled && (bonusDrafts[row.memberId]?.enabled ?? false);
+        return { memberId: row.memberId, shares: row.shares, enabled: row.enabled, receivesBonus,
+          bonusCash: receivesBonus ? parseCashInput(bonusDrafts[row.memberId]?.cash ?? '0') : 0,
+          ...(row.enabled && baseOverrides[row.memberId] !== undefined ? { baseAmountOverrideCash: parseCashInput(baseOverrides[row.memberId]) } : {}),
+        };
+      }), 'after-expenses');
+    } catch (error) { financialError = error instanceof Error ? error.message : 'Invalid payout finances.'; }
+  }
+  const financial = isSaved ? (initialPayout?.financial ?? localFinancial) : preview;
+  const rows: PayoutRow[] = !isSaved && preview ? preview.distribution.map((row, index) => ({ ...sourceRows[index], ...row })) : sourceRows;
 
   const handleShareChange = (memberId: number, newShares: string) => {
-    const sharesNum = Math.min(Math.max(Number(newShares), 0), 2); // restrict to 0-2
+    const sharesNum = Number(newShares);
     setRows(prevRows => 
       prevRows.map(r => 
         r.memberId === memberId ? { ...r, shares: isNaN(sharesNum) ? 0 : sharesNum } : r
@@ -187,16 +177,13 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
   };
 
   const handleAmountChange = (memberId: number, newAmount: string) => {
-    const amountNum = Number(newAmount);
-    setRows(prevRows => 
-      prevRows.map(r => 
-        r.memberId === memberId ? { ...r, amount: isNaN(amountNum) ? 0 : amountNum } : r
-      )
-    );
+    setBaseOverrides(previous => ({ ...previous, [memberId]: newAmount }));
     setIsSaved(false);
   };
 
   const handleToggleEnabled = (memberId: number) => {
+    setBonusDrafts(previous => ({ ...previous, [memberId]: { enabled: false, cash: '0' } }));
+    setBaseOverrides(previous => { const next = { ...previous }; delete next[memberId]; return next; });
     setRows(prevRows => 
       prevRows.map(r => 
         r.memberId === memberId ? { ...r, enabled: !r.enabled, amount: 0 } : r
@@ -205,23 +192,10 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
     setIsSaved(false);
   };
 
-  const handleRecalculateClick = () => {
-    recalculate([...rows], Number(budgetInput));
-  };
-
+  const handleRecalculateClick = () => { setBaseOverrides({}); setIsSaved(false); };
   const handleResetClick = () => {
-    const budget = Number(budgetInput);
-    const initialRows: PayoutRow[] = members
-      .filter(m => m.effectiveShares > 0)
-      .map(m => ({
-        memberId: m.attackerId,
-        member: m.member,
-        shares: m.effectiveShares,
-        amount: 0,
-        enabled: true,
-        paid: false
-      }));
-    recalculate(initialRows, budget);
+    setRows(members.map(member => ({ memberId: member.attackerId, member: member.member, shares: member.effectiveShares, amount: 0, enabled: true, paid: false })));
+    setBonusDrafts({}); setBaseOverrides({}); setIsSaved(false);
   };
 
   const sendMutation = (body: unknown) => submitPayoutMutation(
@@ -229,16 +203,16 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
   );
 
   const handleAcceptPayout = async () => {
-    if (!isCurrentView() || !allowed.current || !reportName || !savedReport || isSaved || busy || paymentStateStale) return;
+    if (!isCurrentView() || !allowed.current || !reportName || !savedReport || isSaved || busy || paymentStateStale || !preview) return;
     await mutationGate.current.run('mutation', async () => {
       const operationId = onPayoutBegin?.({ reportIdentity: identity, reportName });
       if (onPayoutBegin && operationId === undefined) return;
       setIsSaving(true); setSaveMsg(''); setSaveError(false);
       try {
-        const payout = await sendMutation({ action: 'accept', name: reportName, ...savedReport, budget: Number(budgetInput), distribution: rows, remainder: Number(budgetInput) - rows.reduce((sum, r) => sum + r.amount, 0) });
+        const payout = await sendMutation({ action: 'accept', name: reportName, ...savedReport, financial: { version: 1, grossCash: preview!.grossCash, expensesCash: preview!.expensesCash, raBasisPoints: preview!.raBasisPoints, factionBasisPoints: preview!.factionBasisPoints }, budget: preview!.budgetCash, distribution: preview!.distribution, remainder: preview!.remainderCash });
         onPayoutChange?.({ reportIdentity: identity, reportName, operationId, payout, requiresReload: false });
         if (!isCurrentView()) return;
-        setRows(payout.distribution); setBudgetInput(String(payout.budget));
+        setRows(payout.distribution); setBudgetInput(String(payout.budget)); setLocalFinancial(payout.financial);
         setSaveMsg('Payout saved. The accepted plan is frozen.'); setIsSaved(true);
       } catch (error) {
         const requiresReload = error instanceof PayoutMutationError && error.requiresReload;
@@ -304,9 +278,22 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
 
   const totalShares = rows.reduce((sum, r) => sum + (r.enabled ? r.shares : 0), 0);
   const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
-  const budget = Number(budgetInput);
+  const budget = financial?.budgetCash ?? Number(budgetInput);
   const remainder = budget - totalAmount;
-  const validBudget = budgetInput !== '' && isPayoutInteger(budget) && isPayoutInteger(totalAmount) && isPayoutInteger(remainder);
+  const validBudget = Boolean(preview) && !financialError;
+
+  const memberFinancialFields = (row: PayoutRow, layout: string) => {
+    if (isSaved && !financial) return null;
+    const draft = bonusDrafts[row.memberId] ?? { enabled: false, cash: '0' };
+    return <div className="mt-2 min-w-0 space-y-2 text-left">
+      <PayoutBonusField idPrefix={`${panelId}-${layout}-${row.memberId}`} member={row.member}
+        receivesBonus={isSaved ? (row.receivesBonus ?? false) : draft.enabled}
+        bonusInput={isSaved ? String(row.bonusCash ?? 0) : draft.cash} disabled={isSaved || busy || !row.enabled}
+        onToggle={() => setBonusDrafts(previous => ({ ...previous, [row.memberId]: { enabled: !draft.enabled, cash: '0' } }))}
+        onChange={cash => setBonusDrafts(previous => ({ ...previous, [row.memberId]: { ...draft, cash } }))} />
+      <p className="text-xs theme-text-muted">Base: {payoutCashText(row.baseAmountCash ?? 0)} · Bonus: {payoutCashText(row.bonusCash ?? 0)} · Total: {payoutCashText(row.amount)}</p>
+    </div>;
+  };
 
   const savedAllocated = initialPayout?.distribution.reduce((sum, row) => sum + row.amount, 0) ?? 0;
   if (!allowed.current) return (
@@ -315,9 +302,11 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
       <p role="status" className="text-sm theme-text-muted">{readOnly ? 'Legacy report: read-only for all ranks.' : canManage === false ? 'Saved payout outcomes · read-only.' : permissionStatus === 'loading' ? 'Checking payout permissions…' : permissionStatus === 'error' ? 'Payout permissions could not be verified.' : 'Commander rank or above required to manage payouts.'}</p>
       {permissionStatus === 'error' && <button className="btn btn-sm btn-ghost" onClick={verifyCapability}>Retry permissions</button>}
       {initialPayout && <>
+        {initialPayout.financial && <PayoutFinancialBreakdown breakdown={initialPayout.financial} />}
         <p className="my-3">Budget: ${initialPayout.budget.toLocaleString()} · Allocated: ${savedAllocated.toLocaleString()} · Unallocated: ${(initialPayout.remainder ?? initialPayout.budget - savedAllocated).toLocaleString()}</p>
         <ul className="space-y-2">{initialPayout.distribution.map(row => <li key={row.memberId} className="theme-panel-raised p-3 text-sm">
           <span>{row.member}: ${row.amount.toLocaleString()} · {!row.enabled ? 'Excluded' : row.paid ? `Paid by ${row.paidBy || 'Unknown'}${row.paidAt ? ` at ${row.paidAt}` : ''}` : 'Unpaid'}</span>
+          {initialPayout.financial && <p>Base: {payoutCashText(row.baseAmountCash ?? 0)} · Bonus: {payoutCashText(row.bonusCash ?? 0)} · Total: {payoutCashText(row.amount)}</p>}
           {row.paymentHistory?.map((event, index) => <p key={index}>{event.action} by {event.actor} at {event.at}{event.reason ? `: ${event.reason}` : ''}</p>)}
         </li>)}</ul>
       </>}
@@ -330,25 +319,13 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
         <Icon name="coins" /> Payout Distribution
       </h3>
 
-      {/* Total Budget row */}
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <label htmlFor={`${panelId}-budget`} className="font-bold text-sm">Total Budget ($):</label>
-        <FormattedNumberInput
-          id={`${panelId}-budget`}
-          describedBy={`${helpId} ${statusId}`}
-          invalid={budgetInput !== '' && !isPayoutInteger(Number(budgetInput))}
-          value={budgetInput}
-          onChange={(val) => {
-            setBudgetInput(val);
-            setIsSaved(false);
-          }}
-          disabled={isSaved || busy}
-          className="input input-bordered input-sm w-40 text-right" 
-          placeholder="0"
-        />
-      </div>
+      {!isSaved || financial ? <PayoutFinancialFields idPrefix={panelId} values={financialFields} onChange={setFinancialFields}
+        factionId={meta.ourFactionId} disabled={isSaved || busy} describedBy={`${helpId} ${statusId}`} />
+        : <div className="mb-4"><label htmlFor={`${panelId}-budget`}>Total Budget ($):</label><CashDraftInput id={`${panelId}-budget`} value={budget} onChange={() => {}} disabled placeholder="0" className="input input-bordered input-sm ml-3 w-40 text-right" /><p className="mt-2 text-xs theme-text-muted">Historical financial inputs were not recorded.</p></div>}
+      {financial && <PayoutFinancialBreakdown breakdown={financial} />}
+      {!isSaved && financialError && <p role="alert" className="theme-status mb-4 text-error">{financialError}</p>}
 
-      <p id={helpId} className="mb-4 text-sm theme-text-muted">Use whole dollar amounts from 0 to 9,007,199,254,740,991. Unallocated remainder: ${Number.isFinite(remainder) ? remainder.toLocaleString() : 'invalid'}. Recalculate rounds each share down; the remainder stays in the faction. Opening Torn does not confirm payment.</p>
+      <p id={helpId} className="mb-4 text-sm theme-text-muted">Use whole dollar amounts from 0 to 9,007,199,254,740,991. Unallocated remainder: ${Number.isFinite(remainder) ? remainder.toLocaleString() : 'invalid'}. Recalculate removes manual base overrides. Base amounts exclude bonuses; final totals add bonuses once. The remainder stays in the faction. Opening Torn does not confirm payment.</p>
       {payoutPending && !paymentStateStale && <p role="status" className="theme-status mb-4">Saving payout change. Payment actions are disabled until the outcome is verified.</p>}
       {paymentStateStale && <p role="alert" className="theme-status text-error mb-4">Payment state changed or could not be verified. Payment actions are disabled until you reload the saved report.</p>}
       {correctionMember !== null && <div className="theme-panel-raised flex flex-col p-4 mb-4 gap-2">
@@ -368,7 +345,7 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
               <th scope="col" className="w-8"><span className="sr-only">Include member</span></th>
               <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary">Member</th>
               <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary text-right">Earned Shares</th>
-              <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary text-right">Amount ($)</th>
+              <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary text-right">Base, bonus and total ($)</th>
               <th className="font-['Cinzel',serif] text-xs tracking-wider uppercase text-primary text-center">Action</th>
             </tr>
           </thead>
@@ -403,15 +380,16 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
                   />
                 </td>
                 <td className="text-right">
-                  <FormattedNumberInput
+                  <CashDraftInput
                     label={`Amount ($) for ${row.member}`}
                     describedBy={`${helpId} ${statusId}`}
-                    invalid={!isPayoutInteger(row.amount)}
-                    value={row.amount}
+                    invalid={!isSaved && invalidCashDraft(baseOverrides[row.memberId])}
+                    value={isSaved ? (row.baseAmountCash ?? row.amount) : (baseOverrides[row.memberId] ?? String(row.baseAmountCash ?? 0))}
                     onChange={(val) => handleAmountChange(row.memberId, val)}
                     disabled={!row.enabled || isSaved || busy}
                     className="input input-bordered input-sm w-28 text-right"
                   />
+                  {memberFinancialFields(row, 'desktop')}
                 </td>
                 <td className="text-center">
                   {paymentActions(row)}
@@ -492,18 +470,19 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
                 />
               </div>
               <div className="flex flex-col min-w-0 gap-1">
-                <label htmlFor={`${panelId}-amount-${row.memberId}`} className="theme-text-muted font-medium">Amount ($):</label>
-                <FormattedNumberInput
+                <label htmlFor={`${panelId}-amount-${row.memberId}`} className="theme-text-muted font-medium">Base amount ($):</label>
+                <CashDraftInput
                   id={`${panelId}-amount-${row.memberId}`}
                   label={`Amount ($) for ${row.member}`}
                   describedBy={`${helpId} ${statusId}`}
-                  invalid={!isPayoutInteger(row.amount)}
-                  value={row.amount}
+                  invalid={!isSaved && invalidCashDraft(baseOverrides[row.memberId])}
+                  value={isSaved ? (row.baseAmountCash ?? row.amount) : (baseOverrides[row.memberId] ?? String(row.baseAmountCash ?? 0))}
                   onChange={(val) => handleAmountChange(row.memberId, val)}
                   disabled={!row.enabled || isSaved || busy}
                   className="input input-bordered input-sm w-full text-right"
                 />
               </div>
+              <div className="min-w-0 min-[360px]:col-span-2">{memberFinancialFields(row, 'mobile')}</div>
             </div>
 
             {/* Pay button */}
@@ -524,10 +503,10 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
       <div className="mt-6 theme-actions">
         {!isSaved && (
           <>
-            <button className="btn btn-primary btn-sm" disabled={busy || !isPayoutInteger(budget)} onClick={handleRecalculateClick}>
+            <button className="btn btn-primary btn-sm" disabled={busy} onClick={handleRecalculateClick}>
               <Icon name="refresh" /> Recalculate
             </button>
-            <button className="btn btn-error btn-sm" disabled={busy || !isPayoutInteger(budget)} onClick={handleResetClick}>
+            <button className="btn btn-error btn-sm" disabled={busy} onClick={handleResetClick}>
               <Icon name="reset" /> Reset
             </button>
           </>

@@ -24,7 +24,7 @@ async function fixture(viewport = { width: 320, height: 740 }) {
   if(url.pathname.includes('/api/')) return route.fulfill({ json: url.pathname.endsWith('/users/me') ? {id:999,name:'Synthetic long profile name',factionId:55523,position:'Leader',hasCredential:true,can_edit_guides:true,can_manage_payouts:true,can_manage_reports:true,can_manage_permissions:true} : url.pathname.endsWith('/admin/users') ? [] : {members: ['Okay','Traveling','Abroad','Hospital','Jail','Federal','Fallen'].map((state,i)=>({id:Number(url.pathname.match(/faction\/(\d+)/)?.[1] || 1)*100+i,name:state+' member',level:20,position:'Member',days_in_faction:4,is_on_wall:false,is_in_oc:false,status:{state,description:state},last_action:{status:'Offline',relative:'2 hours ago',timestamp:1}}))} });
   return route.continue();
  });
- const page = await context.newPage(); await page.goto(base+'/'); await page.getByText('Total Budget ($):',{exact:true}).waitFor();
+ const page = await context.newPage(); await page.goto(base+'/'); await page.getByText('Gross cache-sale cash ($)',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Federal member',exact:true}).first().waitFor();
  return { browser, page };
  } catch (error) { await browser.close(); throw error; }
@@ -34,14 +34,14 @@ test('skip link, native payout labels and input error associations', {skip: !ena
   await page.keyboard.press('Tab');
   assert.equal(await page.getByRole('link',{name:'Skip to content'}).evaluate(el=>el===document.activeElement),true);
   await page.keyboard.press('Enter'); assert.equal(await page.locator('main').evaluate(el=>el===document.activeElement),true);
-  const budget=page.getByRole('textbox',{name:'Total Budget ($):',exact:true}); await budget.fill('1000');
+  const budget=page.getByRole('textbox',{name:'Gross cache-sale cash ($)',exact:true}); await budget.fill('1000');
   const shares=page.getByRole('spinbutton',{name:'Earned shares for Kaladin Stormblessed'}).filter({visible:true});
   await shares.fill('1.25'); await page.keyboard.press('Tab');
   const amount=page.getByRole('textbox',{name:'Amount ($) for Kaladin Stormblessed'}).filter({visible:true}); await amount.fill('500');
   assert.ok(await budget.getAttribute('aria-describedby'));
   assert.ok(await amount.getAttribute('aria-describedby'));
   await page.getByRole('button',{name:'Recalculate',exact:true}).focus(); await page.keyboard.press('Enter');
-  assert.equal(await amount.inputValue(),'1,000');
+  assert.equal(await amount.inputValue(),'1000');
  }finally{await browser.close();}
 });
 test('shell reflows, uses safe areas, keyboard focus clears dock and respects reduced motion', {skip: !enabled, timeout: 120000}, async () => {
@@ -63,7 +63,7 @@ test('shell reflows, uses safe areas, keyboard focus clears dock and respects re
    await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth,{},{timeout:3000}).catch(()=>{});
    const zoom=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(el=>el.checkVisibility() && el.getBoundingClientRect().right>innerWidth+1).map(el=>({tag:el.tagName,class:el.className?.toString(),text:el.textContent.slice(0,45),right:el.getBoundingClientRect().right})).slice(-15)}));
    assert.ok(zoom.scroll<=zoom.width,'200% text overflow '+JSON.stringify({viewport,zoom}));
-   const budget=page.getByRole('textbox',{name:'Total Budget ($):',exact:true});await budget.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
+   const budget=page.getByRole('textbox',{name:'Gross cache-sale cash ($)',exact:true});await budget.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
    const enlargedFocus=await budget.evaluate(el=>{const r=el.getBoundingClientRect(),d=document.querySelector('nav[aria-label="Mobile navigation"]').getBoundingClientRect();return{top:r.top,bottom:r.bottom,limit:d.height?Math.min(innerHeight,d.top):innerHeight};});
    assert.ok(enlargedFocus.top>=0 && enlargedFocus.bottom<=enlargedFocus.limit,JSON.stringify({viewport,enlargedFocus}));
    record({viewport,metrics,focused,enlargedFocus,text200:'pass',safeArea:'34px CSS inset simulation',reflow:viewport.height===256?'1280×1024 at400% effective CSS viewport':undefined});

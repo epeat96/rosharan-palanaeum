@@ -33,6 +33,7 @@ test('zero-share roster member can receive reserved bonus; disabled members rece
   assert.deepEqual(result.distribution.map((r: any) => [r.baseAmountCash, r.amount]), [[0, 0], [0, 0], [0, 7]]);
   assert.equal(result.totalBonusCash, 7);
   assert.equal(result.remainderCash, 10);
+  assert.equal(result.roundingRemainderCash, 0);
   assert.equal(allocate(10, []).remainderCash, 10);
 });
 

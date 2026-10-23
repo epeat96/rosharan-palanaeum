@@ -47,9 +47,7 @@ function decimalText(units: bigint, places: number): string {
   return `${padded.slice(0, -places)}.${padded.slice(-places)}`.replace(/\.?0+$/, '');
 }
 
-/** Allocate an already-reserved share pool; bonuses are added, never deducted here. */
-export function allocateSharePool(sharePoolCash: number, roster: PayoutRosterMember[], recipients: FinancialRecipientInput[]): ShareAllocation {
-  cash(sharePoolCash, 'Share pool');
+function validateRecipients(roster: PayoutRosterMember[], recipients: FinancialRecipientInput[]) {
   if (!Array.isArray(roster) || !Array.isArray(recipients)) invalid('Roster and recipients must be arrays.');
   const known = new Map<number, PayoutRosterMember>();
   for (const member of roster) {
@@ -73,7 +71,14 @@ export function allocateSharePool(sharePoolCash: number, roster: PayoutRosterMem
       ...(row.baseAmountOverrideCash !== undefined ? { baseAmountOverrideCash: row.baseAmountOverrideCash } : {}),
       decimal: shareDecimal(row.enabled ? row.shares : 0) };
   });
-  const totalBonusCash = safeCash(bonusSum, 'Total bonuses');
+  return { validated, totalBonusCash: safeCash(bonusSum, 'Total bonuses') };
+}
+
+/** Allocate an already-reserved share pool; bonuses are added, never deducted here. */
+export function allocateSharePool(sharePoolCash: number, roster: PayoutRosterMember[], recipients: FinancialRecipientInput[]): ShareAllocation {
+  cash(sharePoolCash, 'Share pool');
+  const { validated, totalBonusCash } = validateRecipients(roster, recipients);
+  const bonusSum = BigInt(totalBonusCash);
   const places = Math.max(0, ...validated.map(row => row.decimal.places));
   const weights = validated.map(row => row.decimal.units * 10n ** BigInt(places - row.decimal.places));
   const totalWeight = weights.reduce((sum, weight) => sum + weight, 0n);
@@ -90,5 +95,71 @@ export function allocateSharePool(sharePoolCash: number, roster: PayoutRosterMem
     totalDistributedCash: safeCash(totalBase + bonusSum, 'Total distribution'),
     totalShares: totalWeight === 0n ? '0' : decimalText(totalWeight, places),
     perShareCash: perShareCents === null ? null : `${perShareCents / 100n}.${(perShareCents % 100n).toString().padStart(2, '0')}`,
-    remainderCash: sharePoolCash - Number(totalBase), roundingRemainderCash: sharePoolCash - Number(calculatedTotal) };
+    remainderCash: sharePoolCash - Number(totalBase), roundingRemainderCash: totalWeight > 0n ? sharePoolCash - Number(calculatedTotal) : 0 };
+}
+
+export type PreferredFactionBase = 'gross' | 'after-expenses';
+export interface PayoutFinancialInput {
+  version: 1;
+  grossCash: number;
+  expensesCash: number;
+  raBasisPoints: number;
+  factionBasisPoints: number;
+}
+export interface PayoutFinancialBreakdown extends PayoutFinancialInput, ShareAllocation {
+  semantics: 'expenses-ra-faction-bonuses-shares';
+  preferredFactionBase: PreferredFactionBase;
+  factionBaseUsed: PreferredFactionBase | 'after-ra';
+  afterExpensesCash: number;
+  raBaseCash: number;
+  raCutCash: number;
+  afterRaCash: number;
+  factionBaseCash: number;
+  factionCutCash: number;
+  budgetCash: number;
+  sharePoolCash: number;
+}
+const basisPoints = (value: unknown, label: string): number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 10000
+    ? value : invalid(`${label} percent must be integer basis points between 0 and 10,000.`);
+const cutCash = (base: number, bps: number): number => Number(BigInt(base) * BigInt(bps) / 10000n);
+
+/** The preferred base is explicit policy supplied by the server, never the client. */
+export function calculateFinancialPayout(
+  factionId: number,
+  roster: PayoutRosterMember[],
+  input: PayoutFinancialInput,
+  recipients: FinancialRecipientInput[],
+  preferredFactionBase: PreferredFactionBase,
+): PayoutFinancialBreakdown {
+  if (!input || input.version !== 1) invalid('Unsupported payout financial version.');
+  if (!isCashInteger(factionId) || factionId === 0) invalid('An authoritative report faction is required.');
+  if (!['gross', 'after-expenses'].includes(preferredFactionBase)) invalid('Unknown preferred faction percentage base.');
+  const grossCash = cash(input.grossCash, 'Gross cache-sale cash');
+  const expensesCash = cash(input.expensesCash, 'Expenses');
+  const raBasisPoints = basisPoints(input.raBasisPoints, 'RA');
+  const factionBasisPoints = basisPoints(input.factionBasisPoints, 'Faction');
+  if (factionId === 55523 && raBasisPoints !== 0) invalid('RA deduction must be zero for report faction 55523.');
+  if (expensesCash > grossCash) invalid('Expenses exceed gross cache-sale cash.');
+  const { totalBonusCash } = validateRecipients(roster, recipients);
+  const afterExpensesCash = grossCash - expensesCash;
+  const raBaseCash = afterExpensesCash;
+  const raCutCash = cutCash(raBaseCash, raBasisPoints);
+  const afterRaCash = afterExpensesCash - raCutCash;
+  let factionBaseUsed: PayoutFinancialBreakdown['factionBaseUsed'] = preferredFactionBase;
+  let factionBaseCash = preferredFactionBase === 'gross' ? grossCash : afterExpensesCash;
+  let factionCutCash = cutCash(factionBaseCash, factionBasisPoints);
+  // BigInt comparison avoids imprecise sums near MAX_SAFE_INTEGER.
+  if (BigInt(afterRaCash) - BigInt(factionCutCash) - BigInt(totalBonusCash) <= 0n) {
+    factionBaseUsed = 'after-ra'; factionBaseCash = afterRaCash;
+    factionCutCash = cutCash(factionBaseCash, factionBasisPoints);
+  }
+  const pool = BigInt(afterRaCash) - BigInt(factionCutCash) - BigInt(totalBonusCash);
+  if (pool <= 0n) invalid('Deductions and bonuses must leave a strictly positive cash pool for share payouts.');
+  const sharePoolCash = safeCash(pool, 'Share pool');
+  const allocation = allocateSharePool(sharePoolCash, roster, recipients);
+  const budgetCash = afterRaCash - factionCutCash;
+  return { version: 1, semantics: 'expenses-ra-faction-bonuses-shares', preferredFactionBase,
+    grossCash, expensesCash, raBasisPoints, factionBasisPoints, afterExpensesCash, raBaseCash, raCutCash,
+    afterRaCash, factionBaseUsed, factionBaseCash, factionCutCash, budgetCash, sharePoolCash, ...allocation };
 }
