@@ -58,7 +58,7 @@ function harness(base = '/') {
         await new Promise<void>(resolve => { releaseSave = resolve; });
       const data = endpoint === '/api/users/me' ? { id: 714, factionId: 55523, can_manage_reports: canManageReports, can_manage_payouts: canManageReports }
         : endpoint.includes('get-war-times') ? { ...warTimes, warResult: result }
-        : endpoint.includes('/reports/') ? {...savedData, report:{id:'saved-fixture',name:endpoint.includes('/reports/id/')?'Saved fixture':decodeURIComponent(endpoint.split('/').at(-1)!),revision:1,created_at:100,updated_at:100,archived_at:null}} : endpoint.includes('/report?') ? fixture
+        : endpoint.includes('/reports/') ? {...savedData, report:{trust:'server-generated',id:'saved-fixture',name:endpoint.includes('/reports/id/')?'Saved fixture':decodeURIComponent(endpoint.split('/').at(-1)!),revision:1,created_at:100,updated_at:100,archived_at:null}} : endpoint.includes('/report?') ? fixture
         : endpoint === '/api/war/reports' && !options?.method ? [{ name: 'Saved fixture', created_at: 100 }] : { inserted: 0 };
       const conflict = saveConflict && endpoint === '/api/war/reports' && options?.method === 'POST';
       return { ok: !(failLive && endpoint.includes('/report?')) && !conflict, status: conflict ? 409 : 200, json: async () => data };

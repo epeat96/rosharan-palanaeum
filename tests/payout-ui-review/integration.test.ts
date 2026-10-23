@@ -468,6 +468,7 @@ test('confirmation acknowledged during a permissions outage is reconciled before
  h.permissionsUnavailable(false);h.clearFrames();await h.click('Retry permissions');
  assert.ok(h.frameLinks().every(link=>!link.href),'no recovery render can expose an older unpaid link');
  assert.equal(h.links().length,0,'a known paid recipient never regains an unpaid payment link after capability recovery');
+ await h.click('A');
  assert.equal(h.summary().report.payout.distribution[0].paid,true);
 });
 
