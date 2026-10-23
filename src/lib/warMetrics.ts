@@ -81,6 +81,7 @@ export interface MemberReviveMetrics {
 export interface WarMetricsResult {
   meta: {
     ourFactionId: number;
+    ourFactionName?: string;
     opposingFactionName: string;
     factionMeanValidScore: number;
     totalDefensiveHosps: number;

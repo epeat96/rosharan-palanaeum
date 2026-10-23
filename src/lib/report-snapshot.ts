@@ -3,11 +3,12 @@ import { SignJWT, jwtVerify } from 'jose';
 import { buildWarMetrics, type RawAttack, type RawRevive, type WarMetricsResult } from './warMetrics';
 import { WAR_CONFIG } from './warConfig';
 import { assignAccolades } from './accolades';
+import { isFactionName } from './report-faction';
 
 export class ReportError extends Error { constructor(public status: number, message: string, public existing?: {id:string;name:string;revision:number}) { super(message); } }
 export type WarOutcome = 'unknown' | 'victory' | 'defeat';
 export interface SnapshotSource {
-  factionId: number; from: number; to: number; warId: number | null;
+  factionId: number; factionName?: string; from: number; to: number; warId: number | null;
   outcome: WarOutcome; outcomeSource: 'torn-rankedwarreport' | 'unspecified' | 'leadership-override';
   generatedAt: number; rosterAt: number; roster: {id: number; name: string; role: string}[];
   coverage: {status: 'unknown' | 'partial' | 'complete'; attacks: number; revives: number};
@@ -34,6 +35,7 @@ function frozenAccolades(metrics: WarMetricsResult, victory: boolean) {
 export function generateSnapshot(attacks: RawAttack[], revives: RawRevive[], source: SnapshotSource): Snapshot {
   const metrics = buildWarMetrics(attacks, revives, source.factionId,
     new Map(source.roster.map(m => [m.id, m.role])), new Map(source.roster.map(m => [m.id, m.name])));
+  if (source.factionName !== undefined) metrics.meta.ourFactionName = source.factionName;
   const rosterNames = new Map(source.roster.map(m => [m.id, m.name]));
   for (const member of metrics.attacks.members) member.member = rosterNames.get(member.attackerId) ?? member.member;
   for (const member of metrics.revives.members) member.member = rosterNames.get(member.reviverId) ?? member.member;
@@ -50,6 +52,7 @@ export function generateSnapshot(attacks: RawAttack[], revives: RawRevive[], sou
 /** Deep read boundary, including legacy rows. Never infer trust solely from old client JSON. */
 export function readSnapshot(value: unknown, factionId: number, trusted?: boolean): Snapshot {
   if (!object(value) || !object(value.meta) || value.meta.ourFactionId !== factionId
+    || (value.meta.ourFactionName !== undefined && !isFactionName(value.meta.ourFactionName))
     || typeof value.meta.opposingFactionName !== 'string' || value.meta.opposingFactionName.length > 200
     || ['factionMeanValidScore','totalDefensiveHosps','totalDefensiveRevives','totalOffensiveRevives'].some(k => !finite(value.meta[k]) || value.meta[k] < 0)) return fail();
   const v = structuredClone(value);
@@ -82,7 +85,9 @@ export function readSnapshot(value: unknown, factionId: number, trusted?: boolea
     v.warResult = isOutcome(v.warResult) ? v.warResult : 'unknown';
     v.accolades = JSON.parse(JSON.stringify({ victory: frozenAccolades(v as Snapshot, true), defeat: frozenAccolades(v as Snapshot, false) }));
   } else {
-    if (!object(p) || p.version !== 1 || p.factionId !== factionId || !integer(p.from) || !integer(p.to) || p.to < p.from || p.to - p.from > 31 * 86400
+    if (!object(p) || p.version !== 1 || p.factionId !== factionId
+      || (p.factionName !== undefined && !isFactionName(p.factionName)) || p.factionName !== v.meta.ourFactionName
+      || !integer(p.from) || !integer(p.to) || p.to < p.from || p.to - p.from > 31 * 86400
       || !integer(p.generatedAt) || !integer(p.rosterAt) || !(p.warId === null || (integer(p.warId) && p.warId > 0))
       || !isOutcome(p.outcome) || p.outcome !== v.warResult || !['unspecified', 'torn-rankedwarreport', 'leadership-override'].includes(p.outcomeSource)
       || !Array.isArray(p.roster) || p.roster.length > 1000 || p.roster.some((m: any) => !object(m) || !integer(m.id) || !m.id || typeof m.name !== 'string' || typeof m.role !== 'string')

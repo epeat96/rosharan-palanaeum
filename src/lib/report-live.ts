@@ -3,16 +3,19 @@ import type { RawAttack, RawRevive } from './warMetrics';
 import type { UserAuth } from './permissions';
 import { RequestLimitError } from './request-limits';
 import { retryAfterSeconds } from './import-credential';
+import { isFactionName } from './report-faction';
 export interface LiveRange {from:number;to:number;warId?:number;warResult?:WarOutcome}
 export interface LiveDependencies {
  readEvents:(factionId:number,from:number,to:number)=>Promise<{attacks:RawAttack[];revives:RawRevive[]}>;
- verifyCredential:(key:string,auth:UserAuth)=>Promise<unknown>;
+ verifyCredential:(key:string,auth:UserAuth)=>Promise<{userId:number;factionId:number;factionName?:string}>;
  fetchApi:(url:string,key:string)=>Promise<Response>;
  now:()=>number;
 }
 export async function buildLiveSnapshot(auth:UserAuth,key:string|null,range:LiveRange,deps:LiveDependencies) {
  if(!key) throw new ReportError(400,'Reconnect your Torn credential to generate a trusted roster snapshot.');
- await deps.verifyCredential(key,auth);
+ const identity=await deps.verifyCredential(key,auth);
+ if(identity.userId!==auth.id||identity.factionId!==auth.factionId) throw new ReportError(403,'Credential identity does not match the authenticated session.');
+ let factionName=isFactionName(identity.factionName)?identity.factionName:undefined;
  const fetchJson=async(path:string)=>{
    const res=await deps.fetchApi(`https://api.torn.com/v2/faction/${path}?key=${encodeURIComponent(key)}`,key);
    if(res.status===429) throw new RequestLimitError(retryAfterSeconds(res));
@@ -30,7 +33,10 @@ export async function buildLiveSnapshot(auth:UserAuth,key:string|null,range:Live
  if(range.warId) {
    const war=(await fetchJson(`${range.warId}/rankedwarreport`))?.rankedwarreport;
    const factions=Array.isArray(war?.factions)?war.factions:Object.entries(war?.factions??{}).map(([id,m]:[string,any])=>({...m,id:Number(id)}));
-   if(!factions.some((f:any)=>f?.id===auth.factionId)) throw new ReportError(403,'War does not include your faction.');
+   const ourFaction=factions.find((f:any)=>f?.id===auth.factionId);
+   if(!ourFaction) throw new ReportError(403,'War does not include your faction.');
+   // For a verified historical war, only that war's participant name is historical evidence.
+   factionName=isFactionName(ourFaction.name)?ourFaction.name:undefined;
    if(!Number.isSafeInteger(war?.start)||!Number.isSafeInteger(war?.end)||war.start!==range.from||war.end!==range.to) throw new ReportError(400,'Selected range does not match the verified war.');
    if(Number.isSafeInteger(war.winner)&&war.winner>0) {outcome=war.winner===auth.factionId?'victory':'defeat';outcomeSource='torn-rankedwarreport';}
  }
@@ -38,5 +44,5 @@ export async function buildLiveSnapshot(auth:UserAuth,key:string|null,range:Live
  if(range.warResult&&range.warResult!==outcome) {outcome=range.warResult;outcomeSource='leadership-override';}
  const events=await deps.readEvents(auth.factionId,range.from,range.to);
  if(events.attacks.length>100000||events.revives.length>100000) throw new ReportError(413,'Report range contains too many events. Choose a narrower range.');
- return generateSnapshot(events.attacks,events.revives,{factionId:auth.factionId,from:range.from,to:range.to,warId:range.warId??null,outcome,outcomeSource,rosterAt,generatedAt:deps.now(),roster:roster.map((m:any)=>({id:m.id,name:m.name,role:m.position})),coverage:{status:'unknown',attacks:events.attacks.length,revives:events.revives.length}});
+ return generateSnapshot(events.attacks,events.revives,{factionId:auth.factionId,factionName,from:range.from,to:range.to,warId:range.warId??null,outcome,outcomeSource,rosterAt,generatedAt:deps.now(),roster:roster.map((m:any)=>({id:m.id,name:m.name,role:m.position})),coverage:{status:'unknown',attacks:events.attacks.length,revives:events.revives.length}});
 }

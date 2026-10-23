@@ -9,6 +9,7 @@ import { RevivesTable } from "./RevivesTable";
 import { downloadCsv } from "../../lib/csv-export";
 import { buildWarCsvExport } from "../../lib/csv-war-report";
 import type { PayoutChange, PayoutOrigin } from "../../lib/payout-client";
+import { ReportFactions } from './ReportFactions';
 
 export interface WarReportSummaryProps {
   report: ReportData;
@@ -43,6 +44,9 @@ export function WarReportSummary({
 
   return (
     <div className="space-y-8">
+      <section className="theme-panel-raised rounded-lg p-4" aria-label="Report factions">
+        <ReportFactions identity={report.meta} />
+      </section>
       <KpiTile meta={report.meta} />
 
       {report.attacks.members.length > 0 && (
