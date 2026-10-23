@@ -42,7 +42,7 @@ export function generateSnapshot(attacks: RawAttack[], revives: RawRevive[], sou
   const config = JSON.parse(JSON.stringify(WAR_CONFIG));
   const result: Snapshot = { ...metrics, warResult: source.outcome,
     provenance: { ...structuredClone(source), version: 1, trust: 'server-generated',
-      scoring: { version: 'war-metrics-v1', hash: createHash('sha256').update(canonical(config)).digest('hex'), config } },
+      scoring: { version: 'war-metrics-v2', hash: createHash('sha256').update(canonical(config)).digest('hex'), config } },
     accolades: { victory: frozenAccolades(metrics, true), defeat: frozenAccolades(metrics, false) } };
   return readSnapshot(JSON.parse(JSON.stringify(result)), source.factionId);
 }

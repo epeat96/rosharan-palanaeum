@@ -43,7 +43,8 @@ export const DeviationChart: React.FC<DeviationChartProps> = ({ members, meta })
     <div className="theme-panel-raised p-3 sm:p-4">
       <h3 className="font-['Cinzel',serif] text-base md:text-lg font-bold text-primary uppercase tracking-wider mb-2"><Icon name="chart" /> Score Deviation from Faction Mean</h3>
       <p className="text-sm text-base-content/80 mb-4">
-        Faction mean: {mean.toFixed(1)} score points, averaged over members with positive scores (0 when none).
+        Faction mean: {mean.toFixed(1)} score points. Current scoring averages all faction members in the report,
+        including zero-score members (0 when everyone scores 0). Saved reports retain their original mean.
         Bars show score minus mean in points; percentage deviation is (score − mean) / mean × 100 (0% when the mean is 0).
         The mean is allocated across weighted contributions in proportion to each member’s score.
         Zero-score members use a separate mean reference.

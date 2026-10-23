@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWarMetrics, classifyOutgoingAttacks, computeEffectiveShares, computeShareTier, type RawAttack } from '../../src/lib/warMetrics';
+import { buildWarMetrics, classifyOutgoingAttacks, computeEffectiveShares, computeShareTier, tierToMultiplier, type RawAttack } from '../../src/lib/warMetrics';
 import { assignAccolades } from '../../src/lib/accolades';
 const attack=(id:number,chain:number,mod_war=1,result='Hospitalized',attacker_id=1):RawAttack=>({id,chain,mod_war,result,started:id,attacker_id,attacker_name:`Member ${attacker_id}`,attacker_faction_id:42,defender_id:99,defender_name:'Opponent',defender_faction_id:43,defender_faction_name:'Opponent',respect_gain:1,mod_fair_fight:2,mod_group:1,mod_retaliation:1,mod_overseas:1,mod_chain:1});
 test('chain bonus validates only its own chain group and valid outside results',()=>{
@@ -9,12 +9,55 @@ test('chain bonus validates only its own chain group and valid outside results',
  assert.equal(classifyOutgoingAttacks([attack(1,10,2),attack(2,11)],42)[1].category,'invalid_outside','unobserved chain start cannot earn bonus');
 });
 test('rank floors preserve earned tiers and unknown rank has no floor',()=>{
- for(const [rank,floor] of [['Recruit',1],['Squire',.75],['Knight',.5],['Commander',.25],['Leader',0],['unknown',0]] as const){
+ for(const [rank,floor] of [['Recruit',1],['Squire',.75],['Knight',.5],['Commander',.25],['Leader',0],['Co-leader',0],['Lord Commander',0],['unknown',0]] as const){
   assert.equal(computeEffectiveShares(0,rank),floor);
   assert.equal(computeEffectiveShares(2,rank),2);
  }
- for(const [boundary,above,below] of [[.75,'2.0x','1.5x'],[.5,'1.5x','1.25x'],[.25,'1.25x','1.0x'],[-.25,'1.0x','0.75x'],[-.5,'0.75x','0.5x']] as const){
-  assert.equal(computeShareTier(boundary),above);assert.equal(computeShareTier(boundary-1e-8),below);
+});
+test('performance tiers use the exact score-to-mean boundaries, including zero',()=>{
+ for(const [ratio,above,below] of [[1.75,'2.0x','1.75x'],[1.5,'1.75x','1.5x'],[1.25,'1.5x','1.0x'],[.75,'1.0x','0.75x'],[.5,'0.75x','0.5x'],[.25,'0.5x','0.25x']] as const){
+  assert.equal(computeShareTier(ratio-1),above);
+  assert.equal(computeShareTier(ratio-1-1e-8),below);
+ }
+ assert.equal(computeShareTier(1e-8-1),'0.25x');
+ assert.equal(computeShareTier(-1),'0.0x');
+ assert.equal(computeShareTier(9),'2.0x');
+});
+test('full-report mean includes zero scorers and drives all eight share brackets',()=>{
+ // These 15 members score exactly 1500 points in total: the mean is 100.
+ const scores=[0,1,24,25,49,50,74,75,124,125,149,150,174,175,305];
+ const expected=[0,.25,.25,.5,.5,.75,.75,1,1,1.5,1.5,1.75,1.75,2,2];
+ let nextAttack=0;
+ const rows=scores.flatMap((score,index)=>Array.from({length:score},()=>attack(++nextAttack,0,2,'Hospitalized',index+1)));
+ const report=buildWarMetrics(rows,[],42,new Map(scores.map((_,i)=>[i+1,'Leader'])));
+ assert.equal(report.meta.factionMeanValidScore,100);
+ for(const [index,shares] of expected.entries()){
+  const member=report.attacks.members.find(member=>member.attackerId===index+1)!;
+  assert.equal(member.validScore,scores[index]);
+  assert.equal(tierToMultiplier(member.shareTier),shares,`performance shares for score ${scores[index]}`);
+  assert.equal(member.effectiveShares,shares);
+ }
+});
+test('an all-zero war awards only unconditional rank floors with no performance fallback',()=>{
+ const ranks=['Recruit','Squire','Knight','Commander','Leader','Co-leader','Lord Commander','unknown'];
+ const expected=[1,.75,.5,.25,0,0,0,0];
+ const report=buildWarMetrics([],[],42,new Map(ranks.map((rank,i)=>[i+1,rank])));
+ assert.equal(report.meta.factionMeanValidScore,0);
+ assert.equal(report.attacks.members.length,8);
+ for(const member of report.attacks.members){
+  assert.equal(member.validScore,0);assert.equal(member.shareTier,'0.0x');
+  assert.equal(member.effectiveShares,expected[member.attackerId-1]);
+  assert.equal(member.deviationPct,0);
+ }
+});
+test('exact share thresholds remain inclusive when the faction mean is fractional',()=>{
+ // Four one-point scorers and one zero scorer give a mean of 0.8;
+ // each scorer is exactly at 125% of mean and earns 1.5 shares.
+ const report=buildWarMetrics([1,2,3,4].map(id=>attack(id,0,2,'Hospitalized',id)),[],42,
+  new Map([1,2,3,4,5].map(id=>[id,'Leader'])));
+ assert.equal(report.meta.factionMeanValidScore,.8);
+ for(const member of report.attacks.members){
+  assert.equal(member.effectiveShares,member.validScore===0?0:1.5);
  }
 });
 test('empty metrics are finite zeroes and award no accolades',()=>{
