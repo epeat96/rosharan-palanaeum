@@ -246,7 +246,7 @@
 .sk-dashboard-heading {
   text-align: center;
 }
-.sk-dashboard-heading h1 {
+.sk-dashboard-heading [data-sk-heading] {
   font-size: clamp(1.65rem, 5vw, 2.4rem);
   line-height: 1.5;
 }

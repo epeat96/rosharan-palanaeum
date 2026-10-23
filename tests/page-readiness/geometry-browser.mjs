@@ -328,7 +328,7 @@ try {
         root: await rect(page, ".page-skeleton"),
         sections: {},
       };
-      const skHeading = await rect(page, ".page-skeleton h1");
+      const skHeading = await rect(page, ".page-skeleton [data-sk-heading]");
       check(
         Math.abs(heading.y - skHeading.y) <= 24 &&
           Math.abs(heading.h - skHeading.h) <= 8,
