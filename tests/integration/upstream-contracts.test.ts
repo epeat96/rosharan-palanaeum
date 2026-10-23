@@ -14,7 +14,7 @@ await installUnitSessionFixture();
 const { db } = await import('../../src/lib/db');
 const live = await import('../../src/pages/api/war/report');
 const times = await import('../../src/pages/api/war/get-war-times');
-const auth = { id: 714, name: 'Fixture', factionId: 55523, position: 'Member' };
+const auth = { id: 714, name: 'Fixture', factionId: 55523, position: 'Commander' };
 const result = (data: unknown) => new Response(JSON.stringify(data));
 const profile = (id = auth.id, factionId = auth.factionId) => ({ profile: { id }, faction: { id: factionId } });
 const errors = () => [new RequestLimitError(17), ...[400, 499, 502, 504].map(status => new UpstreamError('Torn request failed', status))];

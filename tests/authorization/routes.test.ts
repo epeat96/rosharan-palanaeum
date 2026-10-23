@@ -44,7 +44,7 @@ test('anonymous live reports reject before database access', async t => {
 
 test('invalid and oversized live report windows reject before database access', async t => {
   forbidDatabase(t);
-  const authenticated = await request();
+  const authenticated = await request('Commander');
   for (const query of ['from=1junk&to=2', 'from=0&to=2678401', 'from=3&to=2', 'from=1']) {
     const req = new Request(`https://example.test/api/war/report?${query}`, { headers: authenticated.headers });
     assert.equal((await call(live.GET, req)).status, 400);
@@ -71,7 +71,7 @@ test('live report SQL includes session faction and time predicates', async t => 
     queries.push(dialect.sqlToQuery(predicate));
     return { orderBy: () => ({limit:async()=>[]}) };
   } }) }) as any);
-  assert.equal((await call(live.GET, await request())).status, 200);
+  assert.equal((await call(live.GET, await request('Commander'))).status, 200);
   assert.equal(queries.length, 2);
   assert.match(queries[0].sql, /attacker_faction_id.*or.*defender_faction_id/);
   assert.deepEqual(queries[0].params, [1, 2, 55523, 55523]);
@@ -162,7 +162,7 @@ test('admin does not invent an absent target and fails closed on unavailable ros
 test('live roster enrichment rejects an API key belonging to another user or faction', async t => {
   forbidDatabase(t);
   t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ profile: { id: 999 }, faction: { id: 55523 } })));
-  const req = await request();
+  const req = await request('Commander');
   req.headers.set('X-Torn-ApiKey', 'dummy-other-owner-key-for-test');
   assert.equal((await call(live.GET, req)).status, 403);
 });
@@ -170,7 +170,7 @@ test('live roster enrichment rejects an API key belonging to another user or fac
 test('live report fresh credential proof rejects revoked keys without reaching SQL', async t => {
   forbidDatabase(t);
   t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ error: { error: 'Invalid key' } })));
-  const req = await request();
+  const req = await request('Commander');
   req.headers.set('X-Torn-ApiKey', 'dummy-revoked-key');
   const response = await call(live.GET, req);
   assert.equal(response.status, 401);
@@ -180,7 +180,7 @@ test('live report fresh credential proof rejects revoked keys without reaching S
 test('live report rejects malformed upstream identity proof without reaching SQL', async t => {
   forbidDatabase(t);
   t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ profile: { id: '123' }, faction: { id: 55523 } })));
-  const req = await request();
+  const req = await request('Commander');
   req.headers.set('X-Torn-ApiKey', 'dummy-malformed-key');
   assert.equal((await call(live.GET, req)).status, 502);
 });

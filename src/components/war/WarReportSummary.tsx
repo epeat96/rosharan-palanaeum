@@ -12,6 +12,7 @@ import type { PayoutChange, PayoutOrigin } from "../../lib/payout-client";
 import { ReportFactions } from './ReportFactions';
 
 export interface WarReportSummaryProps {
+  canManagePayouts?: boolean;
   report: ReportData;
   reportName: string | null;
   reportIdentity?: string;
@@ -24,6 +25,7 @@ export interface WarReportSummaryProps {
 
 export function WarReportSummary({
   report,
+  canManagePayouts,
   reportName,
   reportIdentity,
   savedReport,
@@ -67,6 +69,8 @@ export function WarReportSummary({
       <section>
         <PayoutPanel
           key={reportIdentity ?? reportName ?? "live"}
+          canManage={canManagePayouts}
+          readOnly={report.report?.trust === "legacy-unverified"}
           members={report.attacks.members}
           meta={report.meta}
           reportName={reportName}

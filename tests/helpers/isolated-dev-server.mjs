@@ -25,7 +25,7 @@ export async function isolatedDevServer(root, env) {
   return { origin: `http://127.0.0.1:${port}`, async start() {
     attempted = true;
     return run('--background', '--config', relative(root, config), '--host', '127.0.0.1', '--port', String(port));
-  }, async close() {
+  }, status() { return run('status'); }, logs() { return run('logs'); }, async close() {
     try { if (attempted) run('stop'); } finally { await rm(temporary, { recursive: true, force: true }); }
   } };
 }

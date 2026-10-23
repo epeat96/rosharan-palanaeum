@@ -4,6 +4,7 @@ import { apiFetch } from "../../lib/api-client";
 import type { ReportFactionIdentity } from '../../lib/report-faction';
 import { ReportFactions } from './ReportFactions';
 export interface SavedReportEntry extends ReportFactionIdentity {
+  trust?: 'server-generated' | 'legacy-unverified';
   id: string;
   name: string;
   revision: number;
@@ -95,6 +96,8 @@ export function ReportHistory({
   const historyAttempt = useRef(0);
   const mounted = useRef(true);
   const archiveAttempt = useRef(0);
+  const manage = useRef(canManage);
+  manage.current = canManage;
   const origin = useRef(isOriginCurrent);
   origin.current = isOriginCurrent;
   useEffect(() => {
@@ -147,7 +150,7 @@ export function ReportHistory({
     return () => controller.abort();
   }, [query, sort, direction, archived, offset, retry, refreshKey]);
   const changeArchive = async (entry: SavedReportEntry) => {
-    if (operation.current || disabled || !mounted.current || !isOriginCurrent()) return;
+    if (!manage.current || entry.trust === "legacy-unverified" || operation.current || disabled || !mounted.current || !isOriginCurrent()) return;
     operation.current = true;
     const attempt = ++archiveAttempt.current;
     const owner = isOriginCurrent;
@@ -324,7 +327,7 @@ export function ReportHistory({
                 >
                   Revisions
                 </button>
-                {canManage &&
+                {canManage && entry.trust !== "legacy-unverified" &&
                   (confirm === entry.id ? (
                     <>
                       <span>

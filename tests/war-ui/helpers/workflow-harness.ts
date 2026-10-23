@@ -11,8 +11,9 @@ import { setImmediate } from 'node:timers/promises';
 // The actual parent, summary and panel handlers run together. Only HTTP and
 // unrelated charts/tables are replaced; keyed mounts, effects and cleanup are
 // modeled explicitly so view/report changes really discard child hook state.
-export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promise<any>} = {}) {
+export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promise<any>; canManage?:boolean} = {}) {
   const root = resolve(options.importOnly?'src/components/war/ImportJobsPanel.tsx':'src/components/WarReport.tsx');
+  let canManage=options.canManage ?? true;
   let mounted=true;
   let holdParentUpdater=false;
   let releaseParentUpdater:(()=>void)|undefined;
@@ -90,13 +91,13 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     return response;
   }
   async function respond(endpoint: string, options?: RequestInit) {
-    if (endpoint === '/api/users/me') return permissionsUnavailable ? Response.json({error:'Unavailable'},{status:503}) : Response.json({ ...actor, can_manage_reports: true, can_manage_payouts: true });
+    if (endpoint === '/api/users/me') return permissionsUnavailable ? Response.json({error:'Unavailable'},{status:503}) : Response.json({ ...actor, can_manage_reports: canManage, can_manage_payouts: canManage });
     if (endpoint.includes('/get-war-times?')) return Response.json({start:1772323200,end:1772409599,warResult});
     if(endpoint.startsWith('/api/war/report?')) return Response.json({...reports.A,snapshotToken:`token-${warResult}`,snapshotId:`snapshot-${warResult}`,warResult,provenance:{version:1,from:1772323200,to:1772409599,warId:'46631',factionId:actor.factionId,outcome:warResult}});
     if(endpoint.startsWith('/api/war/import-jobs')&&options?.method==='POST'&&importFailure)return Response.json({error:'Import outcome is unconfirmed. Reconnect before retrying.'},{status:503});
     if (endpoint.startsWith('/api/war/import-jobs')) return Response.json({ok:true,jobs:importJob?[importJob]:[],job:importJob});
     if (endpoint==='/api/war/reports' && options?.method==='POST') return Response.json({id:'A',revision:1});
-    if (endpoint.startsWith('/api/war/reports?')) return Response.json(['A','B'].map((name,i)=>({id:name,name,revision:1,created_at:i+1,updated_at:i+1,archived_at:null,war_result:'unknown'})));
+    if (endpoint.startsWith('/api/war/reports?')) return Response.json(['A','B'].map((name,i)=>({id:name,name,revision:1,created_at:i+1,updated_at:i+1,archived_at:null,war_result:'unknown',trust:reports[name].trust??'server-generated'})));
     if (endpoint.startsWith('/api/war/reports/') && options?.method==='PATCH') {
       const name=decodeURIComponent(endpoint.split('/').at(-1)!);
       const body=JSON.parse(String(options.body));
@@ -105,7 +106,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     }
     if (endpoint.startsWith('/api/war/reports/')) {
       const name = decodeURIComponent(endpoint.split('?')[0].split('/').at(-1)!);
-      const response = Response.json({...reports[name],report:{id:name,name,revision:1,created_at:1,updated_at:1,archived_at:reports[name].archived_at??null}});
+      const response = Response.json({...reports[name],report:{id:name,name,revision:1,created_at:1,updated_at:1,archived_at:reports[name].archived_at??null,trust:reports[name].trust??'server-generated'}});
       if (heldReport === name) await new Promise<void>(done => { releaseReport = done; });
       return response;
     }
@@ -180,6 +181,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   render();
   after(()=>{mounted=false;render();});
   return { reports, requests, http, busy, render,
+    capability(value:boolean){canManage=value;},
     unmount(){mounted=false;render();},
     holdNextParentUpdater(){holdParentUpdater=true;},
     releaseParentUpdater(){assert.ok(releaseParentUpdater,'a parent functional update was queued');releaseParentUpdater();releaseParentUpdater=undefined;render();},
@@ -187,7 +189,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     failImport(){importFailure=true;},
     failArchiveJSON(){archiveJSONFailure=true;}, flush, button, find,
     actor(id:number,factionId:number){actor={id,factionId};},
-    publishSession(){sessionSnapshot={status:"authenticated",user:{...actor,can_manage_reports:true}};for(const observer of [...sessionObservers])observer();render();},
+    publishSession(){sessionSnapshot={status:"authenticated",user:{...actor,can_manage_reports:canManage,can_manage_payouts:canManage}};for(const observer of [...sessionObservers])observer();render();},
     outcome(value:string){warResult=value;},
     name(value:string){find('input',node=>node.props.placeholder==='Report Name...').onChange({target:{value}});render();},
     holdJSON(key:string){let release!:()=>void;const promise=new Promise<void>(done=>{release=done;});holds.set(key,{promise,release});return ()=>{holds.delete(key);release();};}, clearFrames: () => { frames.length = 0; },

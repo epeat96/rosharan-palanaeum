@@ -7,6 +7,8 @@ import type { ExpectedPayoutReport } from '../../lib/payout-store';
 import type { MemberAttackMetrics, ReportMeta, PayoutRow, PayoutPlan } from './types';
 
 interface PayoutPanelProps {
+  canManage?: boolean;
+  readOnly?: boolean;
   members: MemberAttackMetrics[];
   meta: ReportMeta;
   reportName: string | null;
@@ -78,10 +80,11 @@ function FormattedNumberInput({
   );
 }
 
-export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportIdentity, savedReport, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
+export const PayoutPanel = ({ canManage, readOnly = false, members, meta, reportName, initialPayout, reportIdentity, savedReport, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
   const panelId = useId();
   const helpId = `${panelId}-help`;
   const statusId = `${panelId}-status`;
+  const allowed = useRef(false);
   const identity = reportIdentity ?? reportName ?? 'live';
   const view = useRef({ identity, generation: 0, mounted: true });
   if (view.current.identity !== identity) {
@@ -114,13 +117,19 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   const busy = payoutPending || isSaving || pendingMember !== null;
   const [canManagePayouts, setCanManagePayouts] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const capabilityAttempt = useRef(0);
+  allowed.current = !readOnly && (canManage ?? canManagePayouts);
   const verifyCapability = useCallback(async () => {
+    const attempt = ++capabilityAttempt.current;
+    if (canManage !== undefined || readOnly) { setPermissionStatus('ready'); return; }
     setPermissionStatus('loading'); setCanManagePayouts(false);
     try {
-      setCanManagePayouts(await loadPayoutCapability(() => apiFetch('/api/users/me')));
+      const permitted = await loadPayoutCapability(() => apiFetch('/api/users/me'));
+      if (!view.current.mounted || attempt !== capabilityAttempt.current) return;
+      setCanManagePayouts(permitted);
       setPermissionStatus('ready');
-    } catch { setPermissionStatus('error'); }
-  }, []);
+    } catch { if (view.current.mounted && attempt === capabilityAttempt.current) setPermissionStatus('error'); }
+  }, [canManage, readOnly]);
   useEffect(() => { void verifyCapability(); }, [verifyCapability]);
 
   const draftSnapshotKey = JSON.stringify([identity, meta, members
@@ -220,7 +229,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   );
 
   const handleAcceptPayout = async () => {
-    if (!isCurrentView() || !canManagePayouts || !reportName || !savedReport || isSaved || busy || paymentStateStale) return;
+    if (!isCurrentView() || !allowed.current || !reportName || !savedReport || isSaved || busy || paymentStateStale) return;
     await mutationGate.current.run('mutation', async () => {
       const operationId = onPayoutBegin?.({ reportIdentity: identity, reportName });
       if (onPayoutBegin && operationId === undefined) return;
@@ -246,7 +255,7 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
     `https://www.torn.com/factions.php?step=your&type=1#/tab=controls&addMoneyTo=${memberId}&money=${amount}`;
 
   const handlePaymentStatus = async (row: PayoutRow, action: 'confirm' | 'correct') => {
-    if (!isCurrentView() || !canManagePayouts || !isSaved || !reportName || busy || paymentStateStale) return;
+    if (!isCurrentView() || !allowed.current || !isSaved || !reportName || busy || paymentStateStale) return;
     await mutationGate.current.run('mutation', async () => {
       const operationId = onPayoutBegin?.({ reportIdentity: identity, reportName });
       if (onPayoutBegin && operationId === undefined) return;
@@ -299,15 +308,16 @@ export const PayoutPanel = ({ members, meta, reportName, initialPayout, reportId
   const remainder = budget - totalAmount;
   const validBudget = budgetInput !== '' && isPayoutInteger(budget) && isPayoutInteger(totalAmount) && isPayoutInteger(remainder);
 
-  if (!canManagePayouts) return (
+  const savedAllocated = initialPayout?.distribution.reduce((sum, row) => sum + row.amount, 0) ?? 0;
+  if (!allowed.current) return (
     <div className="theme-panel archive-payout-panel p-4 mt-6 theme-data">
       <h3 className="font-['Cinzel',serif] text-primary mb-4"><Icon name="coins" /> Payout Distribution</h3>
-      <p role="status" className="text-sm theme-text-muted">{permissionStatus === 'loading' ? 'Checking payout permissions…' : permissionStatus === 'error' ? 'Payout permissions could not be verified.' : 'Only faction leadership can manage payouts.'}</p>
+      <p role="status" className="text-sm theme-text-muted">{readOnly ? 'Legacy report: read-only for all ranks.' : canManage === false ? 'Saved payout outcomes · read-only.' : permissionStatus === 'loading' ? 'Checking payout permissions…' : permissionStatus === 'error' ? 'Payout permissions could not be verified.' : 'Commander rank or above required to manage payouts.'}</p>
       {permissionStatus === 'error' && <button className="btn btn-sm btn-ghost" onClick={verifyCapability}>Retry permissions</button>}
       {initialPayout && <>
-        <p className="my-3">Budget: ${budget.toLocaleString()} · Allocated: ${totalAmount.toLocaleString()} · Unallocated: ${remainder.toLocaleString()}</p>
-        <ul className="space-y-2">{rows.map(row => <li key={row.memberId} className="theme-panel-raised p-3 text-sm">
-          <span>{row.member}: ${row.amount.toLocaleString()} · {row.paid ? `Paid by ${row.paidBy || 'Unknown'}${row.paidAt ? ` at ${row.paidAt}` : ''}` : 'Unpaid'}</span>
+        <p className="my-3">Budget: ${initialPayout.budget.toLocaleString()} · Allocated: ${savedAllocated.toLocaleString()} · Unallocated: ${(initialPayout.remainder ?? initialPayout.budget - savedAllocated).toLocaleString()}</p>
+        <ul className="space-y-2">{initialPayout.distribution.map(row => <li key={row.memberId} className="theme-panel-raised p-3 text-sm">
+          <span>{row.member}: ${row.amount.toLocaleString()} · {!row.enabled ? 'Excluded' : row.paid ? `Paid by ${row.paidBy || 'Unknown'}${row.paidAt ? ` at ${row.paidAt}` : ''}` : 'Unpaid'}</span>
           {row.paymentHistory?.map((event, index) => <p key={index}>{event.action} by {event.actor} at {event.at}{event.reason ? `: ${event.reason}` : ''}</p>)}
         </li>)}</ul>
       </>}

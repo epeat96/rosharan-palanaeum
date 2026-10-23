@@ -56,7 +56,7 @@ function harness(base = '/') {
       requests.push({ endpoint, options });
       if (holdSave && endpoint === '/api/war/reports' && options?.method === 'POST')
         await new Promise<void>(resolve => { releaseSave = resolve; });
-      const data = endpoint === '/api/users/me' ? { id: 714, factionId: 55523, can_manage_reports: canManageReports }
+      const data = endpoint === '/api/users/me' ? { id: 714, factionId: 55523, can_manage_reports: canManageReports, can_manage_payouts: canManageReports }
         : endpoint.includes('get-war-times') ? { ...warTimes, warResult: result }
         : endpoint.includes('/reports/') ? {...savedData, report:{id:'saved-fixture',name:endpoint.includes('/reports/id/')?'Saved fixture':decodeURIComponent(endpoint.split('/').at(-1)!),revision:1,created_at:100,updated_at:100,archived_at:null}} : endpoint.includes('/report?') ? fixture
         : endpoint === '/api/war/reports' && !options?.method ? [{ name: 'Saved fixture', created_at: 100 }] : { inserted: 0 };
@@ -213,15 +213,16 @@ test('raw pages use the loaded range independently of later form edits', async (
   assert.equal(h.find('button',props=>props.children==='Raw Data')['aria-pressed'],true);
 });
 
-test('report mutation controls require verified capability and ordinary members can load', async () => {
+test('report mutation controls require verified capability and members use saved history', async () => {
   const h = harness();
   assert.equal(h.exists('RawDataDangerZone', ''), false);
   h.setCanManageReports(false); await h.runEffects();
   assert.equal(h.exists('RawDataDangerZone', ''), false);
   assert.equal(h.exists('button', '✕'), false);
-  await h.button('Load Report').onClick(); h.render();
+  assert.equal(h.exists('button', 'Load Report'), false);
   assert.equal(h.exists('button', 'Save As'), false);
-  assert.equal(h.find('ImportJobsPanel',()=>true).disabled, false);
+  assert.equal(h.exists('ImportJobsPanel', ''), false);
+  assert.ok(h.find('ReportHistory',()=>true));
 });
 
 test('duplicate report name gives rename guidance without overwriting snapshot', async () => {
