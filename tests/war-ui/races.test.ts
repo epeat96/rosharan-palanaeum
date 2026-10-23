@@ -116,6 +116,7 @@ test('a same-faction permission outage retains pending and uncertainty across re
  const pending=h.click('Confirm paid');await h.flush();
  h.permissionsUnavailable(true);h.sessionChange('permissions');await h.flush();
  h.permissionsUnavailable(false);await h.click('Retry permissions');
+ assert.ok(!h.text().includes('Viewing: A'));await h.click('A');
  assert.equal(h.summary().payoutPending,true);assert.ok(h.links().every(link=>!link.href));
  h.release();await pending;
  assert.equal(h.summary().payoutRequiresReload,true,'unknown sent write remains a reload barrier');

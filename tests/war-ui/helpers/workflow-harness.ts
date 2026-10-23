@@ -11,7 +11,7 @@ import { setImmediate } from 'node:timers/promises';
 // The actual parent, summary and panel handlers run together. Only HTTP and
 // unrelated charts/tables are replaced; keyed mounts, effects and cleanup are
 // modeled explicitly so view/report changes really discard child hook state.
-export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promise<any>; canManage?:boolean} = {}) {
+export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promise<any>; canManage?:boolean; search?:string} = {}) {
   const root = resolve(options.importOnly?'src/components/war/ImportJobsPanel.tsx':'src/components/WarReport.tsx');
   let canManage=options.canManage ?? true;
   let mounted=true;
@@ -20,8 +20,10 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   let importJob:any=null;
   let importFailure=false;
   let archiveJSONFailure=false;
+  let conflictReport:any;
+  let savedFailure=false;
   const busy:boolean[]=[];
-  const listeners = new Set<(event:any)=>void>();
+  const listeners = new Map<string, Set<(event:any)=>void>>();
   let actor = {id:12345,factionId:55523};
   const holds = new Map<string, {promise:Promise<void>; release:()=>void}>();
   const http: any[] = [];
@@ -37,6 +39,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
   let heldReport: string | undefined, releaseReport: (() => void) | undefined;
   let summaryProps: any, historyProps: any;
   let permissionsUnavailable=false;
+  let permissionStatus=503;
   let hold: string | undefined, release: (() => void) | undefined;
   let conflict = false;
   let failure: '500' | 'network' | undefined, committed = true;
@@ -91,12 +94,12 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     return response;
   }
   async function respond(endpoint: string, options?: RequestInit) {
-    if (endpoint === '/api/users/me') return permissionsUnavailable ? Response.json({error:'Unavailable'},{status:503}) : Response.json({ ...actor, can_manage_reports: canManage, can_manage_payouts: canManage });
+    if (endpoint === '/api/users/me') return permissionsUnavailable ? Response.json({error:'Unavailable'},{status:permissionStatus}) : Response.json({ ...actor, can_manage_reports: canManage, can_manage_payouts: canManage });
     if (endpoint.includes('/get-war-times?')) return Response.json({start:1772323200,end:1772409599,warResult});
     if(endpoint.startsWith('/api/war/report?')) return Response.json({...reports.A,snapshotToken:`token-${warResult}`,snapshotId:`snapshot-${warResult}`,warResult,provenance:{version:1,from:1772323200,to:1772409599,warId:'46631',factionId:actor.factionId,outcome:warResult}});
     if(endpoint.startsWith('/api/war/import-jobs')&&options?.method==='POST'&&importFailure)return Response.json({error:'Import outcome is unconfirmed. Reconnect before retrying.'},{status:503});
     if (endpoint.startsWith('/api/war/import-jobs')) return Response.json({ok:true,jobs:importJob?[importJob]:[],job:importJob});
-    if (endpoint==='/api/war/reports' && options?.method==='POST') return Response.json({id:'A',revision:1});
+    if (endpoint==='/api/war/reports' && options?.method==='POST') return conflictReport ? Response.json({error:'Conflict',existing:conflictReport},{status:409}) : Response.json({id:'A',revision:1});
     if (endpoint.startsWith('/api/war/reports?')) return Response.json(['A','B'].map((name,i)=>({id:name,name,revision:1,created_at:i+1,updated_at:i+1,archived_at:null,war_result:'unknown',trust:reports[name].trust??'server-generated'})));
     if (endpoint.startsWith('/api/war/reports/') && options?.method==='PATCH') {
       const name=decodeURIComponent(endpoint.split('/').at(-1)!);
@@ -105,6 +108,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
       return Response.json({ok:true,id:name,name,revision:2,archived_at:reports[name].archived_at});
     }
     if (endpoint.startsWith('/api/war/reports/')) {
+      if (savedFailure) return Response.json({error:'Synthetic saved report unavailable'},{status:503});
       const name = decodeURIComponent(endpoint.split('?')[0].split('/').at(-1)!);
       const response = Response.json({...reports[name],report:{id:name,name,revision:1,created_at:1,updated_at:1,archived_at:reports[name].archived_at??null,trust:reports[name].trust??'server-generated'}});
       if (heldReport === name) await new Promise<void>(done => { releaseReport = done; });
@@ -133,7 +137,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     const source = readFileSync(sourcePath, 'utf8').replaceAll('import.meta.env.BASE_URL', "'/'");
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
     const nativeRequire = createRequire(path);
-    vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, AbortController, setTimeout, clearTimeout, confirm: () => true, window: { location: { search:'',reload() {} }, addEventListener(name:string,listener:any){if(name==='rosharan_session_changed')listeners.add(listener);},removeEventListener(_name:string,listener:any){listeners.delete(listener);} }, require(id: string) {
+    vm.runInNewContext(compiled, { module, exports: module.exports, console, Date, URLSearchParams, AbortController, setTimeout, clearTimeout, confirm: () => true, window: { location: { search:options.search??'',reload() {} }, addEventListener(name:string,listener:any){const set=listeners.get(name)??new Set();set.add(listener);listeners.set(name,set);},removeEventListener(name:string,listener:any){listeners.get(name)?.delete(listener);} }, require(id: string) {
       if (id === 'react') return { ...React, ...hooks };
       if (id.endsWith('/api-client')) return { apiFetch };
       if(id.endsWith('/client-session'))return {getSessionSnapshot:()=>sessionSnapshot,subscribeSession:(listener:()=>void)=>{sessionObservers.add(listener);return ()=>sessionObservers.delete(listener);}};
@@ -187,7 +191,9 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     releaseParentUpdater(){assert.ok(releaseParentUpdater,'a parent functional update was queued');releaseParentUpdater();releaseParentUpdater=undefined;render();},
     job(value:any){importJob=value;},
     failImport(){importFailure=true;},
-    failArchiveJSON(){archiveJSONFailure=true;}, flush, button, find,
+    failArchiveJSON(){archiveJSONFailure=true;},
+    saveConflict(value:any){conflictReport=value;},
+    failSaved(value:boolean){savedFailure=value;}, flush, button, find,
     actor(id:number,factionId:number){actor={id,factionId};},
     publishSession(){sessionSnapshot={status:"authenticated",user:{...actor,can_manage_reports:canManage,can_manage_payouts:canManage}};for(const observer of [...sessionObservers])observer();render();},
     outcome(value:string){warResult=value;},
@@ -200,7 +206,9 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     hold(action: string, afterCommit = false) { hold = action; holdAfterCommit = afterCommit; }, release() { hold = undefined; release?.(); }, conflict() { conflict = true; },
     fail(mode: '500' | 'network', commit = true) { failure = mode; committed = commit; }, recover() { failure = undefined; refused = false; conflict = false; },
     refuse(status = 400) { refused = true; refusalStatus = status; },
-    permissionsUnavailable(value:boolean){permissionsUnavailable=value;}, sessionChange(reason:string){for(const listener of [...listeners])listener({detail:{reason}});render();},
+    permissionsUnavailable(value:boolean,status=503){permissionsUnavailable=value;permissionStatus=status;}, sessionChange(reason:string){for(const listener of listeners.get('rosharan_session_changed')??[])listener({detail:{reason}});render();},
+    focus(renderNow=true){for(const listener of listeners.get('focus')??[])listener({});if(renderNow)render();},
+    sessionFailure(status='anonymous'){sessionSnapshot={status,user:null};for(const observer of [...sessionObservers])observer();render();},
     holdReport(name: string) { heldReport = name; }, releaseReport() { heldReport = undefined; releaseReport?.(); },
     draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
     input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
