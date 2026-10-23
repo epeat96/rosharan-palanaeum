@@ -47,7 +47,7 @@ test('section navigation does not discard an edited payout draft', async () => {
   const h=harness();h.draft();await h.flush();await h.click('A');h.budget('1000');
   const nav=h.find('a',n=>n.props.href==='#war-report-members');let prevented=false;
   nav.onClick({preventDefault(){prevented=true;}});await h.flush();
-  assert.equal(prevented,true);assert.equal(h.find('input',n=>n.props.placeholder==='0').value,'1000');
+  assert.equal(prevented,true);assert.equal(h.find('input',n=>n.props.placeholder==='0').value,'1,000');
   assert.equal(h.navigations.at(-1),'war-report-members');
 });
 

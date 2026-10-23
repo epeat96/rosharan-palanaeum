@@ -1,4 +1,5 @@
 import { parseCashInput, parsePercentInput } from '../../lib/payout-financial-input';
+import { PayoutNumberInput } from './PayoutNumberInput';
 
 export interface FinancialFieldValues { gross: string; raPercent: string; factionPercent: string; expenses: string }
 const invalidInput = (value: string, percent = false) => {
@@ -16,10 +17,10 @@ export function PayoutFinancialFields({ idPrefix, values, onChange, factionId, d
   const field = (key: keyof FinancialFieldValues, label: string, percent = false) => (
     <label className="flex min-w-0 flex-col gap-1 text-sm" htmlFor={`${idPrefix}-${key}`}>
       <span>{label}</span>
-      <input id={`${idPrefix}-${key}`} type="text" inputMode={percent ? 'decimal' : 'numeric'}
+      <PayoutNumberInput id={`${idPrefix}-${key}`} percent={percent}
         aria-invalid={invalidInput(values[key], percent) || undefined} aria-describedby={describedBy} placeholder={key === 'gross' ? '0' : undefined}
         className="input input-bordered input-sm w-full text-right" disabled={disabled}
-        value={values[key]} onChange={event => onChange({ ...values, [key]: event.target.value })} />
+        value={values[key]} onChange={value => onChange({ ...values, [key]: value })} />
     </label>
   );
   return <fieldset disabled={disabled} className="mb-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
@@ -49,9 +50,9 @@ export function PayoutBonusField({ idPrefix, member, receivesBonus, bonusInput, 
     </label>
     {receivesBonus && <label htmlFor={`${idPrefix}-bonus-cash`} className="flex min-w-0 flex-col gap-1">
       <span>Bonus cash ($)</span>
-      <input id={`${idPrefix}-bonus-cash`} aria-label={`Bonus cash for ${member}`} type="text" inputMode="numeric"
+      <PayoutNumberInput id={`${idPrefix}-bonus-cash`} aria-label={`Bonus cash for ${member}`}
         aria-invalid={invalidInput(bonusInput) || undefined} className="input input-bordered input-sm w-full text-right"
-        value={bonusInput} disabled={disabled} onChange={event => onChange(event.target.value)} />
+        value={bonusInput} disabled={disabled} onChange={onChange} />
     </label>}
   </div>;
 }

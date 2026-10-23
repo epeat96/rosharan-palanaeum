@@ -5,6 +5,7 @@ import { calculateFinancialPayout, type PayoutFinancialBreakdown as FinancialBre
 import { financialAcceptanceInput, parseCashInput, parsePercentInput } from '../../lib/payout-financial-input';
 import { PayoutFinancialFields, PayoutBonusField, type FinancialFieldValues } from './PayoutFinancialFields';
 import { PayoutFinancialBreakdown, payoutCashText } from './PayoutFinancialBreakdown';
+import { PayoutNumberInput } from './PayoutNumberInput';
 import { Icon } from '../ui/Icon';
 import type { ExpectedPayoutReport } from '../../lib/payout-store';
 import type { MemberAttackMetrics, ReportMeta, PayoutRow, PayoutPlan } from './types';
@@ -50,9 +51,9 @@ function CashDraftInput({
   describedBy?: string;
   invalid?: boolean;
 }) {
-  return <input id={id} aria-label={label} aria-describedby={describedBy}
-    aria-invalid={invalid || undefined} type="text" inputMode="numeric" value={value}
-    onChange={event => onChange(event.target.value)} disabled={disabled} className={className} placeholder={placeholder} />;
+  return <PayoutNumberInput id={id} aria-label={label} aria-describedby={describedBy}
+    aria-invalid={invalid || undefined} value={value}
+    onChange={onChange} disabled={disabled} className={className} placeholder={placeholder} />;
 }
 
 export const PayoutPanel = ({ canManage, readOnly = false, members, meta, reportName, initialPayout, reportIdentity, savedReport, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
