@@ -1,4 +1,5 @@
 import type { ImportJobStore } from './import-job-store';
+import { IMPORT_PAGE_PAUSE_MS } from './import-pacing';
 import type { ClaimedImportJob, ImportStage } from './import-job-types';
 import { ImportError, verifyWarImportCredential, retryAfterSeconds, type ImportFetcher } from './import-credential';
 import { flattenAttackToDrizzle, flattenReviveToDrizzle } from './import-mappers';
@@ -71,9 +72,8 @@ export async function runImportJob(store:ImportJobStore,job:ClaimedImportJob,opt
         if(leaseLost)return;
         await store.commitPage(job.id,job.leaseToken,stage,rows,nextCursor,sessionFence);
         cursor=nextCursor;
-        // Three requests per page (two identity proofs and the data request) stay below
-        // the shared 60/minute owner budget during sustained imports.
-        if(cursor!==null||stage==='attacks')await delay(3500);
+        // Pace across pages AND stages, reserving owner budget for fresh UI proofs.
+        if(cursor!==null||stage==='attacks')await delay(IMPORT_PAGE_PAUSE_MS);
       }
     }
   }catch(error){
