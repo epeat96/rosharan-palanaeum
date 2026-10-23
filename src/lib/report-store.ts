@@ -34,6 +34,7 @@ export class ReportStore {
         validateRevision(input.expectedRevision);
         const found=await client.query(`SELECT ${currentColumns} FROM reports WHERE id=$1 AND faction_id=$2 FOR UPDATE`,[input.id,actor.factionId]);
         row=found.rows[0]; if(!row) throw new ReportError(404,'Report not found.');
+        if(row.snapshot_trust !== 'server-generated') throw new ReportError(409,'Historical legacy reports are read-only.');
         if(row.revision!==input.expectedRevision) conflict();
       }
       const now=Math.floor(Date.now()/1000);
@@ -60,6 +61,7 @@ export class ReportStore {
     return runDbTransaction(this.pool,async client => {
       const found=await client.query(`SELECT ${currentColumns} FROM reports WHERE id=$1 AND faction_id=$2 FOR UPDATE`,[id,actor.factionId]);
       const row=found.rows[0]; if(!row) throw new ReportError(404,'Report not found.');
+      if(row.snapshot_trust !== 'server-generated') throw new ReportError(409,'Historical legacy reports are read-only.');
       if(row.revision!==expectedRevision) conflict();
       if((row.archived_at!==null)===archived) throw new ReportError(409,archived?'Report is already archived.':'Report is already active.');
       const now=Math.floor(Date.now()/1000);

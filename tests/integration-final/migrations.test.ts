@@ -89,7 +89,7 @@ test('fresh and pg_dump-restored migrations retain history/backfills and enforce
     await admin.query('DROP SCHEMA public CASCADE; DROP SCHEMA drizzle CASCADE');
     execFileSync('docker',['exec','-i',container,'psql','-U','rosharan_ci_migration','-d','rosharan_ci','--quiet','--set=ON_ERROR_STOP=1'],{input:dump,stdio:['pipe','pipe','pipe']});
     await migrateDatabase(env); await validateRoles();
-    const report=(await runtime.query('SELECT * FROM reports')).rows[0];
+    const report=(await runtime.query('SELECT * FROM reports WHERE faction_id=55523')).rows[0];
     assert.equal(report.updated_at,'1700000000'); assert.equal(report.revision,1); assert.match(report.id,/^[a-f\d-]{36}$/);
     assert.equal(report.snapshot_trust,'legacy-unverified'); assert.deepEqual(report.versions,[]);
     assert.deepEqual(report.data,{...legacy,provenance:{version:1,trust:'legacy-unverified'}});

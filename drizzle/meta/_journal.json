@@ -36,6 +36,13 @@
       "when": 1792598112199,
       "tag": "0004_audit_completion",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792700000000,
+      "tag": "0005_legacy_war_archive",
+      "breakpoints": true
     }
   ]
 }
