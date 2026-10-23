@@ -1,3 +1,4 @@
+import { usePageReady } from './use-page-ready';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { fetchFactionMembers } from './roster-client';
 import { FactionRosterStore, ROSTER_FACTIONS, type FactionSnapshot, type RosterFaction } from './roster-state';
@@ -8,7 +9,15 @@ export function useFactionRoster<T>(tag: (member: T, faction: RosterFaction) => 
     return members.map(member => tag(member, faction));
   }));
   const factions = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-  useEffect(() => { void store.refresh(); }, [store]);
+  const [initialSettled, setInitialSettled] = useState(false);
+  usePageReady('roster', initialSettled);
+  useEffect(() => {
+    let current = true;
+    // FactionRosterStore starts independent factions in Promise.all and retains
+    // each failure as a retryable status; wait for the whole initial batch.
+    void store.refresh().finally(() => { if (current) setInitialSettled(true); });
+    return () => { current = false; };
+  }, [store]);
   return { store, factions, members: factions.flatMap(f => f.members), loading: factions.some(f => f.loading) };
 }
 

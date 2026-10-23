@@ -2,3 +2,8 @@
 import BaseLayout from '../../../../../../src/layouts/BaseLayout.astro';
 ---
 <BaseLayout title="CSP navigation target" activeNav="/tools/dashboard"><h1>Navigation works</h1></BaseLayout>
+<script>
+  import { markPageReady } from '../../../../../../src/lib/page-readiness';
+  // This navigation target deliberately has no dashboard data island.
+  markPageReady('dashboard');
+</script>

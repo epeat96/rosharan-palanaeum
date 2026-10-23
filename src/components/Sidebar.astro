@@ -3,10 +3,11 @@ import Icon from './ui/Icon.astro';
 interface Props {
   activeNav?: string;
   isAdmin?: boolean;
+  showDevTools?: boolean;
 }
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const { activeNav = '', isAdmin = false } = Astro.props;
+const { activeNav = '', isAdmin = false, showDevTools = false } = Astro.props;
 
 const navLinks = [
   { href: `${base}/`, label: 'Info & Guides', icon: 'book' as const },
@@ -14,6 +15,7 @@ const navLinks = [
   { href: `${base}/roster`, label: 'Roster', icon: 'users' as const },
   { href: `${base}/war`, label: 'War', icon: 'targeting' as const },
   { href: `${base}/admin`, label: 'Admin', icon: 'settings' as const, adminOnly: true },
+  ...(showDevTools ? [{ href: `${base}/dev/roles`, label: 'Dev tools', icon: 'settings' as const }] : []),
 ];
 
 function isNavActive(href: string) {

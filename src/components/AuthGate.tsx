@@ -1,3 +1,4 @@
+import { usePageReady } from '../lib/use-page-ready';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api-client';
 import { notifySessionChanged, clearLegacyCredentials } from '../lib/client-session';
@@ -19,6 +20,7 @@ export function CredentialNotice() {
 export default function AuthGate({ initiallyAuthenticated = false, returnTo = '/' }: { initiallyAuthenticated?: boolean; returnTo?: string }) {
   const [ready,setReady]=useState(false);
   useEffect(()=>setReady(true),[]);
+  usePageReady('login', ready);
   const [key,setKey]=useState(''),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
   if(initiallyAuthenticated) return null;
   async function submit(event:React.SubmitEvent<HTMLFormElement>) {

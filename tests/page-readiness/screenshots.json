@@ -1,0 +1,780 @@
+{
+  "artifactRoot": "release-evidence/living-archive/geometry",
+  "fixture": "actual settled application pages/shell with isolated synthetic auth/storage/API responses; external fonts blocked",
+  "breakpoints": [
+    1440,
+    390
+  ],
+  "gallery": "release-evidence/living-archive/geometry/index.html",
+  "referenceCommit": "22a097b",
+  "entries": [
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-login-1440-loaded.png",
+      "installation": "/",
+      "sha256": "a1ec119eb1af77cd90157c6d282890828e2a75e68d36decaecd29001fefb45f7"
+    },
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-login-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "7913b6ddcebb8b73c0ab77bd50dd14b84ba1f9c55b0cf38fa75d245eb4e2c994"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-library-1440-loaded.png",
+      "installation": "/",
+      "sha256": "c34cde7fcbf2b74ec0af951b2ce3bd533bd732f441ad7de8e4a5b2b7c3f006a8"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-library-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "cdbda00c34db3807927fcb06b98b7bf2a2243314863f8d49f5041d4b2700b533"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-reading-1440-loaded.png",
+      "installation": "/",
+      "sha256": "5d02137d1f14aaabeeb0e52fefda69609bf88c058840127ab2fecd721f3a2217"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-reading-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "61aa56da6038b8d1e0a6bdbe34687ff3ee1190f4a57dd7343e996d27be32418d"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-new-1440-loaded.png",
+      "installation": "/",
+      "sha256": "73901082e5b5e3a1d9fec0c90ffb6e1484ceb70336c7931fa8286777e209e404"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-new-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "ab15aaac6cc13a105f7a19a0c1e24d6a9e2c2d20058428d813b1973dd414570f"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-edit-1440-loaded.png",
+      "installation": "/",
+      "sha256": "d59559d6cb868f9ce2a69a6fe8aab924a4ee976a4c35e34787f45c5817418379"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-edit-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "47b0ac9e7e6d0f8bf9107af4689c5d3059f1a7a578b9e2a58e2a5bce657bac16"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-dashboard-1440-loaded.png",
+      "installation": "/",
+      "sha256": "1d951eeeed88f89e2253a12378a441e8c8c8420dcd429bf86074cfb47d60d558"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-dashboard-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "d639ab982f7f6f3ab79098ffa0efb2820ea9171700085e67622de9019e41cf98"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-war-1440-loaded.png",
+      "installation": "/",
+      "sha256": "068afe332ebf9c73495147f87f7590d061492aa7657182d7fed3fdf2a5778cbd"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-war-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "1c581bed9f7514e6b514bf47f72ec2ffe4b4fdb9649b470d22faa5d94fa77efa"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-war-deep-1440-loaded.png",
+      "installation": "/",
+      "sha256": "df8aba185ff1fc1d0b2c70c2466c53f781ca308fb8c7869e35d4c2c168ed599f"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-war-deep-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "594f563b235a21ec99422abd1b5644d5d06efcfea7e2097058f057179a38d7a9"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-accolades-1440-loaded.png",
+      "installation": "/",
+      "sha256": "c5cd9e30a6b9d679e0382e86cdff743d5a2d9f75e4835f903bf666806fd63d41"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-accolades-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "0d77c0cb107addf71972abe7427313c5d9147bc470c63941af69a8072410536b"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-roster-1440-loaded.png",
+      "installation": "/",
+      "sha256": "25f27a118607eddba76faa69ff350195119545eb0f1a445f63ad7da58dc6e3c7"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-roster-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "594aa338ab1fd58472109dc07067c2e19f89d05668d08f17d074732faac205bc"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-admin-1440-loaded.png",
+      "installation": "/",
+      "sha256": "b02062e25c200532364ab69dc9527e2504b67c4b5241ccdfbd9b655176736af1"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-admin-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "a6a25dea74ecd248dc59a123dce766cbcdb63c387a444f6fc2a18b430125959f"
+    },
+    {
+      "kind": "dev",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-dev-1440-loaded.png",
+      "installation": "/",
+      "sha256": "22162d01586fbd928b376e639be9ccd7000cb76750041aec253ca1cc6df3589a"
+    },
+    {
+      "kind": "dev",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-dev-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "e52ba2d9286e71eb08ec1a4371c4f8db14a8d9697a7025d4d5565ab344c5343f"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-login-390-loaded.png",
+      "installation": "/",
+      "sha256": "d51967ac6e7a3685739828008fdd4a08db597d071f7398558d9c64e5fefaabd7"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-login-390-skeleton.png",
+      "installation": "/",
+      "sha256": "ec0a9b51a46a1504fe9b60524272c8e618c668b9d537cbd584671cdd72766c83"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-library-390-loaded.png",
+      "installation": "/",
+      "sha256": "d52abeee01c1f05b1bf6b5b28ff2c5338f6cf1ea9e7f22ecd9e679d0f5cf0a95"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-library-390-skeleton.png",
+      "installation": "/",
+      "sha256": "8f770750f2dc184c70420d99384b93868187c3459081f2054105601ee202aa69"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-reading-390-loaded.png",
+      "installation": "/",
+      "sha256": "35d2255bfb694cc5c5573a26a04fc0c9aecf57b9f0c4537317bb605f004361de"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-reading-390-skeleton.png",
+      "installation": "/",
+      "sha256": "3f87886deec549aab459733265e0ed33737c2aa5322bef077862d90d66338368"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-new-390-loaded.png",
+      "installation": "/",
+      "sha256": "32bf10053a55694af9acba9945b2855cb6d9f2d6aee22392dabadc1f18388916"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-new-390-skeleton.png",
+      "installation": "/",
+      "sha256": "c7a76fe38aa5dd607ab279d78e03c8c42cfd1befbbf9444feb98dc9a32099914"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-edit-390-loaded.png",
+      "installation": "/",
+      "sha256": "1947f8e1da79c66530fc327bcee4616b3c2a1d150279e2f6dc4a6b7d209e2571"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-edit-390-skeleton.png",
+      "installation": "/",
+      "sha256": "a937de253b0af3f0f85c9287c8c66c3b4869d5b8c9b16a79b90600be1bde52e2"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-dashboard-390-loaded.png",
+      "installation": "/",
+      "sha256": "d0af2103eec8fb090f6be87627d5ceecf7dd5e4067d13a25792f98cfd7d61895"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-dashboard-390-skeleton.png",
+      "installation": "/",
+      "sha256": "fb24211658574e8311d523b12d960ab940b3bb934a380a6497ea1de0cbfbe05e"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-war-390-loaded.png",
+      "installation": "/",
+      "sha256": "2b3c65094cebead5e40192747b7371d0b6f886cb8c537361a3d76b42db7a9999"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-war-390-skeleton.png",
+      "installation": "/",
+      "sha256": "a76acfc04db36625f8aa2fe35b8924c88bf0f324ba4ac30571f3a9ddc1fbe104"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-war-deep-390-loaded.png",
+      "installation": "/",
+      "sha256": "ff93c18bf29d24bfeaca307cfa1d1ba1da17489505aa9778d2d81ed8bbceb6d4"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-war-deep-390-skeleton.png",
+      "installation": "/",
+      "sha256": "0839dbe7b63ed60d444603044bad61eadc25d4034f13964ba80d9e21fc1f598c"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-accolades-390-loaded.png",
+      "installation": "/",
+      "sha256": "bb586185fbb8d732062bef99f92260d77ce3ece4e4b87aa1174e063e52931e60"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-accolades-390-skeleton.png",
+      "installation": "/",
+      "sha256": "58a6f8e3e3c9b4f2fd08d2f7836baf411f274e36ad3cc130e3f3b1ff74d628a4"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-roster-390-loaded.png",
+      "installation": "/",
+      "sha256": "8d0597915dbbdb03b69d2f5c609aa53733d28b99261760b7b1a5cfba0bc9cb8c"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-roster-390-skeleton.png",
+      "installation": "/",
+      "sha256": "a3aa4bb0313416a6b109b8ff0decb55dcf846269e9036c8317e16224ab752c9c"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-admin-390-loaded.png",
+      "installation": "/",
+      "sha256": "ebecb3f9769691984a883e628fb15501a3c54c9a022b3574dcdae31fc123f651"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-admin-390-skeleton.png",
+      "installation": "/",
+      "sha256": "c5a2f7351d20c1c3e5f7c0d8665236d452afa4eee9f5e375ad87d6cd6dda7c15"
+    },
+    {
+      "kind": "dev",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-dev-390-loaded.png",
+      "installation": "/",
+      "sha256": "c5a96f11cfbc1234cb19394a8a29114cc0854931177c6f3051337eb170ec2ac1"
+    },
+    {
+      "kind": "dev",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-dev-390-skeleton.png",
+      "installation": "/",
+      "sha256": "38cbfee8a0366b07daf94ffe52f75905b7754827b8ef3fabfbe6a52df219bfa3"
+    },
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-login-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "a1ec119eb1af77cd90157c6d282890828e2a75e68d36decaecd29001fefb45f7"
+    },
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-login-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "7913b6ddcebb8b73c0ab77bd50dd14b84ba1f9c55b0cf38fa75d245eb4e2c994"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-library-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "c34cde7fcbf2b74ec0af951b2ce3bd533bd732f441ad7de8e4a5b2b7c3f006a8"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-library-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "cdbda00c34db3807927fcb06b98b7bf2a2243314863f8d49f5041d4b2700b533"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-reading-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "5d02137d1f14aaabeeb0e52fefda69609bf88c058840127ab2fecd721f3a2217"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-reading-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "61aa56da6038b8d1e0a6bdbe34687ff3ee1190f4a57dd7343e996d27be32418d"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-new-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "73901082e5b5e3a1d9fec0c90ffb6e1484ceb70336c7931fa8286777e209e404"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-new-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "ab15aaac6cc13a105f7a19a0c1e24d6a9e2c2d20058428d813b1973dd414570f"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-edit-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "d59559d6cb868f9ce2a69a6fe8aab924a4ee976a4c35e34787f45c5817418379"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-edit-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "47b0ac9e7e6d0f8bf9107af4689c5d3059f1a7a578b9e2a58e2a5bce657bac16"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-dashboard-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "6d34012f56ac241e30c836bc4fd7affd0dc7ccee16a990b32170c7f55aae448f"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-dashboard-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "d639ab982f7f6f3ab79098ffa0efb2820ea9171700085e67622de9019e41cf98"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-war-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "068afe332ebf9c73495147f87f7590d061492aa7657182d7fed3fdf2a5778cbd"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-war-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "1c581bed9f7514e6b514bf47f72ec2ffe4b4fdb9649b470d22faa5d94fa77efa"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-war-deep-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "df8aba185ff1fc1d0b2c70c2466c53f781ca308fb8c7869e35d4c2c168ed599f"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-war-deep-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "594f563b235a21ec99422abd1b5644d5d06efcfea7e2097058f057179a38d7a9"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-accolades-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "c5cd9e30a6b9d679e0382e86cdff743d5a2d9f75e4835f903bf666806fd63d41"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-accolades-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "0d77c0cb107addf71972abe7427313c5d9147bc470c63941af69a8072410536b"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-roster-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "a90b7ad77291b258c59e08d53b1eee6a216168c9761458020fc80f2880070c21"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-roster-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "594aa338ab1fd58472109dc07067c2e19f89d05668d08f17d074732faac205bc"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-admin-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "c586a554e49a53ef2ec0b4fa7f79ab4c9fbd7a0a75783165682d2540b22c8018"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-admin-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a6a25dea74ecd248dc59a123dce766cbcdb63c387a444f6fc2a18b430125959f"
+    },
+    {
+      "kind": "dev",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-dev-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "22162d01586fbd928b376e639be9ccd7000cb76750041aec253ca1cc6df3589a"
+    },
+    {
+      "kind": "dev",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-dev-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "e52ba2d9286e71eb08ec1a4371c4f8db14a8d9697a7025d4d5565ab344c5343f"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-login-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "d51967ac6e7a3685739828008fdd4a08db597d071f7398558d9c64e5fefaabd7"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-login-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "ec0a9b51a46a1504fe9b60524272c8e618c668b9d537cbd584671cdd72766c83"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-library-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "d52abeee01c1f05b1bf6b5b28ff2c5338f6cf1ea9e7f22ecd9e679d0f5cf0a95"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-library-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "8f770750f2dc184c70420d99384b93868187c3459081f2054105601ee202aa69"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-reading-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "35d2255bfb694cc5c5573a26a04fc0c9aecf57b9f0c4537317bb605f004361de"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-reading-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "3f87886deec549aab459733265e0ed33737c2aa5322bef077862d90d66338368"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-new-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "32bf10053a55694af9acba9945b2855cb6d9f2d6aee22392dabadc1f18388916"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-new-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "c7a76fe38aa5dd607ab279d78e03c8c42cfd1befbbf9444feb98dc9a32099914"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-edit-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "92a625c5d5eebb44dc4220f54f2ecf7b77cf594b8abe9de428e4087b9bf91814"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-edit-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a937de253b0af3f0f85c9287c8c66c3b4869d5b8c9b16a79b90600be1bde52e2"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-dashboard-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "2c7867aed3761fa7c38bde96438c3cd25e7992cd527d59813d53efc0acc7c891"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-dashboard-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "fb24211658574e8311d523b12d960ab940b3bb934a380a6497ea1de0cbfbe05e"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-war-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "2b3c65094cebead5e40192747b7371d0b6f886cb8c537361a3d76b42db7a9999"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-war-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a76acfc04db36625f8aa2fe35b8924c88bf0f324ba4ac30571f3a9ddc1fbe104"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-war-deep-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "ff93c18bf29d24bfeaca307cfa1d1ba1da17489505aa9778d2d81ed8bbceb6d4"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-war-deep-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "0839dbe7b63ed60d444603044bad61eadc25d4034f13964ba80d9e21fc1f598c"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-accolades-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "bb586185fbb8d732062bef99f92260d77ce3ece4e4b87aa1174e063e52931e60"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-accolades-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "58a6f8e3e3c9b4f2fd08d2f7836baf411f274e36ad3cc130e3f3b1ff74d628a4"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-roster-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "a67de9ac0e63543e447748cda48657c390359438c642ba127a0582340795fea1"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-roster-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a3aa4bb0313416a6b109b8ff0decb55dcf846269e9036c8317e16224ab752c9c"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-admin-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "8be5b1056aa8a59a5b8edd3bc7084b4ad1e669ddfcbcb1014a7286f9eb5f7091"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-admin-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "c5a2f7351d20c1c3e5f7c0d8665236d452afa4eee9f5e375ad87d6cd6dda7c15"
+    },
+    {
+      "kind": "dev",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-dev-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "c5a96f11cfbc1234cb19394a8a29114cc0854931177c6f3051337eb170ec2ac1"
+    },
+    {
+      "kind": "dev",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-dev-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "38cbfee8a0366b07daf94ffe52f75905b7754827b8ef3fabfbe6a52df219bfa3"
+    }
+  ]
+}

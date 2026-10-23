@@ -49,6 +49,8 @@ function harness(base = '/') {
   const localRequire = createRequire(new URL('../../src/components/WarReport.tsx', import.meta.url));
   vm.runInNewContext(compiled, { module, exports: module.exports, URLSearchParams, Date, console, window: {location:{search:''}}, confirm: () => true, require(id: string) {
     if (id === 'react') return hooks;
+    // Loading is exercised with real React in tests/page-readiness/browser.mjs.
+    if (id.endsWith('/use-page-ready')) return { usePageReady() {} };
       if(id.endsWith('/client-session'))return {getSessionSnapshot:()=>({status:'loading',user:null}),subscribeSession:()=>()=>{}};
     if (id === '../lib/api-client') return { apiFetch: async (endpoint: string, options?: RequestInit) => {
       requests.push({ endpoint, options });

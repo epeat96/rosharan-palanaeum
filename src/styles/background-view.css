@@ -1,0 +1,23 @@
+archive-background-view { display: contents; }
+.background-view-open, .background-view-restore {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; width: 44px; min-width: 44px; height: 44px; padding: .625rem;
+  border: 1px solid var(--theme-border); border-radius: .375rem;
+  background: var(--theme-surface-raised); color: var(--theme-text-body); cursor: pointer;
+}
+.background-view-open[hidden], .background-view-restore[hidden] { display: none; }
+[data-background-view-slot] { display: inline-flex; align-items: center; flex: 0 0 auto; position: relative; z-index: 1; }
+.background-view-open:focus-visible, .background-view-restore:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 3px; }
+.background-view-restore, .background-view-fallback {
+  position: fixed; z-index: 100; top: max(.75rem, env(safe-area-inset-top)); right: max(.75rem, env(safe-area-inset-right));
+}
+/* Preserve document geometry so leaving this mode never shifts forms or scroll. */
+html[data-background-view="on"] { overflow: hidden; cursor: auto; scroll-behavior: auto !important; }
+html[data-background-view="on"] [data-background-ui-hidden],
+html[data-background-view="on"] [data-background-ui-hidden] * { visibility: hidden !important; pointer-events: none !important; }
+html[data-background-view="on"] .archive-backdrop::after { opacity: 0; }
+html[data-background-view="on"] .archive-backdrop::before { display: none; }
+html[data-background-view="on"] .archive-backdrop picture { transform: none; }
+@media (forced-colors: active) {
+  .background-view-open, .background-view-restore { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
+}

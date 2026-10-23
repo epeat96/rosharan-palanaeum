@@ -1,0 +1,78 @@
+---
+import presentationUrl from './loading-presentation.js?url&no-inline';
+import PageSkeleton from './PageSkeleton.astro';
+import { pageLoadingRoute, type PageSkeletonShape } from '../../lib/page-readiness';
+import '../../styles/page-loading.css';
+interface Props { pathname: string; base?: string; shape?: PageSkeletonShape }
+const { pathname, base = import.meta.env.BASE_URL, shape = {} } = Astro.props;
+const route = pageLoadingRoute(pathname, base);
+// Shape is knowable from navigation alone; it never adds a readiness participant.
+const reportId = Astro.url.searchParams.get('reportId');
+const variant = route.kind === 'war' && reportId && reportId.length <= 200
+  ? 'report' : route.kind === 'editor' ? (pathname.replace(/\/$/, '').endsWith('/edit') ? 'edit' : 'new') : 'default';
+---
+<div data-page-loading data-page-kind={route.kind} data-expected={route.expected.join(' ')} data-state="idle">
+  <!-- Synchronous same-origin script before content is parsed: no content
+       flash or JS-only hidden default. Recovery also works if the bundle fails. -->
+  <script is:inline src={presentationUrl}></script>
+  <div data-page-placeholder>
+    <div class="page-loading-status" role="status" aria-live="polite">
+      <span>Preparing the archives…</span>
+      <button class="btn btn-ghost min-h-11" type="button" data-loading-continue>Show available content</button>
+    </div>
+    <PageSkeleton kind={route.kind} variant={variant} shape={shape} />
+  </div>
+  <div class="page-loading-recovery" data-loading-recovery role="status">
+    <p>Some initial checks are taking longer than expected. Available content is shown.</p>
+    <a class="btn min-h-11" href={Astro.url.pathname + Astro.url.search}>Reload page</a>
+  </div>
+  <div data-page-content><slot /></div>
+</div>
+<script>
+  import { waitForPageAssets } from '../../lib/page-assets';
+  import { createPageReadiness, settledPageKeys, pageReadyEvent } from '../../lib/page-readiness';
+  function initialize() {
+    document.querySelectorAll<HTMLElement>('[data-page-loading]').forEach(root => {
+      if (root.dataset.loadingBound) return;
+      root.dataset.loadingBound = 'true';
+      if (root.dataset.state === 'recovered') return;
+      const controller = new AbortController();
+      let assetsStarted = false;
+      const page = createPageReadiness((root.dataset.expected ?? '').split(' ').filter(Boolean));
+      for (const key of settledPageKeys(document)) page.settle(key);
+      const finish = () => {
+        if (controller.signal.aborted) return;
+        // Initial participants signal from committed island effects. Snapshot
+        // their final typography only after all finite data/hydration keys settle.
+        const pending = page.getSnapshot().pending;
+        if (!assetsStarted && pending.includes('assets') && pending.every(key => key === 'assets')) {
+          assetsStarted = true;
+          void waitForPageAssets(document, controller.signal).then(() => {
+            if (controller.signal.aborted) return;
+            page.settle('assets'); finish();
+          });
+        }
+        if (!page.getSnapshot().ready) return;
+        if (root.dataset.state !== 'recovered') root.dataset.state = 'ready';
+        root.removeAttribute('aria-busy');
+        root.dispatchEvent(new Event('archive:loading-finish'));
+        cleanup();
+      };
+      const settled = (event: Event) => { page.settle((event as CustomEvent<string>).detail); finish(); };
+      const cleanup = () => {
+        controller.abort();
+        document.removeEventListener(pageReadyEvent, settled);
+        document.removeEventListener('astro:before-swap', cleanup);
+        window.removeEventListener('pagehide', cleanup);
+        root.removeEventListener('archive:loading-finish', cleanup);
+      };
+      document.addEventListener(pageReadyEvent, settled);
+      document.addEventListener('astro:before-swap', cleanup, { once: true });
+      window.addEventListener('pagehide', cleanup, { once: true });
+      root.addEventListener('archive:loading-finish', cleanup, { once: true });
+      finish();
+    });
+  }
+  initialize();
+  document.addEventListener('astro:page-load', initialize);
+</script>

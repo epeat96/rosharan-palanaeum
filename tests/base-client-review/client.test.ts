@@ -28,7 +28,7 @@ function mount(file: string, base: string) {
   const context=vm.createContext({console,Event,Headers,Response,Request,URL,AbortController,DOMException,
     CustomEvent:class {constructor(public type:string,public options:any){}},localStorage:storage,sessionStorage:storage,
     window:{location,localStorage:storage,sessionStorage:storage,addEventListener(){},removeEventListener(){},dispatchEvent(){},setInterval(){return 0;},confirm(){return true;}},
-    document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},
+    document:{visibilityState:'visible',addEventListener(){},removeEventListener(){},dispatchEvent(){}},
     setTimeout:(fn:()=>void)=>{timers.push(fn);return timers.length;},clearTimeout(){},setInterval(){return 0;},clearInterval(){},
     fetch:async(path:string,options?:RequestInit)=>{
       requests.push({path,options});

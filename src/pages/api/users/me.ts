@@ -1,11 +1,14 @@
 import type { APIRoute } from 'astro';
-import { getUserAuth, authRequestId } from '../../../lib/auth';
+import { getRequestSession, authRequestId } from '../../../lib/auth';
+import { getDevRoleState } from '../../../lib/dev-role';
 import { apiError, canManageReports, canManagePayouts, canManagePermissions, getCanEditGuides, jsonResponse, serverError } from '../../../lib/permissions';
 
 export const GET: APIRoute = async ({ request }) => {
   try {
-    const auth = await getUserAuth(request);
-    if (!auth) return apiError('Session expired or unavailable. Sign in again.', 401, authRequestId(request));
+    const session = await getRequestSession(request);
+    if (!session) return apiError('Session expired or unavailable. Sign in again.', 401, authRequestId(request));
+    const auth = session.auth;
+    const devRole = getDevRoleState(request, session.actualAuth);
     return jsonResponse({
       ...auth,
       hasCredential: true,
@@ -13,6 +16,7 @@ export const GET: APIRoute = async ({ request }) => {
       can_manage_reports: canManageReports(auth),
       can_manage_payouts: canManagePayouts(auth),
       can_manage_permissions: canManagePermissions(auth),
+      ...(devRole ? { devRole } : {}),
     }, 200, authRequestId(request));
   } catch {
     return serverError('Load user permissions');

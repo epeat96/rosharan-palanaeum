@@ -18,6 +18,7 @@ function render(name:string,store:ReturnType<typeof createClientSessionStore>) {
   vm.runInNewContext(compiled,{module,exports:module.exports,
     window:{location:{assign:(url:string)=>navigations.push(url),pathname:'/library/guides',search:''}},
     require:(path:string)=>path==='react'?{useState:(initial:unknown)=>[initial,(value:unknown)=>updates.push(value)]}:
+      path==='../lib/use-page-ready'?{usePageReady(){}}:
       path==='../lib/client-session'?{useSession:()=>store.getSnapshot(),logoutSession:()=>store.logout()}:
       path==='../lib/war-controls-state'?{warControlsUrl}:path==='./AuthGate'?{CredentialNotice:()=>null}:
       path==='../lib/api-client'?{apiFetch(){throw new Error('Unexpected login');}}:localRequire(path),

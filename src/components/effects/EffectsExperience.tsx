@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createEffectsPreferenceStore, effectsStorageKey } from '../../lib/effects-preference';
 import { startAtmosphere } from './atmosphere';
+import { startReactiveEffects } from './reactive-effects';
 import cursorUrl from '../../assets/targeting-cursor.svg?no-inline';
 import '../../styles/effects.css';
 
@@ -82,6 +83,11 @@ export default function EffectsExperience({ basePath = import.meta.env.BASE_URL 
     try { stop = startAtmosphere(canvas); } catch { fail(); }
     return () => { stop?.(); canvas.removeEventListener('atmosphereerror', fail); };
   }, [motion]);
+
+  useEffect(() => {
+    if (!motion) return;
+    return startReactiveEffects(document, environment.fine && !environment.forced);
+  }, [motion, environment.fine, environment.forced]);
 
   // Closing from native dialog UI also counts as off; programmatic cross-tab closes do not write back.
   function dismissed() {
