@@ -1,3 +1,4 @@
+import { openWarDisclosure } from '../helpers/war-disclosures.mjs';
 // Real React parent/panel smoke, synthetic HTTP only; no configured DB or Torn access.
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +36,7 @@ try {
       else throw new Error(`Unexpected fixture HTTP ${path}`);
       await route.fulfill({status,json:data});
     });
-    const open=()=>page.getByRole('button',{name:'Open Draft war',exact:true}).click();
+    const open=async()=>{await openWarDisclosure(page,'war-report-history');await page.getByRole('button',{name:'Open Draft war',exact:true}).click();};
     const view=()=>page.getByRole('heading',{name:'Viewing: Draft war',exact:true});
     const visible=locator=>locator.filter({visible:true});
     const field=label=>visible(page.getByRole('textbox',{name:label,exact:true}));
@@ -57,16 +58,16 @@ try {
     await field(financial[1]).fill('101');assert.equal(await value(financial[1]),'101');
     // Failure clears the mounted draft and retry cannot reopen stale loaded data.
     authStatus=503;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByRole('button',{name:'Retry permissions',exact:true}).waitFor();assert.equal(await view().count(),0);
-    authStatus=200;await page.getByRole('button',{name:'Retry permissions',exact:true}).click();await page.getByRole('button',{name:'Open Draft war',exact:true}).waitFor();assert.equal(await view().count(),0);await open();assert.equal(await value(financial[0]),'');
+    authStatus=200;await page.getByRole('button',{name:'Retry permissions',exact:true}).click();await page.getByRole('button',{name:'Open Draft war',exact:true,includeHidden:true}).waitFor({state:'attached'});assert.equal(await view().count(),0);await open();assert.equal(await value(financial[0]),'');
     authStatus=401;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByRole('button',{name:'Retry permissions',exact:true}).waitFor();assert.equal(await view().count(),0);
-    authStatus=200;await page.getByRole('button',{name:'Retry permissions',exact:true}).click();await page.getByRole('button',{name:'Open Draft war',exact:true}).waitFor();await open();
+    authStatus=200;await page.getByRole('button',{name:'Retry permissions',exact:true}).click();await page.getByRole('button',{name:'Open Draft war',exact:true,includeHidden:true}).waitFor({state:'attached'});await open();
     // Account/faction switches discovered by focus must discard the previous owner.
-    actor={id:100,factionId:53765};await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByRole('button',{name:'Open Draft war',exact:true}).waitFor();assert.equal(await view().count(),0);
-    await open();actor={id:100,factionId:55523};await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByRole('button',{name:'Open Draft war',exact:true}).waitFor();assert.equal(await view().count(),0);
+    actor={id:100,factionId:53765};await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByRole('button',{name:'Open Draft war',exact:true,includeHidden:true}).waitFor({state:'attached'});assert.equal(await view().count(),0);
+    await open();actor={id:100,factionId:55523};await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByRole('button',{name:'Open Draft war',exact:true,includeHidden:true}).waitFor({state:'attached'});assert.equal(await view().count(),0);
     // Same-account demotion removes loaded live/raw access and leaves saved-only UX.
     actor={id:99,factionId:53765};await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByRole('button',{name:'Load Report',exact:true}).click();await page.getByRole('heading',{name:'Viewing Live Data',exact:true}).waitFor();
-    await page.getByRole('button',{name:'Raw Data',exact:true}).click();manages=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-    await page.getByText('Open a saved report below',{exact:false}).waitFor();assert.equal(await page.getByRole('heading',{name:'Viewing Live Data',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Raw Data',exact:true}).count(),0);
+    await openWarDisclosure(page,'war-report-advanced');await page.getByRole('button',{name:'Raw Data',exact:true}).click();manages=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await page.getByText('Open a saved report above',{exact:false}).waitFor();assert.equal(await page.getByRole('heading',{name:'Viewing Live Data',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Raw Data',exact:true}).count(),0);
     await open();await view().waitFor();savedFailure=true;await open();await page.getByRole('status').filter({hasText:'Error loading saved report:'}).waitFor();await view().waitFor();savedFailure=false;
     // Deep-link failure is visible to a member as well.
     savedFailure=true;await page.goto(server.origin+base+'?reportId=A');await page.getByRole('status').filter({hasText:'Error loading saved report:'}).waitFor();savedFailure=false;

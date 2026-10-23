@@ -290,3 +290,27 @@ body { min-width: 0; }
   body { flex-direction: column; }
   .mobile-dock { position: static; width: 100%; flex: none; }
 }
+
+/* War reports use the same single-column disclosures on touch and desktop. */
+.war-id-field { max-width: 24rem; }
+.war-source-summary { border-inline-start: 3px solid var(--color-primary); padding-inline-start: .75rem; overflow-wrap: anywhere; }
+.war-disclosure { min-width: 0; }
+.war-disclosure-inset { border: 1px solid var(--theme-separator); border-radius: .375rem; background: var(--theme-surface-canvas); }
+.war-disclosure > summary { min-height: 3rem; padding: 1rem; cursor: pointer; overflow-wrap: anywhere; }
+.war-disclosure > summary::marker { color: var(--color-primary); }
+.war-disclosure-title { font-weight: 650; color: var(--theme-text-body); }
+.war-disclosure-hint { display: block; margin-block-start: .25rem; padding-inline-start: 1rem; font-size: .8125rem; line-height: 1.5; color: var(--theme-text-muted); }
+.war-disclosure[open] > summary { border-block-end: 1px solid var(--theme-separator); }
+.war-disclosure-body { padding: 1rem; min-width: 0; }
+.war-disclosure-body > :first-child { margin-block-start: 0; }
+.war-report-nav { position: sticky; top: .5rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .5rem; box-shadow: var(--theme-shadow-raised); }
+.war-section-links { order: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; flex: 1 1 22rem; min-width: 0; }
+.war-section-link { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem .25rem; border-radius: .375rem; font-size: .8125rem; font-weight: 600; overflow-wrap: anywhere; text-align: center; color: var(--theme-text-body); }
+.war-section-link:hover { background: var(--theme-surface-raised); color: var(--color-primary); }
+.war-accolades-action { order: 2; flex: 1 1 10rem; }
+.war-section-target { scroll-margin-block-start: 8.5rem; }
+.war-section-target:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 4px; }
+@media (min-width: 640px) {
+  .war-disclosure > summary, .war-disclosure-body { padding: 1.25rem; }
+  .war-section-target { scroll-margin-block-start: 5.5rem; }
+}

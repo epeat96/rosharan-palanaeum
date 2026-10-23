@@ -74,7 +74,7 @@ try {
       if (kind === 'dashboard') await page.getByRole('heading', { name: 'Rosharan Alliance', exact: true }).waitFor();
       if (kind === 'roster' || kind === 'admin') await page.getByText('Archive member 55523', { exact: false }).filter({ visible: true }).first().waitFor();
       if (kind === 'new' || kind === 'edit') await page.locator('#guide-title:not(:disabled)').waitFor();
-      if (kind.startsWith('war')) await page.getByRole('button', { name: 'Open Field operation', exact: true }).waitFor();
+      if (kind.startsWith('war')) await page.getByRole('button', { name: 'Open Field operation', exact: true, includeHidden:true }).waitFor({state:'attached'});
       if (kind === 'war-deep') await page.getByRole('region', { name: 'Loaded report', exact: true }).waitFor();
       if (await page.locator('[data-page-loading]').count()) await page.waitForFunction(() => document.querySelector('[data-page-loading]')?.getAttribute('data-state') === 'ready');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${kind} ${width}: overflow`);

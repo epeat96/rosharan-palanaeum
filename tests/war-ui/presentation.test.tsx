@@ -9,7 +9,7 @@ test("selection, import and review have peer headings and shared panel insets", 
   const h = harness();
   await h.flush();
   for (const title of [
-    "1. Select a war or UTC range",
+    "1. Choose a war",
     "2. Import data if needed",
     "3. Review the report",
   ]) {

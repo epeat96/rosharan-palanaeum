@@ -20,6 +20,7 @@ import { RawEventsPanel } from "./war/RawEventsPanel";
 import { ImportJobsPanel } from "./war/ImportJobsPanel";
 import { RawDataDangerZone } from "./war/RawDataDangerZone";
 import { ReportHistory, type SavedReportEntry } from "./war/ReportHistory";
+import { navigateWarSection } from './war/report-navigation';
 import { sourceFromReport } from "./war/report-source";
 
 // Each recipient revision is monotonic; a delayed acknowledged response cannot undo a later confirmation/correction.
@@ -50,6 +51,14 @@ export default function WarReport() {
   const [startTime, setStartTime] = useState(initialRange.startTime);
   const [endDate, setEndDate] = useState(initialRange.endDate);
   const [endTime, setEndTime] = useState(initialRange.endTime);
+
+  const [sectionNavigation, setSectionNavigation] = useState({ id: "", sequence: 0 });
+  const requestSectionNavigation = useCallback((id: string) => {
+    setSectionNavigation(previous => ({ id, sequence: previous.sequence + 1 }));
+  }, []);
+  useEffect(() => {
+    if (sectionNavigation.sequence) navigateWarSection(sectionNavigation.id);
+  }, [sectionNavigation]);
 
   const [warId, setWarId] = useState("");
   const [warResult, setWarResult] = useState<WarControlsOutcome>("unknown");
@@ -473,6 +482,7 @@ export default function WarReport() {
             : `${data.meta?.opposingFactionName || "Unknown Faction"} ${formatWarControlsUTC(loadedSource.from).slice(0, 10)} to ${formatWarControlsUTC(loadedSource.to).slice(0, 10)}`,
         );
         setStatusMsg("Report loaded successfully.");
+        requestSectionNavigation("war-report-overview");
       } catch (err) {
         if (current())
           setStatusMsg(
@@ -482,11 +492,11 @@ export default function WarReport() {
         if (current()) setLoadingReport(false);
       }
     },
-    [resolveTimes],
+    [resolveTimes, requestSectionNavigation],
   );
 
   const loadSavedReport = useCallback(
-    async (entry: Pick<SavedReportEntry, "id">, revision?: number) => {
+    async (entry: Pick<SavedReportEntry, "id">, revision?: number, navigate = true) => {
       if (saveLock.current || !sessionIdentityRef.current || !mounted.current) return;
       const owner = sessionIdentityRef.current;
       const generation = identityGeneration.current;
@@ -550,6 +560,7 @@ export default function WarReport() {
         setStatusMsg(
           `Loaded saved report: ${name}${revision ? ` · read-only revision ${revision}` : ""}`,
         );
+        if (navigate) requestSectionNavigation("war-report-overview");
       } catch (err) {
         if (current())
           setStatusMsg(
@@ -559,7 +570,7 @@ export default function WarReport() {
         if (current()) setLoadingReport(false);
       }
     },
-    [],
+    [requestSectionNavigation],
   );
 
   useEffect(() => {
@@ -576,6 +587,7 @@ export default function WarReport() {
           Number.isSafeInteger(Number(revision))
           ? Number(revision)
           : undefined,
+        false,
       ).finally(() => { if (mounted.current) setInitialSourceSettled(true); });
     else setInitialSourceSettled(true);
   }, [permissionsStatus, loadSavedReport]);
@@ -677,7 +689,7 @@ export default function WarReport() {
         setHistoryRefresh((value) => value + 1);
         // Reload server-acknowledged state; do not turn client payout state into accepted history.
         saveLock.current = false;
-        await loadSavedReport({ id: data.id });
+        await loadSavedReport({ id: data.id }, undefined, false);
       } catch (err) {
         if (!current()) return;
         setStatusMsg(
@@ -752,6 +764,12 @@ export default function WarReport() {
     [isArchiveOriginCurrent],
   );
 
+  const accoladesHref = currentSaved
+    ? warControlsUrl(base, `war/accolades?reportId=${encodeURIComponent(currentSaved.id)}&revision=${historicalRevision ?? currentSaved.revision}`)
+    : report?.snapshotId
+      ? warControlsUrl(base, `war/accolades?snapshotId=${encodeURIComponent(report.snapshotId)}`)
+      : null;
+
   return (
     <div className="space-y-6 min-w-0">
       {permissionsStatus === "loading" && (
@@ -772,119 +790,64 @@ export default function WarReport() {
         </div>
       )}
 
+      {permissionsStatus === "ready" && <details id="war-report-history" tabIndex={-1}
+        className="war-disclosure theme-panel war-section-target" open={!canManageReports}>
+        <summary><span className="war-disclosure-title">Saved reports</span><span className="war-disclosure-hint">Open a previous war · read-only results and accolades</span></summary>
+        <div className="war-disclosure-body"><ReportHistory
+        key={`history:${sessionEpoch}`}
+        canManage={canManageReports}
+        disabled={controlsLocked}
+        onLoad={loadSavedReport}
+        refreshKey={historyRefresh}
+        onArchived={onArchived}
+        isOriginCurrent={isArchiveOriginCurrent}
+      /></div></details>}
+
       {canManageReports && permissionsStatus === "ready" && <>
-      <section
-        className="theme-panel theme-panel-body space-y-4 min-w-0"
-        aria-labelledby="war-controls-heading"
-      >
-        <h2
-          id="war-controls-heading"
-          className="theme-section-title"
-        >
-          1. Select a war or UTC range
-        </h2>
-        <p id="war-controls-range-help" className="text-sm">
-          UTC start and end are inclusive, up to {MAX_WAR_CONTROLS_DAYS} days.
-          War ID overrides the manual range and uses the fetched outcome.
-        </p>
-        <div
-          className="theme-actions flex flex-wrap gap-3"
-          role="group"
-          aria-label="UTC range presets"
-        >
-          {[1, 7, 31].map((days) => (
-            <button
-              key={days}
-              className="btn btn-ghost min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-              disabled={controlsLocked}
-              onClick={() => applyPreset(days)}
-            >
-              {days === 1 ? "Today (UTC)" : `Last ${days} UTC days`}
-            </button>
-          ))}
+      <section className="theme-panel theme-panel-body space-y-4 min-w-0" aria-labelledby="war-controls-heading">
+        <div className="space-y-2">
+          <h2 id="war-controls-heading" className="theme-section-title">1. Choose a war</h2>
+          <p id="war-controls-range-help" className="text-sm theme-muted">
+            Enter a War ID to use its dates and outcome. For a custom report, choose a UTC range in Advanced.
+          </p>
         </div>
-        <div className="flex flex-col lg:flex-row gap-3">
-          <fieldset
-            disabled={usingWarId || controlsLocked}
-            aria-describedby="war-controls-range-help war-controls-range-error"
-            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 flex-1 min-w-0"
-          >
-            <legend className="sr-only">Manual UTC range</legend>
-            {[
-              {
-                id: "start-date",
-                label: "Start Date (UTC)",
-                type: "date",
-                value: startDate,
-                set: setStartDate,
-              },
-              {
-                id: "start-time",
-                label: "Start Time (UTC)",
-                type: "time",
-                value: startTime,
-                set: setStartTime,
-              },
-              {
-                id: "end-date",
-                label: "End Date (UTC)",
-                type: "date",
-                value: endDate,
-                set: setEndDate,
-              },
-              {
-                id: "end-time",
-                label: "End Time (UTC)",
-                type: "time",
-                value: endTime,
-                set: setEndTime,
-              },
-            ].map((field) => (
-              <div key={field.id} className="theme-field">
-                <label
-                  htmlFor={`war-controls-${field.id}`}
-                  className="text-sm"
-                >
-                  {field.label}
-                </label>
-                <input
-                  id={`war-controls-${field.id}`}
-                  type={field.type}
-                  step={field.type === "time" ? "1" : undefined}
-                  required
-                  value={field.value}
-                  onChange={(e) => field.set(e.target.value)}
-                  aria-invalid={!usingWarId && Boolean(rangeError)}
-                  className="input input-bordered min-h-11 w-full min-w-0 max-w-full"
-                />
-              </div>
-            ))}
-          </fieldset>
-          <div className="theme-field lg:w-60">
-            <label htmlFor="war-controls-war-id" className="text-sm">
-              War ID (optional override)
-            </label>
-            <input
-              id="war-controls-war-id"
-              type="text"
-              inputMode="numeric"
-              placeholder="e.g. 46631"
-              value={warId}
-              onChange={(e) => setWarId(e.target.value)}
-              disabled={controlsLocked}
-              aria-describedby="war-controls-range-help war-controls-range-error"
-              aria-invalid={usingWarId && Boolean(rangeError)}
-              className="input input-bordered min-h-11 w-full"
-            />
+        <div className="theme-field war-id-field">
+          <label htmlFor="war-controls-war-id">War ID</label>
+          <input id="war-controls-war-id" type="text" inputMode="numeric" placeholder="e.g. 46631"
+            value={warId} onChange={(e) => setWarId(e.target.value)} disabled={controlsLocked}
+            aria-describedby="war-controls-range-help war-active-source war-controls-range-error"
+            aria-invalid={usingWarId && Boolean(rangeError)} className="input input-bordered min-h-11 w-full" />
+        </div>
+        <p id="war-active-source" className="text-sm war-source-summary">
+          {usingWarId ? `War ID ${warId.trim()} selected. Manual dates are ignored.`
+            : `UTC range selected: ${startDate} ${startTime} to ${endDate} ${endTime}. Set a War ID above or change this range in Advanced.`}
+        </p>
+        <details id="war-source-advanced" className="war-disclosure war-disclosure-inset">
+          <summary><span className="war-disclosure-title">Advanced source options</span><span className="war-disclosure-hint">Manual UTC range and date presets</span></summary>
+          <div className="war-disclosure-body space-y-4">
+            <p className="text-sm theme-muted">UTC start and end are inclusive, up to {MAX_WAR_CONTROLS_DAYS} days. Clear the War ID to use manual dates, or choose a preset to switch to a UTC range.</p>
+            <div className="theme-actions flex flex-wrap gap-3" role="group" aria-label="UTC range presets">
+              {[1, 7, 31].map((days) => <button key={days} className="btn btn-ghost min-h-11 h-auto whitespace-normal max-w-full min-w-0"
+                disabled={controlsLocked} onClick={() => applyPreset(days)}>{days === 1 ? "Today (UTC)" : `Last ${days} UTC days`}</button>)}
+            </div>
+            <fieldset disabled={usingWarId || controlsLocked} aria-describedby="war-controls-range-help war-controls-range-error"
+              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 min-w-0">
+              <legend className="sr-only">Manual UTC range</legend>
+              {[
+                { id: "start-date", label: "Start Date (UTC)", type: "date", value: startDate, set: setStartDate },
+                { id: "start-time", label: "Start Time (UTC)", type: "time", value: startTime, set: setStartTime },
+                { id: "end-date", label: "End Date (UTC)", type: "date", value: endDate, set: setEndDate },
+                { id: "end-time", label: "End Time (UTC)", type: "time", value: endTime, set: setEndTime },
+              ].map((field) => <div key={field.id} className="theme-field">
+                <label htmlFor={`war-controls-${field.id}`} className="text-sm">{field.label}</label>
+                <input id={`war-controls-${field.id}`} type={field.type} step={field.type === "time" ? "1" : undefined}
+                  required value={field.value} onChange={(e) => field.set(e.target.value)} aria-invalid={!usingWarId && Boolean(rangeError)}
+                  className="input input-bordered min-h-11 w-full min-w-0 max-w-full" />
+              </div>)}
+            </fieldset>
           </div>
-        </div>
-        <p
-          id="war-controls-range-error"
-          className="text-sm text-error"
-          aria-live="polite"
-        >
-          {rangeError}
-        </p>
+        </details>
+        <p id="war-controls-range-error" className="text-sm text-error" aria-live="polite">{rangeError}</p>
       </section>
 
       <ImportJobsPanel
@@ -924,14 +887,27 @@ export default function WarReport() {
       >
         {statusMsg}
       </div>
-      {!canManageReports && permissionsStatus === "ready" && <p>Open a saved report below to view results, charts, payouts and accolades. Reports are read-only.</p>}
+      {!canManageReports && permissionsStatus === "ready" && <p>Open a saved report above to view results, charts, payouts and accolades. Reports are read-only.</p>}
       {/* Retain the same owner's Summary/Panel hooks during a focus check.
           Capability props stay false until verification succeeds; failure,
           identity changes and rank loss discard the owner and loaded subtree. */}
       {permissionsStatus !== "error" && report && sessionIdentity &&
         reportOwner.current === sessionIdentity && (priorManagement.current || currentSaved) && (
         <section className="space-y-4 min-w-0" aria-label="Loaded report">
-          <div className="theme-panel theme-panel-body space-y-4 min-w-0">
+          <nav className="war-report-nav theme-panel" aria-label="Report sections">
+            {accoladesHref && <a className="btn btn-primary war-accolades-action min-h-11 h-auto whitespace-normal" href={accoladesHref}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M8 3h8v7a4 4 0 0 1-8 0V3ZM8 5H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 14v5m-4 2h8m-6-2h4" />
+              </svg>
+              Accolades
+            </a>}
+            <div className="war-section-links">
+              {[["overview", "Overview"], ["members", "Members"], ["payouts", "Payouts"], ["revives", "Revives"]].map(([id, label]) =>
+                <a key={id} href={`#war-report-${id}`} onClick={(event) => { event.preventDefault(); requestSectionNavigation(`war-report-${id}`); }}
+                  className="war-section-link">{label}</a>)}
+            </div>
+          </nav>
+          <div id="war-report-overview" tabIndex={-1} className="theme-panel theme-panel-body space-y-4 min-w-0 war-section-target" aria-label="Report overview">
             <h3 className="theme-section-title break-words">
               {currentReportName
                 ? `Viewing: ${currentReportName}`
@@ -945,54 +921,24 @@ export default function WarReport() {
                 ? `Report range: ${formatWarControlsUTC(reportSource.from)} to ${formatWarControlsUTC(reportSource.to)} · ${reportSource.warId ? `War ID ${reportSource.warId}` : "Manual range"} · Outcome: ${warResult}`
                 : "Source range and outcome unavailable for this legacy saved report."}
             </p>
+            {report.report?.trust === "legacy-unverified" && <p>Legacy report · read-only for all ranks.</p>}
+            <details id="war-report-advanced" className="war-disclosure war-disclosure-inset">
+              <summary><span className="war-disclosure-title">Advanced report tools</span><span className="war-disclosure-hint">{canManageReports ? "Report details, raw data and version management" : "Report details"}</span></summary>
+              <div className="war-disclosure-body space-y-4">
             {currentSaved && (
               <p className="text-sm break-all">
                 Report ID {currentSaved.id} · Revision {currentSaved.revision}
                 {currentSaved.archived_at ? " · Archived, read-only" : ""}
               </p>
             )}
-            <div
-              className="theme-actions flex flex-wrap gap-3"
-              role="group"
-              aria-label="Report view"
-            >
-              <button
-                className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                aria-pressed={viewMode === "summary"}
-                onClick={() => setViewMode("summary")}
-              >
-                Summary
-              </button>
-              {canManageReports && <button
-                className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                aria-pressed={viewMode === "raw"}
-                onClick={() => setViewMode("raw")}
-              >
-                Raw Data
-              </button>}
-              {currentSaved ? (
-                <a
-                  className="btn btn-outline min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                  href={warControlsUrl(
-                    base,
-                    `war/accolades?reportId=${encodeURIComponent(currentSaved.id)}&revision=${historicalRevision ?? currentSaved.revision}`,
-                  )}
-                >
-                  Accolades
-                </a>
-              ) : report.snapshotId ? (
-                <a
-                  className="btn btn-outline min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                  href={warControlsUrl(
-                    base,
-                    `war/accolades?snapshotId=${encodeURIComponent(report.snapshotId)}`,
-                  )}
-                >
-                  Accolades
-                </a>
-              ) : null}
-            </div>
-            {report.report?.trust === "legacy-unverified" && <p>Legacy report · read-only for all ranks.</p>}
+                {report.provenance && <p className="text-sm theme-muted">Snapshot trust: {report.report?.trust ?? report.provenance.trust ?? "unverified"}</p>}
+                {canManageReports && <>
+                  <div className="theme-actions flex flex-wrap gap-3" role="group" aria-label="Report view">
+                    <button className="btn min-h-11 h-auto whitespace-normal" aria-pressed={viewMode === "summary"} onClick={() => setViewMode("summary")}>Summary</button>
+                    <button className="btn min-h-11 h-auto whitespace-normal" aria-pressed={viewMode === "raw"} onClick={() => setViewMode("raw")}>Raw Data</button>
+                  </div>
+                  {viewMode === "raw" && <RawEventsPanel key={reportSource ? `${reportSource.from}:${reportSource.to}` : "unknown"} source={reportSource} />}
+                </>}
             {canManageReports && report.report?.trust !== "legacy-unverified" &&
               currentSaved &&
               reportSource &&
@@ -1018,6 +964,8 @@ export default function WarReport() {
                   </button>
                 </div>
               )}
+              </div>
+            </details>
             {canManageReports && report.report?.trust !== "legacy-unverified" &&
               report.snapshotToken &&
               !historicalRevision && (
@@ -1113,16 +1061,6 @@ export default function WarReport() {
               ? "Raw Data view selected"
               : "Summary view selected"}
           </p>
-          {canManageReports && viewMode === "raw" ? (
-            <RawEventsPanel
-              key={
-                reportSource
-                  ? `${reportSource.from}:${reportSource.to}`
-                  : "unknown"
-              }
-              source={reportSource}
-            />
-          ) : (
             <WarReportSummary
               key={reportIdentity ?? "live"}
               report={report}
@@ -1135,7 +1073,6 @@ export default function WarReport() {
               onPayoutBegin={onPayoutBegin}
               onPayoutChange={onPayoutChange}
             />
-          )}
         </section>
       )}
       {canManageReports && !report && !loadingReport && (
@@ -1144,17 +1081,10 @@ export default function WarReport() {
           saved history.
         </p>
       )}
-      {permissionsStatus === "ready" && <ReportHistory
-        key={`history:${sessionEpoch}`}
-        canManage={canManageReports}
-        disabled={controlsLocked}
-        onLoad={loadSavedReport}
-        refreshKey={historyRefresh}
-        onArchived={onArchived}
-        isOriginCurrent={isArchiveOriginCurrent}
-      />}
       {canManageReports && (
-        <RawDataDangerZone
+        <details id="war-data-tools" className="war-disclosure theme-panel">
+          <summary><span className="war-disclosure-title">Advanced data tools</span><span className="war-disclosure-hint">Remove imported source data · saved reports are retained</span></summary>
+          <div className="war-disclosure-body"><RawDataDangerZone
           resolveSource={resolveTimes}
           scopeKey={scopeKey}
           disabled={controlsLocked || Boolean(rangeError)}
@@ -1163,7 +1093,7 @@ export default function WarReport() {
               "Selected imported data was removed. Reload live data to refresh metrics; saved snapshots remain in history.",
             );
           }}
-        />
+        /></div></details>
       )}
     </div>
   );

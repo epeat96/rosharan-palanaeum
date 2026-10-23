@@ -625,3 +625,9 @@ html[data-effects-motion="on"] .page-skeleton {
   height: 1.25em;
   background: #98b1c333;
 }
+
+.sk-war .war-id-field { max-width: 24rem; }
+
+@media (min-width: 640px) {
+  .sk-war :is([data-sk-section="history"], [data-sk-section="danger"], .sk-war-disclosure) { padding: 1.25rem; }
+}

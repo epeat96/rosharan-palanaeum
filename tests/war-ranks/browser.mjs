@@ -1,3 +1,4 @@
+import { openWarDisclosure } from '../helpers/war-disclosures.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -21,10 +22,11 @@ try{
    await ctx.addCookies([{name:'rosharan_dev_role',value:encodeURIComponent(rank),url:base.href}]);
    const warCalls=[];const onRequest=request=>{if(request.url().includes('/api/war/'))warCalls.push(request.url());};page.on('request',onRequest);
    await page.goto(path('/war'));
+   await openWarDisclosure(page,'war-report-history');
    await page.getByRole('button',{name:'Open Verified saved war',exact:true}).waitFor();
    const manages=high.includes(rank);
    assert.equal(await page.getByRole('button',{name:'Load Report',exact:true}).count(),manages?1:0,rank);
-   if(!manages){assert.equal(await page.getByLabel('War ID (optional override)').count(),0);assert.equal(warCalls.some(url=>/import-jobs|raw-events|\/report\?/.test(url)),false);}
+   if(!manages){assert.equal(await page.getByLabel('War ID').count(),0);assert.equal(warCalls.some(url=>/import-jobs|raw-events|\/report\?/.test(url)),false);}
    await page.getByRole('button',{name:'Open Verified saved war',exact:true}).click();
    await page.getByRole('heading',{name:'Viewing: Verified saved war',exact:true}).waitFor();
    assert.ok(await page.getByRole('button',{name:/Export.*CSV/i}).count() >= 2, 'saved exports remain available');
@@ -35,7 +37,7 @@ try{
    assert.equal(await page.getByRole('button',{name:'Recalculate',exact:true}).count(),0,rank);
    assert.equal(await page.getByRole('link',{name:'Open payment',exact:true}).count(),0,rank);
    assert.equal(await page.getByRole('button',{name:'Archive Legacy saved war',exact:true}).count(),0,rank);
-   assert.equal(await page.getByRole('button',{name:'Raw Data',exact:true}).count(),manages?1:0,rank);
+   assert.equal(await page.getByRole('button',{name:'Raw Data',exact:true,includeHidden:true}).count(),manages?1:0,rank);
    const keys=await page.evaluate(()=>[...(document.archiveReadyKeys??[])]);
    for(const key of ['war-permissions','war-source','war-imports','war-history'])assert.ok(keys.includes(key),`${rank} settles ${key}`);
    const geom=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(geom.scroll<=geom.width,JSON.stringify({rank,...geom}));
