@@ -1,4 +1,6 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { RequestLimitError } from './request-limits';
+import { UpstreamError } from './upstream-fetch';
 import { isFamilyMember, type UserAuth } from './permissions';
 import type { SecurityEvent } from './security-events';
 import type { CredentialCipher } from './session-credentials';
@@ -33,6 +35,38 @@ export function createSessionService(deps: { repository: SessionRepository; ciph
     catch (error) { await event(row, 'revoke', 'failure', requestId); throw error; }
     await event(row, 'revoke', 'success', requestId);
   }
+  // Share a proof only while its request wave still has unfinished durable checks.
+  // Each caller checks its own token and commits through the durable version fence.
+  // The last caller removes the wave; the next fresh request proves membership again.
+  const refreshes = new Map<string, { keyHash: string; tokenHash: string; users: number;
+    pending: Promise<{ auth: UserAuth; refreshVersion: number; verifiedAt: number } | null> }>();
+  function refresh(row: SessionRecord, key: string, requestId?: string) {
+    const existing = refreshes.get(row.id);
+    if (existing && existing.keyHash === hash(key) && existing.tokenHash === row.tokenHash) {
+      existing.users++; return existing;
+    }
+    const pending = (async () => {
+      let reserved: SessionRecord | null;
+      try { reserved = await repository.beginRefresh(row.id, now()); }
+      catch (error) { await event(row, 'refresh', 'failure', requestId); throw error; }
+      if (!reserved) return null;
+      const verifiedAt = now();
+      let auth: UserAuth | null;
+      try { auth = await deps.validate(key); }
+      catch (error) {
+        await event(reserved, 'refresh', 'failure', requestId);
+        if (error instanceof RequestLimitError || error instanceof UpstreamError) throw error;
+        return null;
+      }
+      if (!isFamilyMember(auth) || auth.id !== reserved.auth.id || auth.factionId !== reserved.auth.factionId) {
+        await event(reserved, 'refresh', 'denied', requestId); await revokeRow(reserved, requestId); return null;
+      }
+      return { auth, refreshVersion: reserved.refreshVersion, verifiedAt };
+    })();
+    const entry = { keyHash: hash(key), tokenHash: row.tokenHash, users: 1, pending };
+    refreshes.set(row.id, entry);
+    return entry;
+  }
   async function live(id: string, tokenId: string | null, fresh: boolean, touch: boolean, requestId?: string) {
     let row = await repository.get(id); const at = now();
     if (!row || (tokenId !== null && !matches(tokenId, row.tokenHash))) return null;
@@ -44,28 +78,27 @@ export function createSessionService(deps: { repository: SessionRepository; ciph
     try { decrypted = cipher.decrypt(row.credential, binding(row)); }
     catch { await revokeRow(row, requestId); return null; }
     const patch: Partial<SessionRecord> = touch ? { lastSeenAt: at } : {};
-    const refreshing = fresh || row.verifiedAt + AUTHORITY_REFRESH_MS <= at;
-    let refreshVersion: number | undefined;
-    if (refreshing) {
-      const reservedIdentity = row;
-      try { row = await repository.beginRefresh(id, now()); }
-      catch (error) { await event(reservedIdentity, 'refresh', 'failure', requestId); throw error; }
-      if (!row) return null;
-      refreshVersion = row.refreshVersion;
-      let auth: UserAuth | null;
-      try { auth = await deps.validate(decrypted.key); } catch { await event(row, 'refresh', 'failure', requestId); return null; }
-      if (!isFamilyMember(auth) || auth.id !== row.auth.id || auth.factionId !== row.auth.factionId) {
-        await event(row, 'refresh', 'denied', requestId); await revokeRow(row, requestId); return null;
+    const refreshing = fresh || refreshes.has(id) || row.verifiedAt + AUTHORITY_REFRESH_MS <= at;
+    let wave: ReturnType<typeof refresh> | undefined;
+    try {
+      let refreshVersion: number | undefined;
+      if (refreshing) {
+        wave = refresh(row, decrypted.key, requestId);
+        const proof = await wave.pending;
+        if (!proof) return null;
+        refreshVersion = proof.refreshVersion;
+        patch.auth = proof.auth; patch.verifiedAt = proof.verifiedAt;
       }
-      patch.auth = auth; patch.verifiedAt = at;
+      if (decrypted.needsRotation) patch.credential = cipher.encrypt(decrypted.key, binding(row));
+      // Every caller rechecks revocation/expiry and the durable refresh fence.
+      const before = row;
+      try { row = await repository.updateLive(id, patch, now(), refreshVersion); }
+      catch (error) { if (refreshing) await event(before, 'refresh', 'failure', requestId); throw error; }
+      if (refreshing) await event(before, 'refresh', row ? 'success' : 'denied', requestId);
+      return row ? { id: row.id, auth: row.auth, key: decrypted.key } : null;
+    } finally {
+      if (wave && --wave.users === 0 && refreshes.get(id) === wave) refreshes.delete(id);
     }
-    if (decrypted.needsRotation) patch.credential = cipher.encrypt(decrypted.key, binding(row));
-    // Conditional update rechecks revocation/expiry after network validation and prevents resurrection.
-    const before = row;
-    try { row = await repository.updateLive(id, patch, now(), refreshVersion); }
-    catch (error) { if (refreshing) await event(before, 'refresh', 'failure', requestId); throw error; }
-    if (refreshing) await event(before, 'refresh', row ? 'success' : 'denied', requestId);
-    return row ? { id: row.id, auth: row.auth, key: decrypted.key } : null;
   }
   return {
     async create(auth: UserAuth, key: string) {

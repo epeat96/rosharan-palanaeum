@@ -1,3 +1,5 @@
+import { RequestLimitError } from './request-limits';
+import { UpstreamError } from './upstream-fetch';
 import { recordSecurityEvent } from './security-events';
 import { runSessionExpiryCleanup } from './session-cleanup';
 import { sessionEncryptionKeys } from '../../scripts/deployment-config.mjs';
@@ -13,7 +15,11 @@ const cipher = createCredentialCipher(sessionEncryptionKeys(process.env, product
 async function validate(key: string): Promise<UserAuth | null> {
   const response = await fetchTornApi(`https://api.torn.com/v2/user?selections=basic,faction&key=${encodeURIComponent(key)}`, key);
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data || (data.error && ![1,2,10,13,16].includes(data.error.code))) throw new Error('Session authority unavailable');
+  if (response.status === 429 || data?.error?.code === 5) {
+    const retry = response.headers.get('Retry-After');
+    throw new RequestLimitError(retry && /^\d+$/.test(retry) ? Math.min(3600, Math.max(1, Number(retry))) : 60);
+  }
+  if (!response.ok || !data || (data.error && ![1,2,10,13,16].includes(data.error.code))) throw new UpstreamError('Session authority unavailable', 503);
   if (data.error) { forgetTornKeyOwner(key); return null; }
   const auth = { id: data.profile?.id, name: data.profile?.name, factionId: data.faction?.id, position: data.faction?.position };
   if (!isFamilyMember(auth)) return null;
