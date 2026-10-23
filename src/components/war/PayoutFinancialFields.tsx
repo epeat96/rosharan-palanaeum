@@ -1,0 +1,56 @@
+import { parseCashInput, parsePercentInput } from '../../lib/payout-financial-input';
+
+export interface FinancialFieldValues { gross: string; raPercent: string; factionPercent: string; expenses: string }
+const invalidInput = (value: string, percent = false) => {
+  try { (percent ? parsePercentInput : parseCashInput)(value); return false; } catch { return true; }
+};
+
+export function PayoutFinancialFields({ idPrefix, values, onChange, factionId, disabled = false }: {
+  idPrefix: string;
+  values: FinancialFieldValues;
+  onChange: (values: FinancialFieldValues) => void;
+  factionId: number;
+  disabled?: boolean;
+}) {
+  const field = (key: keyof FinancialFieldValues, label: string, percent = false) => (
+    <label className="flex min-w-0 flex-col gap-1 text-sm" htmlFor={`${idPrefix}-${key}`}>
+      <span>{label}</span>
+      <input id={`${idPrefix}-${key}`} type="text" inputMode={percent ? 'decimal' : 'numeric'}
+        aria-invalid={invalidInput(values[key], percent) || undefined}
+        className="input input-bordered input-sm w-full text-right" disabled={disabled}
+        value={values[key]} onChange={event => onChange({ ...values, [key]: event.target.value })} />
+    </label>
+  );
+  return <fieldset disabled={disabled} className="mb-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+    <legend className="mb-2 text-sm font-bold">Cache-sale finances</legend>
+    {field('gross', 'Gross cache-sale cash ($)')}
+    {factionId !== 55523 && field('raPercent', 'RA deduction (%)', true)}
+    {field('factionPercent', 'Faction deduction (%)', true)}
+    {field('expenses', 'War expenses and reimbursements ($)')}
+    <p className="text-xs theme-text-muted sm:col-span-2">Enter whole-dollar cash and percentages with up to two decimal places. Expenses are one reimbursement total. Default deductions and bonuses are zero.</p>
+  </fieldset>;
+}
+
+export function PayoutBonusField({ idPrefix, member, receivesBonus, bonusInput, onToggle, onChange, disabled = false }: {
+  idPrefix: string;
+  member: string;
+  receivesBonus: boolean;
+  bonusInput: string;
+  onToggle: () => void;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  return <div className="flex min-w-0 flex-col gap-2 text-xs">
+    <label htmlFor={`${idPrefix}-bonus-enabled`} className="flex items-center gap-2">
+      <input id={`${idPrefix}-bonus-enabled`} type="checkbox" className="checkbox checkbox-primary checkbox-sm"
+        aria-label={`Receives bonus for ${member}`} checked={receivesBonus} disabled={disabled} onChange={onToggle} />
+      <span>Receives bonus</span>
+    </label>
+    {receivesBonus && <label htmlFor={`${idPrefix}-bonus-cash`} className="flex min-w-0 flex-col gap-1">
+      <span>Bonus cash ($)</span>
+      <input id={`${idPrefix}-bonus-cash`} aria-label={`Bonus cash for ${member}`} type="text" inputMode="numeric"
+        aria-invalid={invalidInput(bonusInput) || undefined} className="input input-bordered input-sm w-full text-right"
+        value={bonusInput} disabled={disabled} onChange={event => onChange(event.target.value)} />
+    </label>}
+  </div>;
+}
