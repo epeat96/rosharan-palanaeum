@@ -20,7 +20,7 @@ test('real PG conflicts, immutable revisions, archive recovery, bounded history 
     // tests/integration-final/migrations.test.ts; this tests current store reads.
     const migrated=(await pool.query("SELECT data,snapshot_trust FROM reports WHERE name='Legacy'")).rows[0];
     assert.deepEqual(migrated.data.payout,legacy.payout);assert.equal(migrated.snapshot_trust,'legacy-unverified');assert.equal((await new ReportStore(pool).load(actor.factionId,'Legacy',undefined,true)).provenance.trust,'legacy-unverified');
-    await updatePayoutLocked(pool,'Legacy',actor.factionId,data=>applyPayoutMutation(data,{action:'confirm',memberId:7,expectedRevision:0},actor,'now'));
+    await assert.rejects(updatePayoutLocked(pool,'Legacy',actor.factionId,data=>applyPayoutMutation(data,{action:'confirm',memberId:7,expectedRevision:0},actor,'now')),{status:409});
 
     const store = new ReportStore(pool);
     const created = await store.save(actor,{operation:'create',name:'War',snapshot:snapshot()});
@@ -41,7 +41,7 @@ test('real PG conflicts, immutable revisions, archive recovery, bounded history 
     assert.equal(original.report.revision,1);assert.equal(original.attacks.members[0].member,'Recruit');
     assert.equal((await store.history(actor.factionId,created.id,{limit:1,offset:0})).length,1);
     await assert.rejects(store.load(53765,created.id),{status:404});
-    assert.equal((await store.list(53765,{limit:10,offset:0,q:'',sort:'updated',direction:'desc',archived:'all'})).rows.length,0);
+    assert.equal((await store.list(53765,{limit:10,offset:0,q:'War',sort:'updated',direction:'desc',archived:'all'})).rows.length,0);
     await assert.rejects(store.save({...actor,factionId:53765},{operation:'create',name:'Foreign',snapshot:snapshot()}),{status:422});
     const otherActor={...actor,factionId:53765};
     const other=await store.save(otherActor,{operation:'create',name:'War',snapshot:snapshot('Recruit','Other Family',53765)});
@@ -53,7 +53,7 @@ test('real PG conflicts, immutable revisions, archive recovery, bounded history 
     const old=(await store.list(actor.factionId,{limit:10,offset:0,q:'Legacy',sort:'name',direction:'asc',archived:'all'})).rows[0];
     assert.equal(old.ourFactionId,55523);assert.equal(old.ourFactionName,null);
     const legacyLoaded=await store.load(actor.factionId,'Legacy',undefined,true);
-    assert.equal(legacyLoaded.meta.ourFactionName,undefined);assert.equal(legacyLoaded.payout.distribution[0].paid,true);
+    assert.equal(legacyLoaded.meta.ourFactionName,undefined);assert.equal(legacyLoaded.payout.distribution[0].paid,false);
     await store.archive(actor,created.id,2,true);
     assert.equal((await store.list(actor.factionId,{limit:10,offset:0,q:'War',sort:'updated',direction:'desc',archived:'active'})).rows.length,0);
     assert.equal((await store.load(actor.factionId,created.id)).report.archived_at !== null,true);

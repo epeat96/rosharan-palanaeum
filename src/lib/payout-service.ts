@@ -9,8 +9,8 @@ export const isPayoutInteger = (value: unknown): value is number => typeof value
 
 export function applyPayoutMutation(report: any, body: any, actor: PayoutActor, at: string): PayoutPlan {
   if (report?.meta?.ourFactionId !== actor.factionId) throw new PayoutError(403, 'Report belongs to another faction.');
+  if (report.provenance?.trust !== 'server-generated') throw new PayoutError(409, 'Historical legacy reports are read-only.');
   if (body.action === 'accept') {
-    if (report.provenance?.trust !== 'server-generated') throw new PayoutError(409, 'Regenerate this unverified legacy report before accepting a new payout.');
     if (report.reportArchived === true) throw new PayoutError(409, 'Restore this archived report before accepting a new payout.');
     if (report.payout) throw new PayoutError(409, 'This payout plan is already accepted and frozen. Reload the report.');
     if (!isPayoutInteger(body.budget) || !isPayoutInteger(body.remainder)) reject('Budget and remainder must be nonnegative safe integers.');

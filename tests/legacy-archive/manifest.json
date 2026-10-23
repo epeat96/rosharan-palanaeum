@@ -1,0 +1,47 @@
+[
+  {
+    "id": "9d6faea2-1a15-5c26-9a22-fa6912d0b685",
+    "name": "The Collective Privateers 2026-09-03 to 2026-09-07",
+    "created_at": 1788816135,
+    "sourceSha256": "4a9d6301e81f579eb9f31432e497d9b199c019c387f3936a55fc9634ea5c4c0b",
+    "payoutSha256": "a78d4a364839095bd3f6c15f179902118939cde837dfca3dd8ba4193b6b3ade4",
+    "budget": 480800000,
+    "allocated": 480800000
+  },
+  {
+    "id": "1ebf429f-8206-578d-84eb-9b299fcadec6",
+    "name": "The Collective Privateers 2026-09-01 to 2026-09-08",
+    "created_at": 1788833791,
+    "sourceSha256": "89c081699315f6c617f7f91480338d8c8b3dd6005a9b7eacee7dcf6759f4e07f",
+    "payoutSha256": null,
+    "budget": null,
+    "allocated": null
+  },
+  {
+    "id": "74285ecf-c9f6-59a9-9b4c-5f1386ccad20",
+    "name": "SAS ELITE 2026-09-17 to 2026-09-20",
+    "created_at": 1790024194,
+    "sourceSha256": "f1dd67538fdd3f5ac2726e5a1dec907f630b4a69eb1e8dcd269dae824d16c751",
+    "payoutSha256": "a156be2cb514a64b02f5da7b278c5ee00ca591cd837e814f3462be8db5c74df4",
+    "budget": 284240000,
+    "allocated": 309320000
+  },
+  {
+    "id": "cadfab58-cf56-55bb-8e55-3b5537a0b6e9",
+    "name": "Blood Moon Syndicate 2026-09-26 to 2026-10-01",
+    "created_at": 1790977847,
+    "sourceSha256": "b15e3aa06ddb7ce52344faa32ddc2eb14109c25b878c2429ee8dd59c26105dea",
+    "payoutSha256": "2c11191b5895afa6686a10c3dd4ec06aa7666161488547e8740fd3beabd326f5",
+    "budget": 580788000,
+    "allocated": 640575000
+  },
+  {
+    "id": "a34b1c6e-d1e2-5060-a4d2-f9a7d8a03c5d",
+    "name": "The Coiled Order 2026-10-10 to 2026-10-12",
+    "created_at": 1791922842,
+    "sourceSha256": "6a26eee7fa1a4f122c7ace3c2ce145933ab00a3dc757f9a4e73165423de97fd8",
+    "payoutSha256": "7e8697d4b8c4c4773d8f520de3e7f7139157be21cdcf3ea27a7648fa5635f22e",
+    "budget": 623220000,
+    "allocated": 687375000
+  }
+]

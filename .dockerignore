@@ -26,6 +26,8 @@ docs
 backups
 **/*.dump
 **/*.backup
+backup.sql
+**/backup.sql
 **/*.log
 .DS_Store
 .idea

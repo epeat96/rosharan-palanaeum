@@ -41,7 +41,8 @@ test('disposable Postgres transaction cleanup', { skip: !enabled, timeout: 90000
   const payout = { version: 1 } as any;
   const oldFetch = globalThis.fetch;
   try {
-    await fixture.admin.query('INSERT INTO reports(name,faction_id,data) VALUES ($1,$2,$3)', ['locked', 55523, { keep: true }]);
+    // This mutable fixture exercises transaction faults; legacy rows remain read-only.
+    await fixture.admin.query("INSERT INTO reports(name,faction_id,data,snapshot_trust) VALUES ($1,$2,$3,'server-generated')", ['locked', 55523, { keep: true }]);
     await t.test('payout held row lock cannot leave a busy/open transaction in the pool', async () => {
       const holder = await fixture.admin.connect();
       let victimPid = 0;

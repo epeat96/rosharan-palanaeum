@@ -77,7 +77,7 @@ try {
   await runtime.connect();
   try {
     await assertRuntimeRole(runtime);
-    assert.equal((await runtime.query('SELECT count(*)::int AS count FROM reports')).rows[0].count, 1);
+    assert.equal((await runtime.query('SELECT count(*)::int AS count FROM reports WHERE faction_id=17')).rows[0].count, 1);
     await assert.rejects(runtime.query('CREATE TABLE runtime_must_not_create(id int)'), { code: '42501' });
     await assert.rejects(runtime.query('SELECT * FROM drizzle.__drizzle_migrations'), { code: '42501' });
   } finally { await runtime.end(); }

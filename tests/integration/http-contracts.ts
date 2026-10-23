@@ -14,6 +14,7 @@ test('current middleware and HTTP handlers preserve private gates, roles, factio
 }, async t => {
   const fixture = await legacyRouteFixture(t);
   try {
+    const baselineReports=Number((await fixture.admin.query('SELECT count(*) FROM reports')).rows[0].count);
     const auth = await import('../../src/lib/auth');
     const permissions = await import('../../src/lib/permissions');
     const report = await import('../../src/pages/api/war/report');
@@ -100,7 +101,7 @@ test('current middleware and HTTP handlers preserve private gates, roles, factio
       const error = await rejected.json(); assert.equal(error.ok, false);
       assert.equal(error.requestId, rejected.headers.get('X-Request-Id'));
     }
-    assert.equal(Number((await fixture.admin.query('SELECT count(*) FROM reports')).rows[0].count), 0);
+    assert.equal(Number((await fixture.admin.query('SELECT count(*) FROM reports')).rows[0].count), baselineReports);
     assert.equal(Number((await fixture.admin.query('SELECT count(*) FROM import_jobs')).rows[0].count), 0);
     assert.ok((await fixture.admin.query('SELECT revoked_at FROM sessions WHERE id=$1', [outsider.id])).rows[0].revoked_at);
   } finally { await fixture.close(); }
