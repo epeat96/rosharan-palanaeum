@@ -71,8 +71,32 @@ for(const base of ['/','/library','/library/']) {
     const demote=await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Member'}});assert.ok(demote.ok());
     await pool.query('UPDATE sessions SET verified_at=$1 WHERE revoked_at IS NULL',[Date.now()-300001]);
     const me=await context.request.get(origin+prefix+'/api/users/me');assert.equal(me.status(),200);assert.equal((await me.json()).can_manage_permissions,false);
-    await context.request.post(origin+prefix+'/api/fixture-state',{data:{outage:true}});await pool.query('UPDATE sessions SET verified_at=$1 WHERE revoked_at IS NULL',[Date.now()-300001]);
-    assert.equal((await context.request.get(origin+prefix+'/api/users/me')).status(),401);
+    const currentCookie=(await context.cookies()).find(cookie=>cookie.name==='rosharan_jwt');assert.ok(currentCookie);
+    const sessionId=JSON.parse(Buffer.from(currentCookie.value.split('.')[1],'base64url')).sid;
+    const sessionRow=async()=>(await pool.query('SELECT credential,revoked_at,verified_at FROM sessions WHERE id=$1',[sessionId])).rows[0];
+    await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Member',outage:true}});await pool.query('UPDATE sessions SET verified_at=$1 WHERE id=$2',[Date.now()-300001,sessionId]);
+    const beforeOutage=await sessionRow();
+    const unavailable=await context.request.get(origin+prefix+'/api/users/me');assert.equal(unavailable.status(),503,'an upstream outage is retryable, not a rejected credential');
+    const unavailableBody=await unavailable.json();assert.match(unavailableBody.error,/retry/i);assert.doesNotMatch(unavailableBody.error,/expired|revoked/i);
+    assert.equal(unavailableBody.id,undefined,'failed fresh authority must not expose cached identity');assert.equal(unavailableBody.can_manage_permissions,undefined);
+    await second.getByRole('button',{name:'Recheck session',exact:true}).click();
+    await second.getByLabel('Session probe state').filter({hasText:'unavailable:network'}).waitFor();
+    assert.equal(await second.getByRole('link',{name:'Add New Guide'}).count(),0,'outage must fail editing authority closed');
+    assert.deepEqual(await sessionRow(),beforeOutage,'retryable failure must preserve the credential without revoking or verifying it');
+    await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Member',outage:false}});
+    const recovered=await context.request.get(origin+prefix+'/api/users/me');assert.equal(recovered.status(),200);
+    const recoveredBody=await recovered.json();assert.equal(recoveredBody.id,124);assert.equal(recoveredBody.name,'Second Archivist');assert.equal(recoveredBody.position,'Member');assert.equal(recoveredBody.can_manage_permissions,false);
+    assert.equal((await context.cookies()).find(cookie=>cookie.name==='rosharan_jwt')?.value,currentCookie.value,'recovery must use the existing session without signing in again');
+    await second.getByRole('button',{name:'Recheck session',exact:true}).click();
+    await second.getByLabel('Session probe state').filter({hasText:'authenticated:'}).waitFor();await second.getByText('Second Archivist',{exact:true}).waitFor();
+    assert.equal(await second.getByRole('link',{name:'Add New Guide'}).count(),0,'recovery must preserve demotion');
+    await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Member',invalidKey:true}});
+    assert.equal((await context.request.get(origin+prefix+'/api/users/me')).status(),401,'an upstream rejection of the current key must still revoke the session');
+    const revoked=await sessionRow();assert.notEqual(revoked.revoked_at,null);assert.equal(revoked.credential,null);
+    await second.getByRole('button',{name:'Recheck session',exact:true}).click();await second.getByLabel('Session probe state').filter({hasText:'anonymous:expired'}).waitFor();
+    await second.getByRole('link',{name:'Verify session'}).waitFor();
+    await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Member',invalidKey:false}});
+    assert.equal((await context.request.get(origin+prefix+'/api/users/me')).status(),401,'restoring upstream service must not resurrect a revoked session');
     assert.equal(sent.some(request=>request.headers()['x-torn-apikey']),false);assert.deepEqual(errors,[]);
     await context.request.post(origin+prefix+'/api/fixture-state',{data:{position:'Leader',outage:false}});
     await context.close();
@@ -89,7 +113,7 @@ for(const base of ['/','/library','/library/']) {
     assert.equal(await normalPage.evaluate(()=>localStorage.getItem('rosharan-guide-draft:v1:fixture')),null);
     assert.equal((await normal.request.get(origin+prefix+'/api/users/me')).status(),200);
     await normalPage.unroute('**/api/auth/logout');await normalPage.getByRole('button',{name:'Retry sign-out'}).click();await normalPage.waitForURL(origin+prefix+'/login');await fallbackTab.getByRole('link',{name:'Verify session'}).waitFor();await normal.close();
-    console.log(`PASS base=${base}: standalone320px login/retry/deep-link; real encrypted PG session; blocked storage; 403 preserves work; failed logout truth; cross-tab logout/account switch; replay401; bounded demotion/outage; cookie-only calls`);
+    console.log(`PASS base=${base}: standalone320px login/retry/deep-link; real encrypted PG session; blocked storage; 403 preserves work; failed logout truth; cross-tab logout/account switch; replay401; demotion; retryable503/recovery; rejected-key401/revocation; cookie-only calls`);
   } finally {await server.close();}
 }
 } finally {try {await browser?.close();} finally {await fixture.close();}}
