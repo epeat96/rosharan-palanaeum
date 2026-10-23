@@ -4,6 +4,8 @@ New financial plans record gross cache-sale cash, total war expenses/reimburseme
 
 All cash values are nonnegative safe integer Torn dollars, up to 9,007,199,254,740,991. Percentages have at most two decimal places and are sent as integer basis points from 0 to 10,000. The calculation uses BigInt intermediates and rounds every percentage deduction and every share allocation down to whole dollars. Default deductions, expenses and bonuses are zero.
 
+Cash inputs automatically show comma thousands separators while typing and when displaying a saved plan. Typing into a default zero replaces it; leading zeros are removed from cash and percentage drafts. Commas are presentation only: calculations and acceptance payloads keep exact unformatted numbers. Empty and invalid drafts remain visible for validation.
+
 ## Confirmed order and faction fallback
 
 1. Subtract expenses/reimbursements from gross sales to get the post-expense total.
@@ -46,6 +48,7 @@ Existing direct-budget acceptance remains available for trusted snapshots as a c
 - `npm test -- tests/payout-financial` runs pure calculation, strict parsing, static field/breakdown and service acceptance contracts.
 - `PAYOUT_FINANCIAL_REAL_PG=1 npm test -- tests/payout-financial/postgres.test.ts` starts and removes its own Docker Postgres container on an ephemeral loopback port with dummy credentials and no volume. It does not consume production database configuration.
 - `PAYOUT_FINANCIAL_BROWSER=1 node --import tsx --test tests/payout-financial/browser.test.mjs` starts/stops its own synthetic Astro fixture using `dev --background`, on dynamic ports at root and a subpath. It checks desktop/mobile inputs, zero-share bonus eligibility, fallback, errors, acceptance and read-only views.
+- `PAYOUT_FINANCIAL_BROWSER=1 node --import tsx --test tests/payout-financial/cash-mask.browser.test.mjs` checks desktop/mobile comma formatting, zero replacement, caret edits, deletion across separators, validation and exact numeric acceptance payloads.
 - Run `npm test`, `npm run check` and `npm run build` before delivery.
 
 ## Verified on 2026-10-23

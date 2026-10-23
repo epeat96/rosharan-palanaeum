@@ -25,6 +25,18 @@ test('invalid numeric drafts remain visible and all financial controls honor fro
   assert.equal((render({ disabled: true }).match(/<input[^>]*disabled=""/g) ?? []).length, 4);
 });
 
+test('cash fields group thousands in drafts and frozen values without rounding large dollars', () => {
+  for (const disabled of [false, true]) {
+    const html = render({ disabled, values: { ...props.values, gross: '1250000', expenses: '9007199254740991' } });
+    assert.ok(html.includes('value="1,250,000"'));
+    assert.ok(html.includes('value="9,007,199,254,740,991"'));
+  }
+  const html = renderToStaticMarkup(createElement(ui.PayoutBonusField, {
+    idPrefix: 'member', member: 'Lift', receivesBonus: true, bonusInput: '15000', onToggle() {}, onChange() {},
+  }));
+  assert.ok(html.includes('value="15,000"'));
+});
+
 test('bonus checkbox exposes cash only when enabled, with member-specific accessible label', () => {
   assert.equal(typeof ui.PayoutBonusField, 'function');
   const bonus = (changes = {}) => renderToStaticMarkup(createElement(ui.PayoutBonusField, {

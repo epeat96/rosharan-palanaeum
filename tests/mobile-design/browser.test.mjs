@@ -41,7 +41,7 @@ test('skip link, native payout labels and input error associations', {skip: !ena
   assert.ok(await budget.getAttribute('aria-describedby'));
   assert.ok(await amount.getAttribute('aria-describedby'));
   await page.getByRole('button',{name:'Recalculate',exact:true}).focus(); await page.keyboard.press('Enter');
-  assert.equal(await amount.inputValue(),'1000');
+  assert.equal(await amount.inputValue(),'1,000');
  }finally{await browser.close();}
 });
 test('shell reflows, uses safe areas, keyboard focus clears dock and respects reduced motion', {skip: !enabled, timeout: 120000}, async () => {

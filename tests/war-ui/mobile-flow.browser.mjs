@@ -71,12 +71,12 @@ try {
     const targetGeometry=await page.evaluate(()=>({target:document.querySelector('#war-report-payouts').getBoundingClientRect().top,nav:document.querySelector('.war-report-nav').getBoundingClientRect().bottom}));
     assert.ok(targetGeometry.target>=targetGeometry.nav,JSON.stringify(targetGeometry));
     await page.getByRole('link',{name:'Members',exact:true}).click();await page.getByRole('link',{name:'Payouts',exact:true}).click();
-    assert.equal(await gross.inputValue(),'1000');
+    assert.equal(await gross.inputValue(),'1,000');
     const reportSummary=page.locator('#war-report-advanced > summary');await reportSummary.click();await page.getByRole('button',{name:'Raw Data',exact:true}).click();
-    await reportSummary.click();assert.equal(await gross.inputValue(),'1000');
+    await reportSummary.click();assert.equal(await gross.inputValue(),'1,000');
     // No scroll request is caused by a same-owner permission refresh.
     const before=await page.evaluate(()=>window.sectionScrolls.length);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-    await page.getByRole('button',{name:'Load Report',exact:true}).waitFor();assert.equal(await gross.inputValue(),'1000');
+    await page.getByRole('button',{name:'Load Report',exact:true}).waitFor();assert.equal(await gross.inputValue(),'1,000');
     assert.equal(await page.evaluate(()=>window.sectionScrolls.length),before);
     await openWarDisclosure(page,'war-report-history');await page.getByRole('button',{name:'Open Mobile operation',exact:true}).click();
     await page.getByRole('heading',{name:'Viewing: Mobile operation',exact:true}).waitFor();
