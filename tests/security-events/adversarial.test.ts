@@ -31,20 +31,30 @@ for (const durableFailure of [false, true]) {
       if (process.argv[1]) process.stderr._writableState.highWaterMark = 1024;
       process.stdout.write(JSON.stringify({ ready: true, highWaterMark: process.stderr.writableHighWaterMark }) + '\\n');
       await once(process.stdin, 'data');
+      // Explicitly use a nonblocking descriptor for this asynchronous pipe fixture;
+      // inherited descriptor flags can be changed by loaders or their subprocesses.
+      process.stderr._handle.setBlocking(false);
       process.stdout.write(JSON.stringify({ started: true }) + '\\n');
       const record = process.argv[1] ? createConfiguredSecurityRecorder({ SECURITY_AUDIT_DIR: process.argv[1],
         SECURITY_AUDIT_MAX_BYTES: '1' }) : recordSecurityEvent;
       const event = { event: 'auth', action: 'login', outcome: 'denied',
         requestId: '11111111-1111-4111-8111-111111111111', body: { token: 'SECRET_BODY' } };
-      await Promise.all(Array.from({ length: 5000 }, () => record(event)));
-      process.stdout.write(JSON.stringify({ firstFloodComplete: true }) + '\\n');
+      // File I/O can let early overflow writes drain into the OS pipe buffer.
+      // Fill across event-loop turns until the unread collector really stalls,
+      // rather than assuming one flood exceeds every platform's pipe capacity.
+      let attempts = 0;
+      do {
+        await Promise.all(Array.from({ length: 5000 }, () => record(event)));
+        attempts += 5000;
+        await new Promise(resolve => setImmediate(resolve));
+      } while ((process.stderr.writableLength === 0 || (process.argv[1] && !process.stderr.writableNeedDrain)) && attempts < 100000);
       const first = process.stderr.writableLength;
       const needsDrain = process.stderr.writableNeedDrain;
       await Promise.all(Array.from({ length: 5000 }, () => record(event)));
       // A zero-byte flush fence observes recovery even when the byte budget drops
       // before the stream's high-water mark (and therefore no drain is needed).
       const flushed = new Promise(resolve => process.stderr.write('', resolve));
-      process.stdout.write(JSON.stringify({ first, second: process.stderr.writableLength, needsDrain }) + '\\n');
+      process.stdout.write(JSON.stringify({ first, second: process.stderr.writableLength, needsDrain, attempts }) + '\\n');
       await once(process.stdin, 'data');
       await flushed;
       await record({ ...event, outcome: 'success', requestId: '22222222-2222-4222-8222-222222222222' });
@@ -52,7 +62,7 @@ for (const durableFailure of [false, true]) {
     `, [directory]);
     let output = '';
     let started = false;
-    let sizes: { first: number; second: number; needsDrain: boolean } | undefined;
+    let sizes: { first: number; second: number; needsDrain: boolean; attempts: number } | undefined;
     let stderr = '';
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', chunk => {
@@ -81,7 +91,7 @@ for (const durableFailure of [false, true]) {
     assert.ok(sizes.first <= 65536, `first pending stderr bytes: ${sizes.first}`);
     assert.ok(sizes.second <= 65536, `second pending stderr bytes: ${sizes.second}`);
     const events = stderr.trim().split('\n').map(line => JSON.parse(line));
-    assert.ok(events.length > 1 && events.length < 10000, 'stalled events must be dropped');
+    assert.ok(events.length > 1 && events.length < sizes.attempts + 5000, 'stalled events must be dropped');
     assert.equal(events.at(-1).outcome, 'success');
     assert.equal(events.at(-1).requestId, '22222222-2222-4222-8222-222222222222');
     assert.doesNotMatch(stderr, /SECRET|body|token/);
