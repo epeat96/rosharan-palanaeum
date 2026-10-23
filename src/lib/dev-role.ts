@@ -1,7 +1,7 @@
 import type { UserAuth } from './permissions';
 
 export const DEV_ROLE_COOKIE = 'rosharan_dev_role';
-export const DEV_ROLES = ['Leader', 'Co-leader', 'Member', 'actual'] as const;
+export const DEV_ROLES = ['Recruit', 'Squire', 'Knight', 'Bondsmith', 'Commander', 'Lord Commander', 'Leader', 'Co-leader', 'Member', 'actual'] as const;
 export type DevRole = typeof DEV_ROLES[number];
 export function isDevRole(value: unknown): value is DevRole {
   return typeof value === 'string' && DEV_ROLES.some(role => role === value);
@@ -11,6 +11,7 @@ export function isDevRole(value: unknown): value is DevRole {
 export function isLocalDevelopment(request: Request): boolean {
   if (process.env.NODE_ENV === 'production' || import.meta.env?.PROD === true) return false;
   if (process.env.NODE_ENV !== 'development' && import.meta.env?.DEV !== true) return false;
+  if (['Forwarded', 'X-Forwarded-Host'].some(header => request.headers.has(header))) return false;
   return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(request.url).hostname);
 }
 

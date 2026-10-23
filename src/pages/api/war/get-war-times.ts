@@ -1,15 +1,16 @@
 import type { APIRoute } from 'astro';
 import { fetchTornApi } from '../../../lib/torn-api';
-import { getUserAuth, getRequestTornKey } from '../../../lib/auth';
+import { requireFreshUserAuth, getRequestTornKey } from '../../../lib/auth';
 import { RequestLimitError } from '../../../lib/request-limits';
 import { UpstreamError } from '../../../lib/upstream-fetch';
 import { retryAfterSeconds } from '../../../lib/import-credential';
-import { apiError, jsonResponse, serverError } from '../../../lib/permissions';
+import { apiError, canManageReports, jsonResponse, serverError } from '../../../lib/permissions';
 
 export const GET: APIRoute = async ({ request }) => {
   try {
-    const auth = await getUserAuth(request);
+    const auth = await requireFreshUserAuth(request);
     if (!auth) return apiError('Unauthorized', 401);
+    if (!canManageReports(auth)) return apiError('Commander rank or above required', 403);
     const url = new URL(request.url);
     const warId = url.searchParams.get('warId');
     const apiKey = await getRequestTornKey(request);

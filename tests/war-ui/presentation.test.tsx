@@ -5,8 +5,9 @@ import { ImportJobDetails } from "../../src/components/war/ImportJobsPanel";
 import { ReportHistoryRow } from "../../src/components/war/ReportHistory";
 import { harness } from "./helpers/workflow-harness";
 
-test("selection, import and review have peer headings and shared panel insets", () => {
+test("selection, import and review have peer headings and shared panel insets", async () => {
   const h = harness();
+  await h.flush();
   for (const title of [
     "1. Select a war or UTC range",
     "2. Import data if needed",
@@ -38,6 +39,7 @@ test("review retains its empty live region without status chrome and adds chrome
       (node) =>
         node.props.role === "status" && node.props["aria-atomic"] === "true",
     );
+  await h.flush();
   assert.equal(status().children, "");
   assert.doesNotMatch(status().className, /theme-status/);
   h.publishSession();
@@ -47,8 +49,9 @@ test("review retains its empty live region without status chrome and adds chrome
   assert.match(status().className, /theme-status/);
 });
 
-test("manual values retain opaque groups and shared label-control spacing", () => {
+test("manual values retain opaque groups and shared label-control spacing", async () => {
   const h = harness();
+  await h.flush();
   const fieldset = h.find("fieldset", (node) =>
     node.props["aria-describedby"]?.includes("war-controls-range-help"),
   );

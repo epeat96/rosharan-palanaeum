@@ -25,7 +25,7 @@ test('authenticated loopback development defaults to Leader across ordinary and 
 
 test('role selection and actual reset retain credential, identity and session scope', async () => {
   const id = await getRequestSessionId(request());
-  for (const [cookie, position] of [['Leader', 'Leader'], ['Co-leader', 'Co-leader'], ['Member', 'Member'], ['actual', 'Recruit']]) {
+  for (const [cookie, position] of [['Leader', 'Leader'], ['Co-leader', 'Co-leader'], ['Member', 'Member'], ['actual', 'Recruit'], ...['Recruit','Squire','Knight','Bondsmith','Commander','Lord Commander'].map(role => [role, role])]) {
     const req = request('localhost:4321', cookie);
     assert.deepEqual(await getUserAuth(req), { ...identity, position });
     assert.deepEqual(await requireFreshUserAuth(req), { ...identity, position });
@@ -55,6 +55,9 @@ test('non-loopback hosts and production ignore overrides and proxy host headers'
     assert.deepEqual(await getUserAuth(req), identity);
     assert.deepEqual(await requireFreshUserAuth(req), identity);
   }
+  const forwarded = request('localhost', 'Leader');
+  forwarded.headers.set('X-Forwarded-Host', 'localhost');
+  assert.deepEqual(await getUserAuth(forwarded), identity);
   process.env.NODE_ENV = 'production';
   try { assert.deepEqual(await getUserAuth(request('localhost', 'Leader')), identity); }
   finally { process.env.NODE_ENV = 'development'; }

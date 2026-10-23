@@ -95,7 +95,7 @@ test('worker performs real page checkpoints, preserves attacks on revive failure
   const calls:string[]=[];let reviveFails=true;
   const fetchApi=async(url:string)=>{
     const u=new URL(url);calls.push(u.pathname);
-    if(u.pathname==='/v2/user')return new Response(JSON.stringify({profile:{id:7},faction:{id:55523}}));
+    if(u.pathname==='/v2/user')return new Response(JSON.stringify({profile:{id:7},faction:{id:55523,position:'Commander'}}));
     if(u.pathname.endsWith('revives')&&reviveFails)return new Response('{}',{status:503});
     const stage=u.pathname.endsWith('attacks')?'attacks':'revives';
     return new Response(JSON.stringify({[stage]:[{id:stage==='attacks'?501:601,started:10,timestamp:10}],_metadata:{links:{next:null}}}));
@@ -119,7 +119,7 @@ test('job and clear API validate bounded bodies, authorize exact scope, and emit
   const api=createApi({getAuth:async()=>authenticated?{id:7,name:'Fixture',factionId:55523,position:'Member'}:null,
     getFreshAuth:async()=>authenticated?{id:7,name:'Fixture',factionId:55523,position:leader?'Leader':'Member'}:null,
     getSessionId:async()=>ownerA.sessionId,getKey:async()=> 'synthetic-route-key',getStore:()=>store,
-    fetchApi:async()=>new Response(JSON.stringify({profile:{id:keyOwner},faction:{id:55523}})),recordEvent:async(e:any)=>events.push(e)});
+    fetchApi:async()=>new Response(JSON.stringify({profile:{id:keyOwner},faction:{id:55523,position:'Commander'}})),recordEvent:async(e:any)=>events.push(e)});
   const request=(body:unknown)=>new Request('https://app.test/api/war/import-jobs',{method:'POST',body:JSON.stringify(body)});
   authenticated=false;
   const forbiddenBody=new Request('https://app.test/import',{method:'POST',body:new ReadableStream({pull(){throw new Error('unauthenticated body read');}}),duplex:'half'} as RequestInit);
@@ -175,7 +175,7 @@ test('cancellation during an in-flight page retains committed pages and prevents
  await pool!.query('TRUNCATE import_jobs,import_ownership,import_clear_previews,import_faction_state,import_legacy_retention,attacks,revives');
  const store=new Store(pool),{job}=await store.start(ownerA,{from:1,to:100});let page=0;
  await runImportJob(store,await store.claim('cancel-in-flight'),{getCredential:async()=> 'synthetic-cancel-key',delay:async()=>{},fetchApi:async url=>{
-  if(new URL(url).pathname==='/v2/user')return new Response(JSON.stringify({profile:{id:7},faction:{id:55523}}));
+  if(new URL(url).pathname==='/v2/user')return new Response(JSON.stringify({profile:{id:7},faction:{id:55523,position:'Commander'}}));
   if(++page===2)await store.cancel(ownerA,job.id);
   return new Response(JSON.stringify({attacks:[{id:900+page,started:page===1?10:40}],_metadata:{links:{next:page===1?'?from=30':null}}}));
  }});

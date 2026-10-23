@@ -1,6 +1,7 @@
 import { fetchTornApi } from './torn-api';
 import { RequestLimitError } from './request-limits';
 import { UpstreamError } from './upstream-fetch';
+import { canManageReports } from './permissions';
 import { isFactionName } from './report-faction';
 
 export interface ImportAuth { id: number; factionId: number }
@@ -51,4 +52,18 @@ export async function verifyImportCredential(
 export function retryAfterSeconds(response: Response): number {
   const value = response.headers.get('Retry-After');
   return value && /^\d+$/.test(value) ? Math.min(3600, Math.max(1, Number(value))) : 60;
+}
+
+/** The durable worker proves command rank with each existing upstream identity
+ * proof, including immediately before commit; cached session labels cannot grant it. */
+export async function verifyWarImportCredential(apiKey: string, auth: ImportAuth, fetchApi: ImportFetcher = fetchTornApi) {
+  let position: unknown;
+  const source = await verifyImportCredential(apiKey, auth, fetchApi, async response => {
+    const data = await response.json();
+    position = data?.faction?.position;
+    return data;
+  });
+  if (!canManageReports({ ...auth, name: 'Import actor', position: typeof position === 'string' ? position : '' }))
+    throw new ImportError('Commander rank or above required to import war data', 403);
+  return source;
 }

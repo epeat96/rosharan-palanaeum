@@ -11,7 +11,7 @@ try{
  }else{
   if(claim.stages.attacks.checkpoint!==30)throw new Error('fixture did not resume');
   await runImportJob(store,claim,{getCredential:async()=> 'synthetic-process-key',delay:async()=>{},fetchApi:async url=>{
-   const u=new URL(url);if(u.pathname==='/v2/user')return new Response(JSON.stringify({profile:{id:7},faction:{id:55523}}));
+   const u=new URL(url);if(u.pathname==='/v2/user')return new Response(JSON.stringify({profile:{id:7},faction:{id:55523,position:'Commander'}}));
    const kind=u.pathname.endsWith('attacks')?'attacks':'revives';
    if(kind==='attacks'&&u.searchParams.get('from')!=='30')throw new Error('old cursor replayed');
    return new Response(JSON.stringify({[kind]:[{id:kind==='attacks'?802:803,started:40,timestamp:40}],_metadata:{links:{next:null}}}));

@@ -1,6 +1,6 @@
 import type { ImportJobStore } from './import-job-store';
 import type { ClaimedImportJob, ImportStage } from './import-job-types';
-import { ImportError, verifyImportCredential, retryAfterSeconds, type ImportFetcher } from './import-credential';
+import { ImportError, verifyWarImportCredential, retryAfterSeconds, type ImportFetcher } from './import-credential';
 import { flattenAttackToDrizzle, flattenReviveToDrizzle } from './import-mappers';
 import { getFromParam, getNextUrl, validatePaginationUrl, sleep } from './torn-pagination';
 import { RequestLimitError } from './request-limits';
@@ -43,7 +43,7 @@ export async function runImportJob(store:ImportJobStore,job:ClaimedImportJob,opt
         // Session owner decrypts only exact live actor/faction; credentials are never persisted here.
         const apiKey=await options.getCredential(job.sessionId,job.userId,job.factionId);
         if(!apiKey)throw new ImportError('Session expired, revoked or no longer authorized; sign in before retrying',401);
-        await verifyImportCredential(apiKey,{id:job.userId,factionId:job.factionId},fetchApi);
+        await verifyWarImportCredential(apiKey,{id:job.userId,factionId:job.factionId},fetchApi);
         registerTornKeyOwner(apiKey,job.userId);
         const url=new URL(validatePaginationUrl(`?from=${cursor}`,stage,job));url.searchParams.set('key',apiKey);
         const response=await fetchApi(url.toString(),apiKey);
@@ -65,7 +65,7 @@ export async function runImportJob(store:ImportJobStore,job:ClaimedImportJob,opt
         const rows=stage==='attacks'?items.map(flattenAttackToDrizzle):items.map(flattenReviveToDrizzle);
         // Recheck revocation/expiry and upstream owner/faction immediately before the write.
         // If key rotated during the page, replay with the new verified key instead of committing old work.
-        await verifyImportCredential(apiKey,{id:job.userId,factionId:job.factionId},fetchApi);
+        await verifyWarImportCredential(apiKey,{id:job.userId,factionId:job.factionId},fetchApi);
         const currentKey=await options.getCredential(job.sessionId,job.userId,job.factionId);
         if(!currentKey||currentKey!==apiKey)throw new ImportError('Session credential changed; retry the incomplete stage',401);
         if(leaseLost)return;

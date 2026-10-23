@@ -47,6 +47,7 @@ export interface ReportData {
   snapshotId?: string;
   warResult?: "unknown" | "victory" | "defeat";
   report?: ReportFactionIdentity & {
+    trust?: 'server-generated' | 'legacy-unverified';
     id: string;
     name: string;
     revision: number;

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { runDbTransaction, type TransactionClient } from './db-transaction';
 import { ImportJobError, initialStages, importRange, type ImportJob, type ImportOwner, type ImportStage, type ClaimedImportJob } from './import-job-types';
-import { isFamilyMember } from './permissions';
+import { canManageReports, isFamilyMember } from './permissions';
 import { AUTHORITY_REFRESH_MS, SESSION_IDLE_MS } from './session-service';
 
 export const IMPORT_LEASE_MS = 60_000;
@@ -15,7 +15,7 @@ function checkSession(row:Row|undefined,owner:ImportOwner,fence:ImportSessionFen
     ||row.credential!==fence.credential||row.token_hash!==fence.tokenHash||row.revoked_at!==null
     ||Number(row.expires_at)<=now||Number(row.last_seen_at)+SESSION_IDLE_MS<=now
     ||Number(row.verified_at)+AUTHORITY_REFRESH_MS<=now
-    ||!isFamilyMember(row.authority)||row.authority.id!==owner.userId||row.authority.factionId!==owner.factionId)
+    ||!isFamilyMember(row.authority)||!canManageReports(row.authority)||row.authority.id!==owner.userId||row.authority.factionId!==owner.factionId)
     throw new ImportJobError('Session credential changed or expired; retry the incomplete stage',401);
 }
 async function databaseNow(tx:TransactionClient) {
