@@ -4,12 +4,20 @@ import { db } from '../lib/db';
 import { guides } from '../lib/schema';
 import GuideControls from '../components/GuideControls';
 import GuideLibrary from '../components/GuideLibrary.astro';
+import { discoverGuides, parseGuideDiscoveryState } from '../lib/guide-discovery-state';
 
 const allGuides = await db.select().from(guides);
+// Reuse the already-fetched SSR collection and the library's pure discovery
+// rules. Card/empty shapes need no new request or client-side wait.
+const discovery = parseGuideDiscoveryState(Astro.url.searchParams);
+const visibleGuides = discoverGuides(allGuides, discovery);
+const featured = discovery.sort === 'featured' ? visibleGuides.items.filter(guide => guide.featured).length : 0;
+const skeletonShape = { library: { featured, regular: visibleGuides.items.length - featured,
+  empty: visibleGuides.total === 0, filtered: Boolean(discovery.query || discovery.tag || discovery.sort !== 'featured' || visibleGuides.page > 1), hasGuides: visibleGuides.librarySize > 0 } };
 const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 ---
 
-<BaseLayout title="Info & Guides" description="Rosharan Alliance combat strategies and faction guides" activeNav="/">
+<BaseLayout title="Info & Guides" description="Rosharan Alliance combat strategies and faction guides" activeNav="/" skeletonShape={skeletonShape}>
   <div class="mb-6">
     <div class="divider text-xs tracking-widest uppercase font-['Cinzel',serif] text-primary mb-4">Knowledge Archives</div>
     <h1 class="header-title text-3xl font-black text-center mb-4">Info & Guides</h1>
