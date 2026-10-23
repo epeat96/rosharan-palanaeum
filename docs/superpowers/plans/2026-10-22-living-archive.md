@@ -34,10 +34,10 @@
 **Files:** `src/lib/auth.ts`, new `src/lib/dev-role.ts`, `src/pages/api/users/me.ts`, new local dev routes/components, focused auth tests/docs.
 **Boundary:** Do not edit `BaseLayout.astro`, shared effects/loading files, or existing session authority storage. Supply exact shell/navigation integration instructions.
 
-- [ ] Read auth/session/fresh-auth paths and add behavioral tests for default Leader, explicit roles, actual-role reset, anonymous, non-loopback, and production rejection.
-- [ ] Implement one server-owned effective-role helper, dev-only role API and dev screen. Use a validated same-origin cookie and same-origin mutation protection.
-- [ ] Verify capability responses and protected endpoint checks use the effective auth; preserve real identity and credential boundaries.
-- [ ] Run focused tests and type checks, commit, and report commit IDs, tests, constraints, and integration instructions.
+- [x] Read auth/session/fresh-auth paths and add behavioral tests for default Leader, explicit roles, actual-role reset, anonymous, non-loopback, and production rejection.
+- [x] Implement one server-owned effective-role helper, dev-only role API and dev screen. Use a validated same-origin cookie and same-origin mutation protection.
+- [x] Verify capability responses and protected endpoint checks use the effective auth; preserve real identity and credential boundaries.
+- [x] Run focused tests and type checks, commit, and report commit IDs, tests, constraints, and integration instructions.
 
 ### Task 2: Background view and reactive effects
 
@@ -45,10 +45,10 @@
 **Files:** Existing effects components/styles, new background-view component/controller/styles, focused browser tests.
 **Boundary:** Do not edit `BaseLayout.astro`, auth, data components, or loading files. Root integrates exported components into both shell and login.
 
-- [ ] Inspect existing head preference initialization and effects lifecycle; preserve flicker fix.
-- [ ] Add eye/restore control with Escape, focus restoration, inert hidden chrome, and full-art viewing mode.
-- [ ] Add scroll, hover, press, and pointer feedback under the existing effects attributes; clean up observers/listeners/frames and respect mobile/reduced motion/off.
-- [ ] Browser-test focus/keyboard, Effects states, responsiveness, and navigation cleanup; commit and report integration instructions.
+- [x] Inspect existing head preference initialization and effects lifecycle; preserve flicker fix.
+- [x] Add eye/restore control with Escape, focus restoration, inert hidden chrome, and full-art viewing mode.
+- [x] Add scroll, hover, press, and pointer feedback under the existing effects attributes; clean up observers/listeners/frames and respect mobile/reduced motion/off.
+- [x] Browser-test focus/keyboard, Effects states, responsiveness, and navigation cleanup; commit and report integration instructions.
 
 ### Task 3: Page readiness, skeletons, screenshot references
 
@@ -56,17 +56,17 @@
 **Files:** New loading components/styles/helpers/hooks, page-specific React data components/clients and focused tests/screenshots.
 **Boundary:** Do not edit `BaseLayout.astro`, auth/session authority, Effects components, or background-view files. Supply exact shell/login integration instructions; coordinate with role worker only via coordinator.
 
-- [ ] Inventory every route/page type and finite initial requests. Capture fully loaded page views at desktop/mobile using isolated real-shell fixtures with safe request data.
-- [ ] Create responsive route-specific skeleton structures and explicit initial-readiness registration with recovery/error settlement; integrate relevant React islands and initial requests.
-- [ ] Parallelize independent initial loads without coupling later actions or streams; preserve cancellation and session fences.
-- [ ] Browser-test delayed/failure states, reduced motion/off, root/subpath, loaded/skeleton screenshots; commit code and a screenshot manifest, report evidence.
+- [x] Inventory every route/page type and finite initial requests. Capture fully loaded page views at desktop/mobile using isolated real-shell fixtures with safe request data.
+- [x] Create responsive route-specific skeleton structures and explicit initial-readiness registration with recovery/error settlement; integrate relevant React islands and initial requests.
+- [x] Parallelize independent initial loads without coupling later actions or streams; preserve cancellation and session fences.
+- [x] Browser-test delayed/failure states, reduced motion/off, root/subpath, loaded/skeleton screenshots; commit code and a screenshot manifest, report evidence.
 
 ### Task 4: Integration and final validation
 
 **Owner:** Coordinator, then independent reviewer/fixer.
 
-- [ ] Merge each committed workstream into `feat/living-archive-dev-tools`, resolve shell integration and review focused tests.
-- [ ] Add shell imports/components, local dev navigation entry and notice, and route skeleton metadata as required by stable worker interfaces.
-- [ ] Run type checks, full Node suite, production build, and integrated desktop/mobile browser checks covering all page types.
-- [ ] Dispatch independent review of the complete diff, route real findings to fixes, and validate amended behavior.
-- [ ] Settle/release all workers and report completed behavior, verification, screenshot evidence, and material limitations. Keep source changes on the feature branch for review.
+- [x] Merge each committed workstream into `feat/living-archive-dev-tools`, resolve shell integration and review focused tests.
+- [x] Add shell imports/components, local dev navigation entry and notice, and route skeleton metadata as required by stable worker interfaces.
+- [x] Run type checks, full Node suite, production build, and integrated desktop/mobile browser checks covering all page types.
+- [x] Dispatch independent review of the complete diff, route real findings to fixes, and validate amended behavior.
+- [x] Settle/release all workers and report completed behavior, verification, screenshot evidence, and material limitations. Keep source changes on the feature branch for review.
