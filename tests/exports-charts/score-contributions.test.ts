@@ -38,14 +38,15 @@ test('zero-score members get the negative mean reference and all-zero reports ge
   assert.equal(emptyMean.deviationPoints, 0);
 });
 
-test('chart percentages match the public positive-score mean calculation', () => {
+test('chart percentages match the public mean including zero-score faction members', () => {
   const metrics = buildWarMetrics([], [{
     id: 1, timestamp: 1234, target_id: 2, target_name: 'Target', target_faction_name: 'Other',
     reviver_id: 1, reviver_name: 'Reviver', reviver_faction_id: 42, target_faction_id: 99,
     result: 'success', success_chance: 100,
   }], 42, new Map([[1, 'Knight'], [2, 'Recruit']]));
-  assert.equal(metrics.meta.factionMeanValidScore, 3);
+  assert.equal(metrics.meta.factionMeanValidScore, 1.5);
   assert.deepEqual(metrics.attacks.members.map(m => m.validScore), [3, 0]);
+  assert.deepEqual(metrics.attacks.members.map(m => m.deviationPct), [100, -100]);
   for (const metricsMember of metrics.attacks.members) {
     assert.equal(scoreDeviation(metricsMember, metrics.meta.factionMeanValidScore).deviationPct, metricsMember.deviationPct);
   }

@@ -254,12 +254,15 @@ export function computeValidScore(metrics: Partial<MemberAttackMetrics>): number
  * Evaluated top-down against WAR_CONFIG.tiers.
  */
 export function computeShareTier(deviation: number): TierLabel {
+  const zeroTier = WAR_CONFIG.tiers[WAR_CONFIG.tiers.length - 1].label;
+  // -100% is zero score, not the positive-score 0.25-share bracket.
+  if (deviation <= -1) return zeroTier;
   for (const tier of WAR_CONFIG.tiers) {
     if (deviation >= tier.minDeviation) {
       return tier.label;
     }
   }
-  return WAR_CONFIG.tiers[WAR_CONFIG.tiers.length - 1].label;
+  return zeroTier;
 }
 
 /**
@@ -438,10 +441,10 @@ export function buildWarMetrics(
     memberScores.push({ id, metrics: partialMetrics, score });
   }
 
-  // Calculate faction mean valid score (average of members with score > 0, or all members if none > 0)
-  const activeScores = memberScores.map(m => m.score).filter(s => s > 0);
-  const factionMeanValidScore = activeScores.length > 0
-    ? activeScores.reduce((sum, s) => sum + s, 0) / activeScores.length
+  // Every faction member represented in the report belongs in the denominator,
+  // including roster members with no scored activity.
+  const factionMeanValidScore = memberScores.length > 0
+    ? memberScores.reduce((sum, member) => sum + member.score, 0) / memberScores.length
     : 0;
 
   // Build final MemberAttackMetrics[]
@@ -454,7 +457,11 @@ export function buildWarMetrics(
     };
     const rank = memberRoles.get(id) ?? '';
     const deviation = factionMeanValidScore > 0 ? (score - factionMeanValidScore) / factionMeanValidScore : 0;
-    const shareTier = computeShareTier(deviation);
+    // Keep the chart's finite 0% convention for an all-zero war, but award no
+    // performance shares before applying each member's unconditional rank floor.
+    // Divide first: (score - mean) / mean can round an exact bracket down
+    // when the mean is fractional (for example 1 / 0.8 is exactly 125%).
+    const shareTier = computeShareTier(factionMeanValidScore > 0 ? score / factionMeanValidScore - 1 : -1);
     const tierMultiplier = tierToMultiplier(shareTier);
     const effectiveShares = computeEffectiveShares(tierMultiplier, rank);
 

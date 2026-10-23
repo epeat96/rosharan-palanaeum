@@ -17,7 +17,7 @@ test('deviation chart exposes a semantic table with hospitalization points and z
   assert.match(html, /<th scope="row">Zero scorer<\/th>/);
   assert.match(html, /-100\.0%/);
   assert.match(html, /-7\.0/);
-  assert.match(html, /members with positive scores/);
+  assert.match(html, /including zero-score members/);
 });
 
 test('all-zero reports retain the accessible table without NaN or Infinity', () => {

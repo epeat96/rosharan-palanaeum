@@ -11,11 +11,14 @@ interface AttacksTableProps {
 
 const TIER_COLORS: Record<string, string> = {
   '2.0x': 'text-success',
+  '1.75x': 'text-success',
   '1.5x': 'text-success',
   '1.25x': 'text-info',
   '1.0x': 'text-base-content',
   '0.75x': 'text-warning',
   '0.5x': 'text-error',
+  '0.25x': 'text-error',
+  '0.0x': 'text-error',
 };
 
 const ALL_COLUMNS = [
