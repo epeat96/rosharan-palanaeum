@@ -1,714 +1,780 @@
 {
-  "artifactRoot": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness",
-  "fixture": "actual application pages/shell with isolated synthetic auth/storage and network-level API responses",
+  "artifactRoot": "release-evidence/living-archive/geometry",
+  "fixture": "actual settled application pages/shell with isolated synthetic auth/storage/API responses; external fonts blocked",
   "breakpoints": [
     1440,
     390
   ],
+  "gallery": "release-evidence/living-archive/geometry/index.html",
+  "referenceCommit": "22a097b",
   "entries": [
     {
       "kind": "login",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-login-1440-loaded.png",
+      "path": "release-evidence/living-archive/geometry/root-login-1440-loaded.png",
       "installation": "/",
-      "sha256": "9832cdddc0c885e10e21e9fa478b83ef7d105fa27455e0d3499ecb9daf459d2f"
-    },
-    {
-      "kind": "library",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-library-1440-loaded.png",
-      "installation": "/",
-      "sha256": "237ec520551c584bb8dca0db8172debf6e57d0e0ecb5320a1f64f46dcd340852"
-    },
-    {
-      "kind": "reading",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-reading-1440-loaded.png",
-      "installation": "/",
-      "sha256": "03e16a89d7bf2b84457260e8466be588190b678ed36bc27960a852a0cedc2f19"
-    },
-    {
-      "kind": "new",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-new-1440-loaded.png",
-      "installation": "/",
-      "sha256": "e40679ab4667cbff383d7d6fe9c7b446307ca6f93095eda90a68ed8f4c3cd864"
-    },
-    {
-      "kind": "edit",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-edit-1440-loaded.png",
-      "installation": "/",
-      "sha256": "fcf15230db41dabaea32601c611dae07c57428785d341f71087a084a20ff60d6"
-    },
-    {
-      "kind": "dashboard",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-dashboard-1440-loaded.png",
-      "installation": "/",
-      "sha256": "2dd231dfd56fe6786399f4bce6d6672d56fc6d1a682cb05183ecbe91fef7852f"
-    },
-    {
-      "kind": "war",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-1440-loaded.png",
-      "installation": "/",
-      "sha256": "ad493e96414f094ffdd574a9d77e64a89bc5f464d6d733e8ddd61724152a94b6"
-    },
-    {
-      "kind": "war-deep",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-deep-1440-loaded.png",
-      "installation": "/",
-      "sha256": "09b52a3d3227bb05523647b0906f348b6cd9705505f22d249d511121adef6f18"
-    },
-    {
-      "kind": "accolades",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-accolades-1440-loaded.png",
-      "installation": "/",
-      "sha256": "204a2cd2061b8b2835fe665ed9db7209a80542ac8659e9e6ee2ae2572c26b5cd"
-    },
-    {
-      "kind": "roster",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-roster-1440-loaded.png",
-      "installation": "/",
-      "sha256": "bc8cfb281a176b88b006f4cd611995555991a69e245fae8780808af5979b0c2b"
-    },
-    {
-      "kind": "admin",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-admin-1440-loaded.png",
-      "installation": "/",
-      "sha256": "78222ea477418a1a940764081cbd18634450e06f8cb8d48db5e9c5fc2dc63d98"
-    },
-    {
-      "kind": "login",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-login-390-loaded.png",
-      "installation": "/",
-      "sha256": "ba1b672ac235be47c682a686c63be62317fe310471538388034a4f9b6ee7552b"
-    },
-    {
-      "kind": "library",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-library-390-loaded.png",
-      "installation": "/",
-      "sha256": "34052515a01682ba6b65a051c8b4cf4bc4d50aa485f6da72e8743910bf694240"
-    },
-    {
-      "kind": "reading",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-reading-390-loaded.png",
-      "installation": "/",
-      "sha256": "513458213a7192134703b7c0084029555d116f963e26a4d2a64d039cae340664"
-    },
-    {
-      "kind": "new",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-new-390-loaded.png",
-      "installation": "/",
-      "sha256": "b832ad3540a4f52b69cfa0b0828b2c2b3f84593a295d06a89b326df08fbf69d9"
-    },
-    {
-      "kind": "edit",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-edit-390-loaded.png",
-      "installation": "/",
-      "sha256": "4a35ff8be4078e2668c64d6300d460328bd0e7fb37d19d557b0ec2a5aab7127c"
-    },
-    {
-      "kind": "dashboard",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-dashboard-390-loaded.png",
-      "installation": "/",
-      "sha256": "0d3867ae8f2248898cc6cede6f10649b06f9b89d11758f4bbfc72077145e442e"
-    },
-    {
-      "kind": "war",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-390-loaded.png",
-      "installation": "/",
-      "sha256": "87766be8b606a7669f54bd91a26a590f0df909bfae754e89d7958475d95da472"
-    },
-    {
-      "kind": "war-deep",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-deep-390-loaded.png",
-      "installation": "/",
-      "sha256": "d219e1955675dca446cc5170f2bbe1075acd9b61210d064b9c377209d781aa9c"
-    },
-    {
-      "kind": "accolades",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-accolades-390-loaded.png",
-      "installation": "/",
-      "sha256": "7c022af49ad05c92d7db73df0bbd7910a90e786c35c5d2b0697b1e36fe18a957"
-    },
-    {
-      "kind": "roster",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-roster-390-loaded.png",
-      "installation": "/",
-      "sha256": "4b2d64ab71b749436063988d2073b4a215387ffa6c290cd7e0d1d284f4b8b576"
-    },
-    {
-      "kind": "admin",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-admin-390-loaded.png",
-      "installation": "/",
-      "sha256": "b0f329dba0c7934feddd493daf9e21fb4c5e746927338ed43faa39be968a6ab8"
+      "sha256": "a1ec119eb1af77cd90157c6d282890828e2a75e68d36decaecd29001fefb45f7"
     },
     {
       "kind": "login",
       "width": 1440,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-login-1440-skeleton.png",
+      "path": "release-evidence/living-archive/geometry/root-login-1440-skeleton.png",
       "installation": "/",
-      "sha256": "c800b31c7f4c8cf47430c51baeb83cc88dd5593cdb10ca2ba66bdc57a57a179a"
-    },
-    {
-      "kind": "library",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-library-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "762165b89282cd30d7cb5d3dc6fbee5888d5fb7ea2a8ea7e4f33869fc06dbaf1"
-    },
-    {
-      "kind": "reading",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-reading-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "fa7b7ca4a164f5b15fe934573013dd8cdc5c6d38509d95f4f03e8abb44e4915d"
-    },
-    {
-      "kind": "new",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-new-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "bf3935c53f7930ccb5577e2e5749fd39f9d75f7af04d9e93715d3a1ee656be0a"
-    },
-    {
-      "kind": "edit",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-edit-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "664ed73da04ffeb103e2b9e4b5639c3e9ca8730be5203202b747e6a0b84951da"
-    },
-    {
-      "kind": "dashboard",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-dashboard-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "c419177ee4e1730d54b8af386052117e4d0bf3302a8dcc86d8831d9a44d75cc5"
-    },
-    {
-      "kind": "war",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "8f9b03c49b2130064915a1f70d820296b74d1bffb624efe47e10dfc898c51a7d"
-    },
-    {
-      "kind": "war-deep",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-deep-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "8f9b03c49b2130064915a1f70d820296b74d1bffb624efe47e10dfc898c51a7d"
-    },
-    {
-      "kind": "accolades",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-accolades-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "d4cb83a57bdf7ca37cfa7df078e133305eefbd20462411cc0eacd4fbf24bc4d1"
-    },
-    {
-      "kind": "roster",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-roster-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "ad48007a0be6ea040dc841a9f5260ebfe5920503dc2e16824a2efd2babe2a4b7"
-    },
-    {
-      "kind": "admin",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-admin-1440-skeleton.png",
-      "installation": "/",
-      "sha256": "8540110579509615dce3e6d11e2a8f634ed4691c0ee7dc363e92ca2f8e65f659"
-    },
-    {
-      "kind": "login",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-login-390-skeleton.png",
-      "installation": "/",
-      "sha256": "ce096654c4a713bd47b765c4418b3d9ba4ac09ae37b4b87050ec05dc08c6b3dc"
-    },
-    {
-      "kind": "library",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-library-390-skeleton.png",
-      "installation": "/",
-      "sha256": "ee6cedbefb38a614590c83507df49628c6bec4d7b67bf045fc8ad48f05a3afc2"
-    },
-    {
-      "kind": "reading",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-reading-390-skeleton.png",
-      "installation": "/",
-      "sha256": "b8801d73b109db7a562c15251f0ccb4b27f3a85478b59488398e8196e2aeef64"
-    },
-    {
-      "kind": "new",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-new-390-skeleton.png",
-      "installation": "/",
-      "sha256": "7931338a25aab86428762adf94b32e77aa908b774c60b2fb51fbcb7204203af3"
-    },
-    {
-      "kind": "edit",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-edit-390-skeleton.png",
-      "installation": "/",
-      "sha256": "7931338a25aab86428762adf94b32e77aa908b774c60b2fb51fbcb7204203af3"
-    },
-    {
-      "kind": "dashboard",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-dashboard-390-skeleton.png",
-      "installation": "/",
-      "sha256": "2d57b3024408e8980c6026fcd95307c3d795b54d1c25f41e92e222f63f5468bb"
-    },
-    {
-      "kind": "war",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-390-skeleton.png",
-      "installation": "/",
-      "sha256": "2ec6aa65204f642910b0e907a944f49b0f2a7a81e93771e1a129d7f37838c1c1"
-    },
-    {
-      "kind": "war-deep",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-war-deep-390-skeleton.png",
-      "installation": "/",
-      "sha256": "2ec6aa65204f642910b0e907a944f49b0f2a7a81e93771e1a129d7f37838c1c1"
-    },
-    {
-      "kind": "accolades",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-accolades-390-skeleton.png",
-      "installation": "/",
-      "sha256": "6b8952fd61efbad471214cfa8bdc815d68dd7303fcf459923af32ad96a49ad2a"
-    },
-    {
-      "kind": "roster",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-roster-390-skeleton.png",
-      "installation": "/",
-      "sha256": "8c06f01799bdc8371a7bfef3f62e0788b30572a2f137b00cc07401767b1c123b"
-    },
-    {
-      "kind": "admin",
-      "width": 390,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/root-admin-390-skeleton.png",
-      "installation": "/",
-      "sha256": "369cec47551fa111ddda830efef8a83e877f492df5c9313be51c93943eeda8f3"
-    },
-    {
-      "kind": "login",
-      "width": 1440,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-login-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "9832cdddc0c885e10e21e9fa478b83ef7d105fa27455e0d3499ecb9daf459d2f"
+      "sha256": "7913b6ddcebb8b73c0ab77bd50dd14b84ba1f9c55b0cf38fa75d245eb4e2c994"
     },
     {
       "kind": "library",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-library-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "237ec520551c584bb8dca0db8172debf6e57d0e0ecb5320a1f64f46dcd340852"
+      "path": "release-evidence/living-archive/geometry/root-library-1440-loaded.png",
+      "installation": "/",
+      "sha256": "c34cde7fcbf2b74ec0af951b2ce3bd533bd732f441ad7de8e4a5b2b7c3f006a8"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-library-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "cdbda00c34db3807927fcb06b98b7bf2a2243314863f8d49f5041d4b2700b533"
     },
     {
       "kind": "reading",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-reading-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "03e16a89d7bf2b84457260e8466be588190b678ed36bc27960a852a0cedc2f19"
+      "path": "release-evidence/living-archive/geometry/root-reading-1440-loaded.png",
+      "installation": "/",
+      "sha256": "5d02137d1f14aaabeeb0e52fefda69609bf88c058840127ab2fecd721f3a2217"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-reading-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "61aa56da6038b8d1e0a6bdbe34687ff3ee1190f4a57dd7343e996d27be32418d"
     },
     {
       "kind": "new",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-new-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "e40679ab4667cbff383d7d6fe9c7b446307ca6f93095eda90a68ed8f4c3cd864"
+      "path": "release-evidence/living-archive/geometry/root-new-1440-loaded.png",
+      "installation": "/",
+      "sha256": "73901082e5b5e3a1d9fec0c90ffb6e1484ceb70336c7931fa8286777e209e404"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-new-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "ab15aaac6cc13a105f7a19a0c1e24d6a9e2c2d20058428d813b1973dd414570f"
     },
     {
       "kind": "edit",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-edit-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "fcf15230db41dabaea32601c611dae07c57428785d341f71087a084a20ff60d6"
+      "path": "release-evidence/living-archive/geometry/root-edit-1440-loaded.png",
+      "installation": "/",
+      "sha256": "d59559d6cb868f9ce2a69a6fe8aab924a4ee976a4c35e34787f45c5817418379"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-edit-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "47b0ac9e7e6d0f8bf9107af4689c5d3059f1a7a578b9e2a58e2a5bce657bac16"
     },
     {
       "kind": "dashboard",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-dashboard-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "53ff22bbb36529586a9c2182582eab25109b1bbf9f51aceb1c4a027597ceba49"
+      "path": "release-evidence/living-archive/geometry/root-dashboard-1440-loaded.png",
+      "installation": "/",
+      "sha256": "1d951eeeed88f89e2253a12378a441e8c8c8420dcd429bf86074cfb47d60d558"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-dashboard-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "d639ab982f7f6f3ab79098ffa0efb2820ea9171700085e67622de9019e41cf98"
     },
     {
       "kind": "war",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "ad493e96414f094ffdd574a9d77e64a89bc5f464d6d733e8ddd61724152a94b6"
+      "path": "release-evidence/living-archive/geometry/root-war-1440-loaded.png",
+      "installation": "/",
+      "sha256": "068afe332ebf9c73495147f87f7590d061492aa7657182d7fed3fdf2a5778cbd"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-war-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "1c581bed9f7514e6b514bf47f72ec2ffe4b4fdb9649b470d22faa5d94fa77efa"
     },
     {
       "kind": "war-deep",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-deep-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "09b52a3d3227bb05523647b0906f348b6cd9705505f22d249d511121adef6f18"
+      "path": "release-evidence/living-archive/geometry/root-war-deep-1440-loaded.png",
+      "installation": "/",
+      "sha256": "df8aba185ff1fc1d0b2c70c2466c53f781ca308fb8c7869e35d4c2c168ed599f"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-war-deep-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "594f563b235a21ec99422abd1b5644d5d06efcfea7e2097058f057179a38d7a9"
     },
     {
       "kind": "accolades",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-accolades-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "204a2cd2061b8b2835fe665ed9db7209a80542ac8659e9e6ee2ae2572c26b5cd"
+      "path": "release-evidence/living-archive/geometry/root-accolades-1440-loaded.png",
+      "installation": "/",
+      "sha256": "c5cd9e30a6b9d679e0382e86cdff743d5a2d9f75e4835f903bf666806fd63d41"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-accolades-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "0d77c0cb107addf71972abe7427313c5d9147bc470c63941af69a8072410536b"
     },
     {
       "kind": "roster",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-roster-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "06d5dfd2ef51581f31cd5fc955019ba597752bdd982630f1049c406caf4a4c1f"
+      "path": "release-evidence/living-archive/geometry/root-roster-1440-loaded.png",
+      "installation": "/",
+      "sha256": "25f27a118607eddba76faa69ff350195119545eb0f1a445f63ad7da58dc6e3c7"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-roster-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "594aa338ab1fd58472109dc07067c2e19f89d05668d08f17d074732faac205bc"
     },
     {
       "kind": "admin",
       "width": 1440,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-admin-1440-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "b8556f891a4fcd5ef039468401fa5cea327f4d3777fdaf9c2ece27c94c40f0ff"
+      "path": "release-evidence/living-archive/geometry/root-admin-1440-loaded.png",
+      "installation": "/",
+      "sha256": "b02062e25c200532364ab69dc9527e2504b67c4b5241ccdfbd9b655176736af1"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-admin-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "a6a25dea74ecd248dc59a123dce766cbcdb63c387a444f6fc2a18b430125959f"
+    },
+    {
+      "kind": "dev",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-dev-1440-loaded.png",
+      "installation": "/",
+      "sha256": "22162d01586fbd928b376e639be9ccd7000cb76750041aec253ca1cc6df3589a"
+    },
+    {
+      "kind": "dev",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-dev-1440-skeleton.png",
+      "installation": "/",
+      "sha256": "e52ba2d9286e71eb08ec1a4371c4f8db14a8d9697a7025d4d5565ab344c5343f"
     },
     {
       "kind": "login",
       "width": 390,
       "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-login-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "ba1b672ac235be47c682a686c63be62317fe310471538388034a4f9b6ee7552b"
-    },
-    {
-      "kind": "library",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-library-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "34052515a01682ba6b65a051c8b4cf4bc4d50aa485f6da72e8743910bf694240"
-    },
-    {
-      "kind": "reading",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-reading-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "513458213a7192134703b7c0084029555d116f963e26a4d2a64d039cae340664"
-    },
-    {
-      "kind": "new",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-new-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "b832ad3540a4f52b69cfa0b0828b2c2b3f84593a295d06a89b326df08fbf69d9"
-    },
-    {
-      "kind": "edit",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-edit-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "4a35ff8be4078e2668c64d6300d460328bd0e7fb37d19d557b0ec2a5aab7127c"
-    },
-    {
-      "kind": "dashboard",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-dashboard-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "0abb710d444e4239663b566e8d45df72c95df97e59ea1ef769788fd4da087038"
-    },
-    {
-      "kind": "war",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "87766be8b606a7669f54bd91a26a590f0df909bfae754e89d7958475d95da472"
-    },
-    {
-      "kind": "war-deep",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-deep-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "d219e1955675dca446cc5170f2bbe1075acd9b61210d064b9c377209d781aa9c"
-    },
-    {
-      "kind": "accolades",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-accolades-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "7c022af49ad05c92d7db73df0bbd7910a90e786c35c5d2b0697b1e36fe18a957"
-    },
-    {
-      "kind": "roster",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-roster-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "996693f05b26f0ae5d29d4d5b20aa0eb9be47f3a98daf3f5d3437d6de518581b"
-    },
-    {
-      "kind": "admin",
-      "width": 390,
-      "state": "loaded",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-admin-390-loaded.png",
-      "installation": "/palanaeum/",
-      "sha256": "effd950ea25d3b93dc032e5f8ce1693cbb18571aa7748c1188013ce347ae4a67"
-    },
-    {
-      "kind": "login",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-login-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "c800b31c7f4c8cf47430c51baeb83cc88dd5593cdb10ca2ba66bdc57a57a179a"
-    },
-    {
-      "kind": "library",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-library-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "762165b89282cd30d7cb5d3dc6fbee5888d5fb7ea2a8ea7e4f33869fc06dbaf1"
-    },
-    {
-      "kind": "reading",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-reading-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "a408427b446e26000a7fae676d80c7da86c17a15cae33f2171e412da5e5dbbf0"
-    },
-    {
-      "kind": "new",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-new-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "664ed73da04ffeb103e2b9e4b5639c3e9ca8730be5203202b747e6a0b84951da"
-    },
-    {
-      "kind": "edit",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-edit-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "bf3935c53f7930ccb5577e2e5749fd39f9d75f7af04d9e93715d3a1ee656be0a"
-    },
-    {
-      "kind": "dashboard",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-dashboard-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "4125686a99900262990e9e1b884d69239b8a2b4f06e1458a630a0b3f1957afab"
-    },
-    {
-      "kind": "war",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "94f07800c68207a1f474f7b004573a7c6df7732de3f8b28c5053d4ab464a6b64"
-    },
-    {
-      "kind": "war-deep",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-deep-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "94f07800c68207a1f474f7b004573a7c6df7732de3f8b28c5053d4ab464a6b64"
-    },
-    {
-      "kind": "accolades",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-accolades-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "a118675b604f1653425eb1bc9ea9bbdf28405b2de69bbcccadd3b8d7b60ddb1d"
-    },
-    {
-      "kind": "roster",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-roster-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "ad48007a0be6ea040dc841a9f5260ebfe5920503dc2e16824a2efd2babe2a4b7"
-    },
-    {
-      "kind": "admin",
-      "width": 1440,
-      "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-admin-1440-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "3d54e6d43877e63fd8567b383dff193d1563d377d3deb07070f1526c01dc583d"
+      "path": "release-evidence/living-archive/geometry/root-login-390-loaded.png",
+      "installation": "/",
+      "sha256": "d51967ac6e7a3685739828008fdd4a08db597d071f7398558d9c64e5fefaabd7"
     },
     {
       "kind": "login",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-login-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "ce096654c4a713bd47b765c4418b3d9ba4ac09ae37b4b87050ec05dc08c6b3dc"
+      "path": "release-evidence/living-archive/geometry/root-login-390-skeleton.png",
+      "installation": "/",
+      "sha256": "ec0a9b51a46a1504fe9b60524272c8e618c668b9d537cbd584671cdd72766c83"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-library-390-loaded.png",
+      "installation": "/",
+      "sha256": "d52abeee01c1f05b1bf6b5b28ff2c5338f6cf1ea9e7f22ecd9e679d0f5cf0a95"
     },
     {
       "kind": "library",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-library-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "f7d48ddceef53b64674139c4f9dd5bbac0a9540df910da3d477bba56f2b46baa"
+      "path": "release-evidence/living-archive/geometry/root-library-390-skeleton.png",
+      "installation": "/",
+      "sha256": "8f770750f2dc184c70420d99384b93868187c3459081f2054105601ee202aa69"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-reading-390-loaded.png",
+      "installation": "/",
+      "sha256": "35d2255bfb694cc5c5573a26a04fc0c9aecf57b9f0c4537317bb605f004361de"
     },
     {
       "kind": "reading",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-reading-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "1e3598d3536b5658360a6af63e1d8d2ad675e4312a08bf5af369677ab22b6237"
+      "path": "release-evidence/living-archive/geometry/root-reading-390-skeleton.png",
+      "installation": "/",
+      "sha256": "3f87886deec549aab459733265e0ed33737c2aa5322bef077862d90d66338368"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-new-390-loaded.png",
+      "installation": "/",
+      "sha256": "32bf10053a55694af9acba9945b2855cb6d9f2d6aee22392dabadc1f18388916"
     },
     {
       "kind": "new",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-new-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "7931338a25aab86428762adf94b32e77aa908b774c60b2fb51fbcb7204203af3"
+      "path": "release-evidence/living-archive/geometry/root-new-390-skeleton.png",
+      "installation": "/",
+      "sha256": "c7a76fe38aa5dd607ab279d78e03c8c42cfd1befbbf9444feb98dc9a32099914"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-edit-390-loaded.png",
+      "installation": "/",
+      "sha256": "1947f8e1da79c66530fc327bcee4616b3c2a1d150279e2f6dc4a6b7d209e2571"
     },
     {
       "kind": "edit",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-edit-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "7931338a25aab86428762adf94b32e77aa908b774c60b2fb51fbcb7204203af3"
+      "path": "release-evidence/living-archive/geometry/root-edit-390-skeleton.png",
+      "installation": "/",
+      "sha256": "a937de253b0af3f0f85c9287c8c66c3b4869d5b8c9b16a79b90600be1bde52e2"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-dashboard-390-loaded.png",
+      "installation": "/",
+      "sha256": "d0af2103eec8fb090f6be87627d5ceecf7dd5e4067d13a25792f98cfd7d61895"
     },
     {
       "kind": "dashboard",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-dashboard-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "2d57b3024408e8980c6026fcd95307c3d795b54d1c25f41e92e222f63f5468bb"
+      "path": "release-evidence/living-archive/geometry/root-dashboard-390-skeleton.png",
+      "installation": "/",
+      "sha256": "fb24211658574e8311d523b12d960ab940b3bb934a380a6497ea1de0cbfbe05e"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-war-390-loaded.png",
+      "installation": "/",
+      "sha256": "2b3c65094cebead5e40192747b7371d0b6f886cb8c537361a3d76b42db7a9999"
     },
     {
       "kind": "war",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "2ec6aa65204f642910b0e907a944f49b0f2a7a81e93771e1a129d7f37838c1c1"
+      "path": "release-evidence/living-archive/geometry/root-war-390-skeleton.png",
+      "installation": "/",
+      "sha256": "a76acfc04db36625f8aa2fe35b8924c88bf0f324ba4ac30571f3a9ddc1fbe104"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-war-deep-390-loaded.png",
+      "installation": "/",
+      "sha256": "ff93c18bf29d24bfeaca307cfa1d1ba1da17489505aa9778d2d81ed8bbceb6d4"
     },
     {
       "kind": "war-deep",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-war-deep-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "2ec6aa65204f642910b0e907a944f49b0f2a7a81e93771e1a129d7f37838c1c1"
+      "path": "release-evidence/living-archive/geometry/root-war-deep-390-skeleton.png",
+      "installation": "/",
+      "sha256": "0839dbe7b63ed60d444603044bad61eadc25d4034f13964ba80d9e21fc1f598c"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-accolades-390-loaded.png",
+      "installation": "/",
+      "sha256": "bb586185fbb8d732062bef99f92260d77ce3ece4e4b87aa1174e063e52931e60"
     },
     {
       "kind": "accolades",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-accolades-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "6b8952fd61efbad471214cfa8bdc815d68dd7303fcf459923af32ad96a49ad2a"
+      "path": "release-evidence/living-archive/geometry/root-accolades-390-skeleton.png",
+      "installation": "/",
+      "sha256": "58a6f8e3e3c9b4f2fd08d2f7836baf411f274e36ad3cc130e3f3b1ff74d628a4"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-roster-390-loaded.png",
+      "installation": "/",
+      "sha256": "8d0597915dbbdb03b69d2f5c609aa53733d28b99261760b7b1a5cfba0bc9cb8c"
     },
     {
       "kind": "roster",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-roster-390-skeleton.png",
-      "installation": "/palanaeum/",
-      "sha256": "8c06f01799bdc8371a7bfef3f62e0788b30572a2f137b00cc07401767b1c123b"
+      "path": "release-evidence/living-archive/geometry/root-roster-390-skeleton.png",
+      "installation": "/",
+      "sha256": "a3aa4bb0313416a6b109b8ff0decb55dcf846269e9036c8317e16224ab752c9c"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-admin-390-loaded.png",
+      "installation": "/",
+      "sha256": "ebecb3f9769691984a883e628fb15501a3c54c9a022b3574dcdae31fc123f651"
     },
     {
       "kind": "admin",
       "width": 390,
       "state": "skeleton",
-      "path": "/Users/epeat/orca/workspaces/rosharan-palanaeum/page-readiness/release-evidence/page-readiness/subpath-admin-390-skeleton.png",
+      "path": "release-evidence/living-archive/geometry/root-admin-390-skeleton.png",
+      "installation": "/",
+      "sha256": "c5a2f7351d20c1c3e5f7c0d8665236d452afa4eee9f5e375ad87d6cd6dda7c15"
+    },
+    {
+      "kind": "dev",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/root-dev-390-loaded.png",
+      "installation": "/",
+      "sha256": "c5a96f11cfbc1234cb19394a8a29114cc0854931177c6f3051337eb170ec2ac1"
+    },
+    {
+      "kind": "dev",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/root-dev-390-skeleton.png",
+      "installation": "/",
+      "sha256": "38cbfee8a0366b07daf94ffe52f75905b7754827b8ef3fabfbe6a52df219bfa3"
+    },
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-login-1440-loaded.png",
       "installation": "/palanaeum/",
-      "sha256": "fbbcd05b9a97f69a85c668c6cbafe2538b81c5120055ca67cff6fb339cac9954"
+      "sha256": "a1ec119eb1af77cd90157c6d282890828e2a75e68d36decaecd29001fefb45f7"
+    },
+    {
+      "kind": "login",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-login-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "7913b6ddcebb8b73c0ab77bd50dd14b84ba1f9c55b0cf38fa75d245eb4e2c994"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-library-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "c34cde7fcbf2b74ec0af951b2ce3bd533bd732f441ad7de8e4a5b2b7c3f006a8"
+    },
+    {
+      "kind": "library",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-library-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "cdbda00c34db3807927fcb06b98b7bf2a2243314863f8d49f5041d4b2700b533"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-reading-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "5d02137d1f14aaabeeb0e52fefda69609bf88c058840127ab2fecd721f3a2217"
+    },
+    {
+      "kind": "reading",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-reading-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "61aa56da6038b8d1e0a6bdbe34687ff3ee1190f4a57dd7343e996d27be32418d"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-new-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "73901082e5b5e3a1d9fec0c90ffb6e1484ceb70336c7931fa8286777e209e404"
+    },
+    {
+      "kind": "new",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-new-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "ab15aaac6cc13a105f7a19a0c1e24d6a9e2c2d20058428d813b1973dd414570f"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-edit-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "d59559d6cb868f9ce2a69a6fe8aab924a4ee976a4c35e34787f45c5817418379"
+    },
+    {
+      "kind": "edit",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-edit-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "47b0ac9e7e6d0f8bf9107af4689c5d3059f1a7a578b9e2a58e2a5bce657bac16"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-dashboard-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "6d34012f56ac241e30c836bc4fd7affd0dc7ccee16a990b32170c7f55aae448f"
+    },
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-dashboard-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "d639ab982f7f6f3ab79098ffa0efb2820ea9171700085e67622de9019e41cf98"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-war-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "068afe332ebf9c73495147f87f7590d061492aa7657182d7fed3fdf2a5778cbd"
+    },
+    {
+      "kind": "war",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-war-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "1c581bed9f7514e6b514bf47f72ec2ffe4b4fdb9649b470d22faa5d94fa77efa"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-war-deep-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "df8aba185ff1fc1d0b2c70c2466c53f781ca308fb8c7869e35d4c2c168ed599f"
+    },
+    {
+      "kind": "war-deep",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-war-deep-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "594f563b235a21ec99422abd1b5644d5d06efcfea7e2097058f057179a38d7a9"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-accolades-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "c5cd9e30a6b9d679e0382e86cdff743d5a2d9f75e4835f903bf666806fd63d41"
+    },
+    {
+      "kind": "accolades",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-accolades-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "0d77c0cb107addf71972abe7427313c5d9147bc470c63941af69a8072410536b"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-roster-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "a90b7ad77291b258c59e08d53b1eee6a216168c9761458020fc80f2880070c21"
+    },
+    {
+      "kind": "roster",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-roster-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "594aa338ab1fd58472109dc07067c2e19f89d05668d08f17d074732faac205bc"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-admin-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "c586a554e49a53ef2ec0b4fa7f79ab4c9fbd7a0a75783165682d2540b22c8018"
+    },
+    {
+      "kind": "admin",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-admin-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a6a25dea74ecd248dc59a123dce766cbcdb63c387a444f6fc2a18b430125959f"
+    },
+    {
+      "kind": "dev",
+      "width": 1440,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-dev-1440-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "22162d01586fbd928b376e639be9ccd7000cb76750041aec253ca1cc6df3589a"
+    },
+    {
+      "kind": "dev",
+      "width": 1440,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-dev-1440-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "e52ba2d9286e71eb08ec1a4371c4f8db14a8d9697a7025d4d5565ab344c5343f"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-login-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "d51967ac6e7a3685739828008fdd4a08db597d071f7398558d9c64e5fefaabd7"
+    },
+    {
+      "kind": "login",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-login-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "ec0a9b51a46a1504fe9b60524272c8e618c668b9d537cbd584671cdd72766c83"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-library-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "d52abeee01c1f05b1bf6b5b28ff2c5338f6cf1ea9e7f22ecd9e679d0f5cf0a95"
+    },
+    {
+      "kind": "library",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-library-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "8f770750f2dc184c70420d99384b93868187c3459081f2054105601ee202aa69"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-reading-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "35d2255bfb694cc5c5573a26a04fc0c9aecf57b9f0c4537317bb605f004361de"
+    },
+    {
+      "kind": "reading",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-reading-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "3f87886deec549aab459733265e0ed33737c2aa5322bef077862d90d66338368"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-new-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "32bf10053a55694af9acba9945b2855cb6d9f2d6aee22392dabadc1f18388916"
+    },
+    {
+      "kind": "new",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-new-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "c7a76fe38aa5dd607ab279d78e03c8c42cfd1befbbf9444feb98dc9a32099914"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-edit-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "92a625c5d5eebb44dc4220f54f2ecf7b77cf594b8abe9de428e4087b9bf91814"
+    },
+    {
+      "kind": "edit",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-edit-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a937de253b0af3f0f85c9287c8c66c3b4869d5b8c9b16a79b90600be1bde52e2"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-dashboard-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "2c7867aed3761fa7c38bde96438c3cd25e7992cd527d59813d53efc0acc7c891"
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-dashboard-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "fb24211658574e8311d523b12d960ab940b3bb934a380a6497ea1de0cbfbe05e"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-war-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "2b3c65094cebead5e40192747b7371d0b6f886cb8c537361a3d76b42db7a9999"
+    },
+    {
+      "kind": "war",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-war-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a76acfc04db36625f8aa2fe35b8924c88bf0f324ba4ac30571f3a9ddc1fbe104"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-war-deep-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "ff93c18bf29d24bfeaca307cfa1d1ba1da17489505aa9778d2d81ed8bbceb6d4"
+    },
+    {
+      "kind": "war-deep",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-war-deep-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "0839dbe7b63ed60d444603044bad61eadc25d4034f13964ba80d9e21fc1f598c"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-accolades-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "bb586185fbb8d732062bef99f92260d77ce3ece4e4b87aa1174e063e52931e60"
+    },
+    {
+      "kind": "accolades",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-accolades-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "58a6f8e3e3c9b4f2fd08d2f7836baf411f274e36ad3cc130e3f3b1ff74d628a4"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-roster-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "a67de9ac0e63543e447748cda48657c390359438c642ba127a0582340795fea1"
+    },
+    {
+      "kind": "roster",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-roster-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "a3aa4bb0313416a6b109b8ff0decb55dcf846269e9036c8317e16224ab752c9c"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-admin-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "8be5b1056aa8a59a5b8edd3bc7084b4ad1e669ddfcbcb1014a7286f9eb5f7091"
+    },
+    {
+      "kind": "admin",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-admin-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "c5a2f7351d20c1c3e5f7c0d8665236d452afa4eee9f5e375ad87d6cd6dda7c15"
+    },
+    {
+      "kind": "dev",
+      "width": 390,
+      "state": "loaded",
+      "path": "release-evidence/living-archive/geometry/subpath-dev-390-loaded.png",
+      "installation": "/palanaeum/",
+      "sha256": "c5a96f11cfbc1234cb19394a8a29114cc0854931177c6f3051337eb170ec2ac1"
+    },
+    {
+      "kind": "dev",
+      "width": 390,
+      "state": "skeleton",
+      "path": "release-evidence/living-archive/geometry/subpath-dev-390-skeleton.png",
+      "installation": "/palanaeum/",
+      "sha256": "38cbfee8a0366b07daf94ffe52f75905b7754827b8ef3fabfbe6a52df219bfa3"
     }
   ]
 }

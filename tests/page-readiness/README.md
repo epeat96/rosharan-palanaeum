@@ -59,3 +59,20 @@ font recovery, original form identity, and no-JavaScript content. All APIs and
 fonts use synthetic network responses; no screenshots, real credentials, DB,
 or upstream calls are involved. `LOADING_MOTION_ROOT_ONLY=1` narrows a debugging
 run to root. Without the browser opt-in these cases are skipped by `npm test`.
+
+Screenshot geometry verification uses the same actual settled pages, then compares
+section positions, widths, heights, field sizes, and card counts against each
+skeleton at desktop/mobile breakpoints. It also checks pending loading at 320px
+with 200% text and short viewports:
+
+```sh
+READINESS_EVIDENCE=release-evidence/living-archive/geometry node tests/page-readiness/run-geometry.mjs
+node tests/page-readiness/pair-geometry.mjs release-evidence/living-archive/geometry
+```
+
+Open `release-evidence/living-archive/geometry/index.html` for the 48 paired views
+with adjustable overlays. Captures are actual application markup with isolated
+synthetic auth/storage/API data, not design mockups. Server-known library counts,
+empty states and navigation variants select the initial structure. Unknown live
+text, article length, member counts and report rows can change content height;
+no extra requests or runtime screenshots are used to predict those values.

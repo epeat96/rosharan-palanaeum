@@ -297,9 +297,9 @@ try {
       for (const [name, selector] of sections[kind])
         loaded.sections[name] = await rect(page, selector);
       const heading = await rect(page, "[data-page-content] h1");
-      const headingTypography = await page.locator("[data-page-content] h1").evaluate(el => {
+      const headingTypography = await page.locator("[data-page-content] h1").first().evaluate(el => {
         const style = getComputedStyle(el);
-        return { family: style.fontFamily, tracking: style.letterSpacing };
+        return { family: style.fontFamily.split(",")[0].replaceAll(/['"]/g, "").trim(), tracking: style.letterSpacing };
       });
       const actualFields = await page
         .locator(
@@ -335,7 +335,7 @@ try {
       const skHeading = await rect(page, ".page-skeleton [data-sk-heading]");
       const skeletonTypography = await page.locator(".page-skeleton [data-sk-heading]").evaluate(el => {
         const style = getComputedStyle(el);
-        return { family: style.fontFamily, tracking: style.letterSpacing };
+        return { family: style.fontFamily.split(",")[0].replaceAll(/['"]/g, "").trim(), tracking: style.letterSpacing };
       });
       check(headingTypography.family === skeletonTypography.family &&
         headingTypography.tracking === skeletonTypography.tracking,

@@ -10,12 +10,12 @@ Orca run: `run_a085e81aec3a`.
 | Local role tools | `local-role-tools` | `ctx_e50e00c4fd10` | Merged; worker released |
 | Background view and atmosphere | `reactive-atmosphere` | `ctx_5978bd570778` | Merged; worker released |
 | Page readiness and skeletons | `page-readiness` | `ctx_f2f712e46113` | Merged; worker released |
-| Shell integration and verification | Main workspace, feature branch | Coordinator | All initial workstreams integrated; final review fixes/refinement pending |
+| Shell integration and verification | Main workspace, feature branch | Coordinator | Integrated and verified; PR packaging |
 | Independent role review | Main workspace, read-only | `ctx_516d8ae56083` | Approved; terminal reused for browser verification |
 | Isolated role browser verification | Main workspace, test files only | `ctx_d473ffbb99a0` | 12-context matrix passed; worker released |
 | Combined source review | Main workspace, read-only | `ctx_bd3dc18f0ce3` | Three P2 findings; worker released |
-| Screenshot-matched skeleton geometry | `skeleton-geometry` | `ctx_5e6495075425` | Implementing user clarification and overflow fix |
-| Loading/motion/font integration fixes | `loading-motion-fixes` | `ctx_ddc3e0584ede` | Implementing confirmed review findings |
+| Screenshot-matched skeleton geometry | `skeleton-geometry` | `ctx_5e6495075425` | Merged; geometry verified; worker released |
+| Loading/motion/font integration fixes | `loading-motion-fixes` | `ctx_ddc3e0584ede` | Merged; behavioral verification passed; worker released |
 
 ## Decisions and contracts
 
@@ -56,11 +56,25 @@ Orca run: `run_a085e81aec3a`.
 
 ## Integration verification checklist
 
-- [ ] Local default Leader, Member downgrade, actual-role reset, persistence across navigation, dev-screen access after downgrade.
-- [ ] Production and non-loopback ignore role cookie and hide/404 dev tools.
-- [ ] Eye view hides/inerts chrome, removes scene dimming, restores with button/Escape and correct focus/scroll.
-- [ ] Effects on/off/reduced motion, pointer/hover/click/scroll, navigation cleanup, mobile overflow and focus.
-- [ ] All page types loaded and skeleton views at desktop/mobile; delayed/failing/aborted startup requests and recovery.
-- [ ] Root and `/palanaeum/`, production CSP, no-JavaScript rendering.
-- [ ] Full Node suite, type check, production build, independent review.
-- [ ] All supervised workers settled and released; holdout worktrees preserved.
+- [x] Local default Leader, Member downgrade, actual-role reset, persistence across navigation, dev-screen access after downgrade.
+- [x] Production and non-loopback ignore role cookie and hide/404 dev tools.
+- [x] Eye view hides/inerts chrome, removes scene dimming, restores with button/Escape and correct focus/scroll.
+- [x] Effects on/off/reduced motion, pointer/hover/click/scroll, navigation cleanup, mobile overflow and focus.
+- [x] All page types loaded and skeleton views at desktop/mobile; delayed/failing/aborted startup requests and recovery.
+- [x] Root and `/palanaeum/`, production CSP, no-JavaScript rendering.
+- [x] Full Node suite, type check, production build, independent review.
+- [x] All supervised workers settled and released; holdout worktrees preserved.
+
+## Final integrated acceptance
+
+- Integrated loading/motion fixes (`8b32e76`) and screenshot geometry (`2d59d88`) into this branch. The PageLoading controller and shape props merged without losing either workstream.
+- Final geometry runner passes root and `/palanaeum/`: all 12 variants at 1440/390, 48 pairs / 96 PNGs, real absolute section positions, widths/heights, native controls, card counts, empty/filter/sort library states, enlarged 320/390 text, short pending viewports, and motion eligibility. Decorative title primary font and tracking are also compared directly with the actual loaded page. Gallery: `release-evidence/living-archive/geometry/index.html`; portable file paths and SHA256 hashes: `tests/page-readiness/screenshots.json`.
+- Actual-shell initial-readiness matrix passes both bases: delayed/failed hydration/session/data/scene/fonts, partial roster and permission failures, deep-linked report/import reconnect, eye while loading, manual/15-second recovery, later actions excluded, navigation abort, and no-JS SSR.
+- Focused hidden-font/entrance regression suite: 30 pass; Effects browser suite: 24 pass. Strict CSP production fixture passes report-only/enforce at root/subpath.
+- Existing mobile/payout/theme/command-shell compatibility: 19 pass at each base, 38 total. Initial combined run exposed duplicate skeleton h1 elements; `717db6e` replaced them with decorative elements, and `22a097b` preserved their base-layer typography. The follow-up geometry assertion compares actual primary font/tracking, allowing equivalent fallback-family lists.
+- Independent scoped source/visual review passes the original fix/refinement range. Its P3 follow-up about decorative title typography is resolved by the correction and the final root/subpath geometry run. Original reviewer verdict and coordinator disposition are retained in `2026-10-22-final-review.md`; no speculative findings remain open.
+- Live Docker app checked on `/dev/roles`: actual Commander/effective Leader, ready loading gate, Effects On, visible eye. Eye hides/inerts the app and Escape restores the interface and original eye focus. Final role choice remains Leader.
+- All eight worker resources are released (the earlier source review terminal was reused, then released through its successor). No reclaimable worker remains. The five clean, merged feature worktrees were removed through Orca; the two paused smoke-testing holdouts remain untouched.
+- Geometry uses actual application rendering with representative synthetic data and blocked external fonts, not mockup screenshots. Unknown live article length, member/report cardinality and error/permission views can differ in height; no runtime bitmap, extra data fetch or network-idle gate is used.
+
+Verification logs are retained locally under `/tmp/living-archive-integrated-*.log`. Final suite/build results: `npm test` 1069 total, 971 passed, 98 environment-gated skips, 0 failures; `npm run check` 0 errors/0 warnings/25 hints; `npm run build` passed. The existing missing `src/icons/` build warning remains unchanged. PR publication follows packaging.
