@@ -14,7 +14,7 @@ const encryptionKey=randomBytes(32),cipher=createCredentialCipher([encryptionKey
 const originalFetch=globalThis.fetch;
 let pool:pg.Pool,applicationPool:pg.Pool;
 let sessions:typeof import('../../src/lib/sessions');
-const auth={id:7,name:'Synthetic fixture',factionId:55523,position:'Member'};
+const auth={id:7,name:'Synthetic fixture',factionId:55523,position:'Commander'};
 const key='synthetic-fence-key',replacement='synthetic-replacement-key';
 
 before(async()=>{
@@ -60,7 +60,7 @@ async function mutate(session:{id:string;tokenId:string},change:string){
  if(change==='expire')await pool.query('UPDATE sessions SET expires_at=0 WHERE id=$1',[id]);
  if(change==='idle')await pool.query('UPDATE sessions SET last_seen_at=0 WHERE id=$1',[id]);
 }
-const proof=()=>new Response(JSON.stringify({profile:{id:7},faction:{id:55523}}));
+const proof=()=>new Response(JSON.stringify({profile:{id:7},faction:{id:55523,position:'Commander'}}));
 const page=(id=4101,next:string|null=null)=>new Response(JSON.stringify({attacks:[{id,started:id===4101?10:40}],_metadata:{links:{next}}}));
 async function assertNoPage(store:ImportJobStore,owner:any,id:string){
  assert.equal((await pool.query('SELECT * FROM attacks')).rowCount,0,'unauthorized raw rows must not persist');
@@ -235,4 +235,17 @@ for(const change of ['revoke','replace','expire'])test(`last revive proof ${chan
  assert.equal(proofs,4);assert.equal(result.status,'failed');assert.equal(result.stages.attacks.status,'completed');assert.equal(result.stages.attacks.pages,1);
  assert.equal(result.stages.revives.status,'failed');assert.equal(result.stages.revives.pages,0);assert.equal(result.stages.revives.rows,0);assert.equal(result.stages.revives.inserted,0);assert.equal(result.stages.revives.checkpoint,1);
  assert.equal((await pool.query('SELECT * FROM revives')).rowCount,0);assert.equal((await pool.query('SELECT * FROM import_ownership')).rowCount,0);
+});
+
+test('demotion committed before the page transaction rejects raw rows and ownership atomically',{skip:!enabled},async()=>{
+ const {owner}=await fixture();
+ class DemotionStore extends ImportJobStore {
+  override async commitPage(...args:Parameters<ImportJobStore['commitPage']>){
+   await pool.query("UPDATE sessions SET authority=jsonb_set(authority,'{position}','\"Bondsmith\"') WHERE id=$1",[owner.sessionId]);
+   return super.commitPage(...args);
+  }
+ }
+ const store=new DemotionStore(pool),{job}=await store.start(owner,{from:1,to:100});
+ await runImportJob(store,(await store.claim('role-demotion'))!,{getCredential:sessions.getSessionTornKey,delay:async()=>{},fetchApi:async url=>new URL(url).pathname==='/v2/user'?proof():page()});
+ await assertNoPage(store,owner,job.id);
 });

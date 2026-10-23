@@ -104,6 +104,9 @@ export default function WarReport() {
   const saveLock = useRef(false);
   const reportRequest = useRef(0);
   const deepLinkLoaded = useRef(false);
+  const [canManagePayouts, setCanManagePayouts] = useState(false);
+  const management = useRef(false);
+  const priorManagement = useRef(false);
   const [canManageReports, setCanManageReports] = useState(false);
   const [permissionsStatus, setPermissionsStatus] = useState<
     "loading" | "ready" | "error"
@@ -112,7 +115,9 @@ export default function WarReport() {
   const [initialSourceSettled, setInitialSourceSettled] = useState(false);
   usePageReady('war-permissions', permissionsStatus !== 'loading');
   usePageReady('war-source', permissionsStatus === 'error' || initialSourceSettled);
-  usePageReady('war-imports', permissionsStatus === 'error');
+  usePageReady('war-imports', permissionsStatus === 'error' || (permissionsStatus === 'ready' && !canManageReports));
+  usePageReady('war-history', permissionsStatus === 'error');
+  management.current = permissionsStatus === 'ready' && canManageReports;
   const [sessionIdentity, setSessionIdentity] = useState<string | null>(null);
   const sessionIdentityRef = useRef<string | null>(null);
   const knownAccount = useRef<string | null>(null);
@@ -145,10 +150,10 @@ export default function WarReport() {
   };
   const visiblePayoutMutable = useRef(false);
   visiblePayoutMutable.current =
-    canManageReports &&
+    canManagePayouts &&
     permissionsStatus === "ready" &&
     !historicalRevision &&
-    !currentSaved?.archived_at;
+    !currentSaved?.archived_at && report?.report?.trust !== 'legacy-unverified';
   const savedIdentity = (
     name: string,
     data: ReportData,
@@ -268,7 +273,9 @@ export default function WarReport() {
     visiblePayoutMutable.current = false;
     sessionIdentityRef.current = null;
     setSessionIdentity(null);
+    management.current = false;
     setCanManageReports(false);
+    setCanManagePayouts(false);
     setPermissionsStatus("loading");
     setLoadingReport(false);
     try {
@@ -281,12 +288,15 @@ export default function WarReport() {
         throw new Error("Permissions unavailable");
       if (!mounted.current || permissionRequest.current !== attempt) return;
       const identity = `${data.id}:${data.factionId}`;
-      if (knownAccount.current && knownAccount.current !== identity)
+      if ((knownAccount.current && knownAccount.current !== identity) ||
+          (priorManagement.current && data.can_manage_reports !== true))
         invalidateAccountState();
+      priorManagement.current = data.can_manage_reports === true;
       knownAccount.current = identity;
       sessionIdentityRef.current = identity;
       setSessionIdentity(identity);
       setCanManageReports(data.can_manage_reports === true);
+      setCanManagePayouts(data.can_manage_payouts === true);
       // Reconcile only the original account's current report, never a historical snapshot.
       setReport((current) => {
         const context = visibleSavedContext.current;
@@ -329,8 +339,17 @@ export default function WarReport() {
             invalidateAccountState();
           void loadPermissions();
         } else {
-          if (!snapshot.user.can_manage_reports) visiblePayoutMutable.current = false;
+          if (snapshot.user.can_manage_reports !== true) {
+            visiblePayoutMutable.current = false;
+            management.current = false;
+            if (priorManagement.current) {
+              identityGeneration.current++;
+              invalidateAccountState();
+            }
+          }
+          priorManagement.current = snapshot.user.can_manage_reports === true;
           setCanManageReports(snapshot.user.can_manage_reports === true);
+          setCanManagePayouts(snapshot.user.can_manage_payouts === true);
         }
       } else {
         permissionRequest.current++;
@@ -362,6 +381,7 @@ export default function WarReport() {
 
   // Resolve and validate the source before any import/report request.
   const resolveTimes = useCallback(async (): Promise<WarControlsSource> => {
+    if (!management.current) throw new Error("Commander rank or above required.");
     if (rangeError) throw new Error(rangeError);
     const owner = sessionIdentityRef.current;
     const generation = identityGeneration.current;
@@ -410,7 +430,7 @@ export default function WarReport() {
       entry: SavedReportEntry;
       source: WarControlsSource;
     }) => {
-      if (saveLock.current || !sessionIdentityRef.current || !mounted.current) return;
+      if (!management.current || versionFrom?.entry.trust === "legacy-unverified" || saveLock.current || !sessionIdentityRef.current || !mounted.current) return;
       const owner = sessionIdentityRef.current;
       const generation = identityGeneration.current;
       const attempt = ++reportRequest.current;
@@ -556,7 +576,10 @@ export default function WarReport() {
   const saveReport = useCallback(
     async (operation: "create" | "replace" | "version" = "create") => {
       if (
-        !canManageReports ||
+        !management.current ||
+        report?.report?.trust === "legacy-unverified" ||
+        versionOrigin?.trust === "legacy-unverified" ||
+        saveConflict?.trust === "legacy-unverified" ||
         !mounted.current ||
         !sessionIdentityRef.current ||
         reportOwner.current !== sessionIdentityRef.current ||
@@ -695,6 +718,7 @@ export default function WarReport() {
     Boolean(currentReportName && !reportIdentity) ||
     Boolean(historicalRevision) ||
     Boolean(currentSaved?.archived_at) ||
+    report?.report?.trust === "legacy-unverified" ||
     Boolean(payoutEntry?.requiresReload);
   const scopeKey = [warId, startDate, startTime, endDate, endTime].join("|");
   const archiveGeneration = identityGeneration.current;
@@ -729,8 +753,8 @@ export default function WarReport() {
       {permissionsStatus === "error" && (
         <div role="alert" className="theme-status alert alert-warning">
           <span>
-            Report permissions could not be verified. Your loaded report remains
-            available.
+            Report permissions could not be verified. Retry to reopen your report
+            and verify available actions.
           </span>
           <button
             className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
@@ -741,6 +765,7 @@ export default function WarReport() {
         </div>
       )}
 
+      {canManageReports && permissionsStatus === "ready" && <>
       <section
         className="theme-panel theme-panel-body space-y-4 min-w-0"
         aria-labelledby="war-controls-heading"
@@ -891,7 +916,9 @@ export default function WarReport() {
         </div>
       </section>
 
-      {report && (
+      </>}
+      {!canManageReports && permissionsStatus === "ready" && <p>Open a saved report below to view results, charts, payouts and accolades. Reports are read-only.</p>}
+      {permissionsStatus === "ready" && report && (canManageReports || currentSaved) && (
         <section className="space-y-4 min-w-0" aria-label="Loaded report">
           <div className="theme-panel theme-panel-body space-y-4 min-w-0">
             <h3 className="theme-section-title break-words">
@@ -925,13 +952,13 @@ export default function WarReport() {
               >
                 Summary
               </button>
-              <button
+              {canManageReports && <button
                 className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
                 aria-pressed={viewMode === "raw"}
                 onClick={() => setViewMode("raw")}
               >
                 Raw Data
-              </button>
+              </button>}
               {currentSaved ? (
                 <a
                   className="btn btn-outline min-h-11 h-auto whitespace-normal max-w-full min-w-0"
@@ -954,7 +981,8 @@ export default function WarReport() {
                 </a>
               ) : null}
             </div>
-            {canManageReports &&
+            {report.report?.trust === "legacy-unverified" && <p>Legacy report · read-only for all ranks.</p>}
+            {canManageReports && report.report?.trust !== "legacy-unverified" &&
               currentSaved &&
               reportSource &&
               !historicalRevision && (
@@ -979,7 +1007,7 @@ export default function WarReport() {
                   </button>
                 </div>
               )}
-            {canManageReports &&
+            {canManageReports && report.report?.trust !== "legacy-unverified" &&
               report.snapshotToken &&
               !historicalRevision && (
                 <div className="space-y-2">
@@ -1073,7 +1101,7 @@ export default function WarReport() {
               ? "Raw Data view selected"
               : "Summary view selected"}
           </p>
-          {viewMode === "raw" ? (
+          {canManageReports && viewMode === "raw" ? (
             <RawEventsPanel
               key={
                 reportSource
@@ -1086,6 +1114,7 @@ export default function WarReport() {
             <WarReportSummary
               key={reportIdentity ?? "live"}
               report={report}
+              canManagePayouts={canManagePayouts}
               reportName={currentReportName}
               savedReport={currentSaved ? { reportId: currentSaved.id, expectedReportRevision: currentSaved.revision } : undefined}
               reportIdentity={reportIdentity ?? undefined}
@@ -1097,13 +1126,13 @@ export default function WarReport() {
           )}
         </section>
       )}
-      {!report && !loadingReport && (
+      {canManageReports && !report && !loadingReport && (
         <p role="status">
           Select a range, import data if needed, then load a report or open
           saved history.
         </p>
       )}
-      <ReportHistory
+      {permissionsStatus === "ready" && <ReportHistory
         key={`history:${sessionEpoch}`}
         canManage={canManageReports}
         disabled={controlsLocked}
@@ -1111,7 +1140,7 @@ export default function WarReport() {
         refreshKey={historyRefresh}
         onArchived={onArchived}
         isOriginCurrent={isArchiveOriginCurrent}
-      />
+      />}
       {canManageReports && (
         <RawDataDangerZone
           resolveSource={resolveTimes}

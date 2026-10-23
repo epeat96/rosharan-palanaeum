@@ -35,7 +35,7 @@ try {
   const beforeBytes = Buffer.byteLength(await jsonResponse(legacy).text());
   const database = drizzle(client);
   const handler = createRawEventsHandler({
-    getAuth: async () => ({ factionId: 55523 }),
+    getAuth: async () => ({ id:123, name:'Commander', factionId:55523, position:'Commander' }),
     loadDatabase: async () => database,
   });
   const pages: Record<

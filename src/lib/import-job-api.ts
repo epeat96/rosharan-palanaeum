@@ -31,9 +31,10 @@ export function createImportJobApi(deps:ApiDependencies={}) {
   const record=deps.recordEvent??recordSecurityEvent;
   const getStore=deps.getStore??(async()=>new ImportJobStore((await import('./db')).getPool()));
   const body=async(request:Request)=>object(await readJsonBody(request,{maxBytes:16384,timeoutMs:5000}));
-  async function owner(request:Request,fresh=false):Promise<{auth:UserAuth;owner:ImportOwner}> {
+  async function owner(request:Request,fresh=true):Promise<{auth:UserAuth;owner:ImportOwner}> {
     const auth=await (fresh?getFreshAuth:getAuth)(request);
     if(!isFamilyMember(auth))throw new ImportJobError('Reauthentication required',401);
+    if(!canManageReports(auth))throw new ImportJobError('Commander rank or above required',403);
     const sessionId=await getSessionId(request);
     if(!sessionId)throw new ImportJobError('Reauthentication required',401);
     return {auth,owner:{sessionId,userId:auth.id,factionId:auth.factionId}};

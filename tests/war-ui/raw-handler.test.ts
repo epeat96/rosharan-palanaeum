@@ -19,7 +19,7 @@ test("raw handler authenticates and validates before loading a database", async 
   assert.equal(loads, 0);
   assert.match(response.headers.get("Cache-Control") ?? "", /no-store/);
   const invalid = createRawEventsHandler({
-    getAuth: async () => ({ factionId: 55523 }),
+    getAuth: async () => ({ id:123, name:'Commander', factionId:55523, position:'Commander' }),
     loadDatabase: async () => {
       loads++;
       throw new Error("must not connect");

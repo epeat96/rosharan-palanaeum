@@ -38,7 +38,7 @@ test(
       } while (cursor);
       assert.deepEqual(ids, [120001, 120002, 120003]);
       const handler = createRawEventsHandler({
-        getAuth: async () => ({ factionId: 55523 }),
+        getAuth: async () => ({ id:123, name:'Commander', factionId:55523, position:'Commander' }),
         loadDatabase: async () => database,
       });
       const response = await handler({

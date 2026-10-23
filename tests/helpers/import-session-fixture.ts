@@ -9,7 +9,7 @@ export async function seedImportSessions(pool:Pool){
  for(const owner of [ownerA,ownerB])await pool.query(`INSERT INTO sessions
   (id,token_hash,authority,credential,created_at,expires_at,last_seen_at,verified_at)
   VALUES($1,$2,$3,$4,$5,$6,$5,$5)`,[owner.sessionId,`synthetic-token-${owner.userId}`,
-  {...{id:owner.userId,factionId:owner.factionId},name:'Fixture',position:'Member'},'synthetic-credential-version',now,now+3600000]);
+  {...{id:owner.userId,factionId:owner.factionId},name:'Fixture',position:'Commander'},'synthetic-credential-version',now,now+3600000]);
 }
 /** Direct store tests isolate persistence; encrypted accessor races have their own real-session fixture. */
 export class FixtureImportJobStore extends ImportJobStore{

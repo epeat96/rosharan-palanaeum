@@ -58,7 +58,7 @@ function harness(base = '/') {
       if (endpoint === '/api/users/me' && permissionFailure) return { ok: false, status: 503, json: async () => ({ error: 'Unavailable' }) };
       if (holdSave && endpoint === '/api/war/reports' && options?.method === 'POST')
         await new Promise<void>(resolve => { releaseSave = resolve; });
-      const data = endpoint === '/api/users/me' ? { id: 714, factionId:55523, can_manage_reports: canManageReports }
+      const data = endpoint === '/api/users/me' ? { id: 714, factionId:55523, can_manage_reports: canManageReports, can_manage_payouts: canManageReports }
         : endpoint.includes('get-war-times') ? { ...warTimes, warResult: result }
         : endpoint.includes('/reports/') ? {...savedData,report:{id:decodeURIComponent(endpoint.split('/').at(-1)!),name:decodeURIComponent(endpoint.split('/').at(-1)!),revision:1,created_at:100,updated_at:100,archived_at:null}} : endpoint.includes('/report?') ? fixture
         : endpoint === '/api/war/reports' && !options?.method ? [{ name: 'A', created_at: 100 }, { name: 'B', created_at: 101 }] : { inserted: 0 };
@@ -146,11 +146,10 @@ test('a stale success cannot clear a 409 reload lock or regress newer committed 
   assert.equal(summary(h).report.payout.distribution[0].paid, true);
 });
 
-test('permission failure locks payments and in-place retry preserves the loaded report', async () => {
+test('permission failure hides report actions and in-place retry recovers the loaded report', async () => {
   const h = await parent(); await load(h, 'A', plan(10));
-  h.failPermissions(true); await h.permissionsChanged();
   const snapshot = summary(h).report;
-  assert.equal(summary(h).payoutRequiresReload, true);
+  h.failPermissions(true); await h.permissionsChanged();
   assert.ok(h.button('Retry permissions'));
   h.failPermissions(false); await h.button('Retry permissions').onClick(); h.render();
   assert.deepEqual(JSON.parse(JSON.stringify(summary(h).report)), JSON.parse(JSON.stringify(snapshot))); assert.match(summary(h).reportIdentity, /^714:55523:/);

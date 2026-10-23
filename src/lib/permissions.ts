@@ -17,18 +17,24 @@ export function isFamilyMember(auth: unknown): auth is UserAuth {
     && typeof user.position === 'string' && user.position.trim().length > 0;
 }
 
-// Guides are shared family-wide; report/payout actions remain scoped to the session faction.
-// Leadership retains the existing family-wide permission administration policy.
+// Exact labels only: custom/unknown ranks never inherit authority by prefix.
+export function normalizeFactionRole(position: string): string {
+  const role = position.trim().toLowerCase();
+  return role === 'coleader' ? 'co-leader' : role;
+}
 export function canManageReports(auth: UserAuth | null): boolean {
-  return isFamilyMember(auth) && ['Leader', 'Co-leader'].includes(auth.position);
+  return isFamilyMember(auth) && ['commander', 'lord commander', 'leader', 'co-leader'].includes(normalizeFactionRole(auth.position));
 }
 export const canManagePayouts = canManageReports;
-export const canManagePermissions = canManageReports;
+// War command does not confer family-wide permission delegation or guide rights.
+export function canManagePermissions(auth: UserAuth | null): boolean {
+  return isFamilyMember(auth) && ['leader', 'co-leader'].includes(normalizeFactionRole(auth.position));
+}
 
 export function canEditGuides(auth: UserAuth | null, record?: {
   id: number; faction_id: number | null; can_edit_guides: boolean | null;
 }): boolean {
-  return isFamilyMember(auth) && (canManageReports(auth)
+  return isFamilyMember(auth) && (canManagePermissions(auth)
     || (record?.id === auth.id && record.faction_id === auth.factionId && record.can_edit_guides === true));
 }
 

@@ -28,7 +28,8 @@ async function capabilities(ctx, position, manages) {
   const body = await response.json();
   assert.equal(body.id, 123); assert.equal(body.factionId, 55523); assert.equal(body.name, 'Synthetic Commander');
   assert.equal(body.position, position);
-  for (const key of ['can_manage_reports', 'can_manage_payouts', 'can_manage_permissions', 'can_edit_guides']) assert.equal(body[key], manages, key);
+  for (const key of ['can_manage_reports', 'can_manage_payouts']) assert.equal(body[key], ['Commander','Lord Commander','Leader','Co-leader'].includes(position), key);
+  for (const key of ['can_manage_permissions','can_edit_guides']) assert.equal(body[key], manages, key);
   assert.equal('key' in body, false); assert.equal('actualAuth' in body, false);
   if (production) assert.equal('devRole' in body, false);
   else assert.equal(body.devRole.actualPosition, 'Commander');
@@ -104,6 +105,10 @@ try {
       assert.equal(await page.locator('.archive-sidebar').isVisible(), width === 1440);
       assert.equal(await page.locator('.mobile-dock').isVisible(), width === 320);
       await entry.click(); await screen(page, 'Leader');
+      assert.deepEqual(await page.getByLabel('Effective role for local testing').locator('option').evaluateAll(options => options.map(option => option.value)), ['Recruit','Squire','Knight','Bondsmith','Commander','Lord Commander','Leader','Co-leader','Member','actual']);
+      for (const rank of ['Recruit','Squire','Knight','Bondsmith','Commander','Lord Commander']) {
+        await choose(page, rank, rank); await capabilities(ctx, rank, false); await protectedRoutes(ctx, false);
+      }
       await choose(page, 'Member', 'Member');
       await capabilities(ctx, 'Member', false); await protectedRoutes(ctx, false);
       const cookie = (await ctx.cookies()).find(cookie => cookie.name === 'rosharan_dev_role');

@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
-import { getUserAuth } from "../../../lib/auth";
+import { requireFreshUserAuth } from "../../../lib/auth";
 import { createRawEventsHandler } from "../../../lib/raw-events-handler";
 
 export const GET: APIRoute = createRawEventsHandler({
-  getAuth: getUserAuth,
+  getAuth: requireFreshUserAuth,
   loadDatabase: async () => (await import("../../../lib/db")).db,
 });

@@ -35,7 +35,7 @@ export function createReportHandlers(d:Dependencies) {
  const authorize=async(request:Request,write=false)=>{const auth=await(write?d.freshAuth(request):d.auth(request));if(auth)contexts.get(request)!.actor=auth;if(!auth)throw new ReportError(401,'Unauthorized');if(write&&!canManageReports(auth))throw new ReportError(403,'Forbidden');return auth;};
  return {
   live:guard(async request=>{
-   const auth=await authorize(request);const url=new URL(request.url);
+   const auth=await authorize(request,true);const url=new URL(request.url);
    const range=parseReportRange(url.searchParams.get('from'),url.searchParams.get('to'));if(!range)throw new ReportError(400,'Invalid report time range.');
    const warId=url.searchParams.has('warId')?positive(queryInteger(url.searchParams.get('warId'),0)):undefined;
    const warResult=url.searchParams.has('warResult')?parseWarResult(url.searchParams.get('warResult')):undefined;

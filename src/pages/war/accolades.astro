@@ -1,14 +1,14 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { Icon } from 'astro-icon/components';
-import { getUserAuth, getRequestTornKey } from '../../lib/auth';
+import { getUserAuth, requireFreshUserAuth, getRequestTornKey } from '../../lib/auth';
 import { reportStore, liveSnapshot } from '../../lib/report-runtime';
 import { liveSnapshotCache } from '../../lib/report-cache';
 import { ReportError, type Snapshot } from '../../lib/report-snapshot';
 import { ImportError } from '../../lib/import-credential';
 import { RequestLimitError } from '../../lib/request-limits';
 import { UpstreamError } from '../../lib/upstream-fetch';
-import { parseReportRange, serverError } from '../../lib/permissions';
+import { canManageReports, parseReportRange, serverError } from '../../lib/permissions';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const auth = await getUserAuth(Astro.request);
@@ -29,8 +29,10 @@ try {
     if (!name || name.length > 200) throw new ReportError(400, 'Invalid report name.');
     metricsResult = await reportStore.load(auth.factionId, name, undefined, true);
   } else if (p.has('snapshotId')) {
+    if (!canManageReports(await requireFreshUserAuth(Astro.request))) throw new ReportError(403, 'Commander rank or above required for live accolades.');
     metricsResult = liveSnapshotCache.get(p.get('snapshotId')!, auth.factionId);
   } else {
+    if (!canManageReports(await requireFreshUserAuth(Astro.request))) throw new ReportError(403, 'Open a saved report to view accolades.');
     const range = parseReportRange(p.get('from'), p.get('to'));
     if (!range) throw new ReportError(400, 'Provide a report, live snapshot, or valid time range.');
     metricsResult = await liveSnapshot(auth, await getRequestTornKey(Astro.request), range);

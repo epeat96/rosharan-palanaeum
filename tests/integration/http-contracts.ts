@@ -91,12 +91,12 @@ test('current middleware and HTTP handlers preserve private gates, roles, factio
         privateResponse(profile); assert.equal(profile.status, 200);
         assert.equal((await profile.json()).position, token === member.token ? 'Member' : 'Leader');
       }
-      const invalid = await request('/api/war/report?from=3&to=2', report.GET, member.token);
+      const invalid = await request('/api/war/report?from=3&to=2', report.GET, leader.token);
       privateResponse(invalid); assert.equal(invalid.status, 400);
       assert.equal((await invalid.json()).requestId, invalid.headers.get('X-Request-Id'));
       // The compatibility import URL now enqueues durable jobs. Old raw-key
       // headers/counters are obsolete; typed invalid input must still fail closed.
-      const rejected = await request('/api/war/fetch-attacks', imports.POST, member.token, { from: 3, to: 2 });
+      const rejected = await request('/api/war/fetch-attacks', imports.POST, leader.token, { from: 3, to: 2 });
       privateResponse(rejected); assert.equal(rejected.status, 400);
       const error = await rejected.json(); assert.equal(error.ok, false);
       assert.equal(error.requestId, rejected.headers.get('X-Request-Id'));
