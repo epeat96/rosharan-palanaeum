@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateFinancialPayout } from '../../src/lib/payout-calculation';
+import { createPayoutHandler } from '../../src/lib/payout-handler';
+import { PAYOUT_MUTATION_MAX_BYTES } from '../../src/lib/api-validation';
+const input: any = await import('../../src/lib/payout-financial-input');
+
+test('maximum financial draft sends only input fields within existing cap and preserves server-derived conservation', async () => {
+  const roster = Array.from({ length: 1000 }, (_, index) => ({ attackerId: Number.MAX_SAFE_INTEGER - index, member: '\ud800'.repeat(200), effectiveShares: 1 }));
+  const recipients = roster.map(member => ({ memberId: member.attackerId, shares: 0.0000012345678901234567, enabled: true, receivesBonus: true, bonusCash: 1_000_000_000, baseAmountOverrideCash: 1_000_000_000_000 }));
+  const financial = { version: 1 as const, grossCash: Number.MAX_SAFE_INTEGER, expensesCash: 0, raBasisPoints: 0, factionBasisPoints: 0 };
+  const calculation = calculateFinancialPayout(55523, roster, financial, recipients, 'after-expenses');
+  const envelope = { action: 'accept', name: '\ud800'.repeat(200), reportId: '11111111-1111-4111-8111-111111111111', expectedReportRevision: 1 };
+  const oldWire = JSON.stringify({ ...envelope, financial, budget: calculation.budgetCash, distribution: calculation.distribution, remainder: calculation.remainderCash });
+  assert.equal(Buffer.byteLength(oldWire), 1_464_491, 'reproduces the full-row regression above the unchanged API limit');
+  assert.ok(Buffer.byteLength(oldWire) > PAYOUT_MUTATION_MAX_BYTES);
+  assert.equal(typeof input.financialAcceptanceInput, 'function');
+  const payload = { ...envelope, ...input.financialAcceptanceInput(calculation) };
+  assert.deepEqual(Object.keys(payload.distribution[0]).sort(), ['memberId', 'shares', 'enabled', 'receivesBonus', 'bonusCash', 'baseAmountOverrideCash'].sort());
+  const wire = JSON.stringify(payload);
+  assert.ok(Buffer.byteLength(wire) < PAYOUT_MUTATION_MAX_BYTES);
+  assert.ok(Buffer.byteLength(wire) < 250_000);
+  const actor = { id: 1, name: 'Leader', factionId: 55523, position: 'Leader' };
+  let writes = 0;
+  const handler = createPayoutHandler(async () => actor, async (name, factionId, mutate, expected) => {
+    assert.equal(name, envelope.name); assert.equal(factionId, 55523);
+    assert.deepEqual(expected, { reportId: envelope.reportId, expectedReportRevision: 1 }); writes++;
+    return mutate({ provenance: { trust: 'server-generated' }, meta: { ourFactionId: 55523 }, attacks: { members: roster } });
+  });
+  const response = await handler(new Request('https://fixture.test', { method: 'POST', body: wire }));
+  assert.equal(response.status, 200); assert.equal(writes, 1);
+  const { payout } = await response.json();
+  assert.equal(payout.distribution.length, 1000);
+  assert.equal(payout.distribution[0].member, roster[0].member);
+  assert.equal(payout.distribution[0].amount, 1_001_000_000_000);
+  assert.equal(payout.financial.totalDistributedCash, 1_001_000_000_000_000);
+  assert.equal(payout.remainder, 8_006_199_254_740_991);
+  const denied = createPayoutHandler(async () => ({ ...actor, position: 'Member' }), async () => { assert.fail('Unauthorized request must not reach storage'); });
+  assert.equal((await denied(new Request('https://fixture.test', { method: 'POST', body: wire }))).status, 403);
+});

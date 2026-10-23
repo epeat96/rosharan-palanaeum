@@ -22,3 +22,17 @@ export function parsePercentInput(input: string): number {
   }
   return basisPoints;
 }
+
+/** Send inputs only: names, amounts and breakdowns remain server-derived. */
+export function financialAcceptanceInput(calculation: import('./payout-calculation').PayoutFinancialBreakdown) {
+  const { version, grossCash, expensesCash, raBasisPoints, factionBasisPoints } = calculation;
+  return {
+    financial: { version, grossCash, expensesCash, raBasisPoints, factionBasisPoints },
+    budget: calculation.budgetCash,
+    remainder: calculation.remainderCash,
+    distribution: calculation.distribution.map(({ memberId, shares, enabled, receivesBonus, bonusCash, baseAmountOverrideCash }) => ({
+      memberId, shares, enabled, receivesBonus, bonusCash,
+      ...(baseAmountOverrideCash !== undefined ? { baseAmountOverrideCash } : {}),
+    })),
+  };
+}

@@ -58,6 +58,8 @@ test('financial payout desktop/mobile root/subpath preserves formulas, bonus eli
           await page.getByRole('button', { name: 'Accept Payout', exact: true }).click();
           await page.getByRole('button', { name: 'Saved', exact: true }).waitFor();
           assert.equal(submitted.length, 1);
+          assert.ok(submitted[0].distribution.every(row => !('member' in row) && !('amount' in row) && !('calculatedBaseCash' in row) && !('baseAmountCash' in row)));
+          assert.deepEqual(submitted[0].distribution.find(row => row.memberId === 3), { memberId: 3, shares: 0, enabled: true, receivesBonus: true, bonusCash: 7 });
           await visible(page.getByRole('button', { name: 'Confirm paid for Lift', exact: true })).click({ trial: true });
           assert.equal(await page.getByLabel('Gross cache-sale cash ($)', { exact: true }).isDisabled(), true);
           assert.equal(await visible(page.getByRole('textbox', { name: 'Bonus cash for Lift', exact: true })).isDisabled(), true);

@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef, useId } from 'react';
 import { apiFetch } from '../../lib/api-client';
 import { submitPayoutMutation, createPayoutMutationGate, loadPayoutCapability, PayoutMutationError, type PayoutChange, type PayoutOrigin } from '../../lib/payout-client';
 import { calculateFinancialPayout, type PayoutFinancialBreakdown as FinancialBreakdown } from '../../lib/payout-calculation';
-import { parseCashInput, parsePercentInput } from '../../lib/payout-financial-input';
+import { financialAcceptanceInput, parseCashInput, parsePercentInput } from '../../lib/payout-financial-input';
 import { PayoutFinancialFields, PayoutBonusField, type FinancialFieldValues } from './PayoutFinancialFields';
 import { PayoutFinancialBreakdown, payoutCashText } from './PayoutFinancialBreakdown';
 import { Icon } from '../ui/Icon';
@@ -209,7 +209,7 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
       if (onPayoutBegin && operationId === undefined) return;
       setIsSaving(true); setSaveMsg(''); setSaveError(false);
       try {
-        const payout = await sendMutation({ action: 'accept', name: reportName, ...savedReport, financial: { version: 1, grossCash: preview!.grossCash, expensesCash: preview!.expensesCash, raBasisPoints: preview!.raBasisPoints, factionBasisPoints: preview!.factionBasisPoints }, budget: preview!.budgetCash, distribution: preview!.distribution, remainder: preview!.remainderCash });
+        const payout = await sendMutation({ action: 'accept', name: reportName, ...savedReport, ...financialAcceptanceInput(preview!) });
         onPayoutChange?.({ reportIdentity: identity, reportName, operationId, payout, requiresReload: false });
         if (!isCurrentView()) return;
         setRows(payout.distribution); setBudgetInput(String(payout.budget)); setLocalFinancial(payout.financial);

@@ -35,7 +35,7 @@ Leaders may edit shares within the existing 0–2 range and supply an explicit w
 
 ## Acceptance and history
 
-The new acceptance payload has `financial: { version: 1, grossCash, expensesCash, raBasisPoints, factionBasisPoints }` plus recipient rows containing `memberId`, `shares`, `enabled`, `receivesBonus`, `bonusCash` and optional `baseAmountOverrideCash`. If a final `amount`, `budget` or `remainder` is also submitted, it must match the server's calculation. Drafts cannot mark recipients paid. The accepted plan includes a frozen `financial` breakdown and initialized payment history.
+The new acceptance payload has `financial: { version: 1, grossCash, expensesCash, raBasisPoints, factionBasisPoints }` plus recipient rows containing `memberId`, `shares`, `enabled`, `receivesBonus`, `bonusCash` and optional `baseAmountOverrideCash`. If a final `amount`, `budget` or `remainder` is also submitted, it must match the server's calculation. Drafts cannot mark recipients paid. The browser sends only these recipient input fields, keeping a maximum 1,000-member financial request below the existing API body limit; names and calculated metadata stay server-derived. The accepted plan includes a frozen `financial` breakdown and initialized payment history.
 
 Acceptance remains bound to a trusted saved report UUID, report revision, tenant faction and fresh authorized role. Existing payment revisions and confirmation/correction history remain independent of report revisions. A payment status change retains the frozen financial breakdown.
 
@@ -50,6 +50,6 @@ Existing direct-budget acceptance remains available for trusted snapshots as a c
 
 ## Verified on 2026-10-23
 
-Full verification: 1,024 tests passed, 106 opt-in tests skipped; Astro check reported zero errors and zero warnings, with existing hints; the production build passed. The dedicated financial Postgres route test and five existing real-Postgres payout/archive tests passed using disposable containers. Four financial browser combinations (desktop/mobile, root/subpath) passed, plus nine existing responsive/accessibility/payment-browser compatibility tests.
+Full verification: 1,025 tests passed, 106 opt-in tests skipped; Astro check reported zero errors and zero warnings, with existing hints; the production build passed. The dedicated financial Postgres route test and five existing real-Postgres payout/archive tests passed using disposable containers. Four financial browser combinations (desktop/mobile, root/subpath) passed, plus nine existing responsive/accessibility/payment-browser compatibility tests.
 
 Visual evidence: [desktop](payout-financial-adjustments/evidence/financial-desktop.png), [mobile subpath](payout-financial-adjustments/evidence/financial-mobile-subpath.png). Background fixture servers and disposable databases are stopped/removed by their owning test lifecycle. Existing Astro build notices about CSP syntax highlighting and the missing optional local icon directory remain outside this change.
