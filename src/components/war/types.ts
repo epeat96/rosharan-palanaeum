@@ -1,4 +1,5 @@
 import type { TierLabel } from "../../lib/warConfig";
+import type { ReportFactionIdentity } from '../../lib/report-faction';
 
 export interface MemberAttackMetrics {
   attackerId: number;
@@ -33,6 +34,7 @@ export interface MemberReviveMetrics {
 
 export interface ReportMeta {
   ourFactionId: number;
+  ourFactionName?: string;
   opposingFactionName: string;
   factionMeanValidScore: number;
   totalDefensiveHosps: number;
@@ -44,7 +46,7 @@ export interface ReportData {
   snapshotToken?: string;
   snapshotId?: string;
   warResult?: "unknown" | "victory" | "defeat";
-  report?: {
+  report?: ReportFactionIdentity & {
     id: string;
     name: string;
     revision: number;
@@ -57,6 +59,7 @@ export interface ReportData {
     from: number;
     to: number;
     factionId: number;
+    factionName?: string;
     warId: string | number | null;
     outcome: "unknown" | "victory" | "defeat";
     trust?: string;

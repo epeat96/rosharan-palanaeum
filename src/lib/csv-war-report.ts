@@ -1,5 +1,6 @@
 import type { ReportData } from '../components/war/types';
 import { createCsvBlob, type CsvCell } from './csv-export';
+import { isFactionName, opponentFactionLabel } from './report-faction';
 
 export function buildWarCsvExport(
   report: ReportData,
@@ -7,9 +8,11 @@ export function buildWarCsvExport(
   kind: 'attacks' | 'revives',
   exportedAt = new Date(),
 ): { blob: Blob; filename: string } {
-  const metadataHeaders = ['Report Name', 'Our Faction ID', 'Opposing Faction', 'Exported At (UTC)', 'Export Timezone'];
+  const metadataHeaders = ['Report Name', 'Our Faction ID', 'Our Faction Name', 'Opposing Faction', 'Exported At (UTC)', 'Export Timezone'];
   const timestamp = exportedAt.toISOString();
-  const metadata: CsvCell[] = [reportName ?? '', report.meta.ourFactionId, report.meta.opposingFactionName, timestamp, 'UTC'];
+  const metadata: CsvCell[] = [reportName ?? '', report.meta.ourFactionId,
+    isFactionName(report.meta.ourFactionName) ? report.meta.ourFactionName : 'Unknown',
+    opponentFactionLabel(report.meta), timestamp, 'UTC'];
   // Keep one rectangular CSV with its regular header first, for easy reimport.
   const headers = kind === 'attacks'
     ? ['Member', 'Rank', 'Total', 'Inside', 'Valid Outside', 'Invalid Outside',

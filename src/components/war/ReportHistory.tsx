@@ -1,7 +1,9 @@
 import { usePageReady } from '../../lib/use-page-ready';
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api-client";
-export interface SavedReportEntry {
+import type { ReportFactionIdentity } from '../../lib/report-faction';
+import { ReportFactions } from './ReportFactions';
+export interface SavedReportEntry extends ReportFactionIdentity {
   id: string;
   name: string;
   revision: number;
@@ -38,6 +40,7 @@ export function ReportHistoryRow({
       >
         <span className="min-w-0 [overflow-wrap:anywhere]">{entry.name}</span>
       </button>
+      <ReportFactions identity={entry} />
       <p className="text-sm">
         Revision {entry.revision} · Outcome: {entry.war_result ?? "unknown"}
         {entry.archived_at ? " · Archived" : ""}

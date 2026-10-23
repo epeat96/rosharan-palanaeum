@@ -51,6 +51,16 @@ test('replacement credentials are freshly checked and cannot reuse a prior assoc
   await assert.rejects(verifyImportCredential('new-dummy', auth, fetcher), /does not match/i);
   await assert.rejects(verifyImportCredential('old-dummy', auth, fetcher), /does not match/i);
 });
+test('verified identity returns a bounded faction name only from the matching upstream faction', async () => {
+  const data = { ...profile(), faction: { id: auth.factionId, name: 'Verified Family' } };
+  assert.deepEqual(await verifyImportCredential('dummy', auth, async () => response(data)),
+    { userId: auth.id, factionId: auth.factionId, factionName: 'Verified Family' });
+  for (const name of [undefined, null, '', ' ', 42, 'x'.repeat(201)]) {
+    const result = await verifyImportCredential('dummy', auth, async () => response({ ...data, faction: { id: auth.factionId, name } }));
+    assert.equal(result.factionName, undefined);
+  }
+  await assert.rejects(verifyImportCredential('dummy', auth, async () => response({ ...data, faction: { id: 53765, name: 'Other Family' } })), { status: 403 });
+});
 
 test('reimport counts only persisted IDs and reports duplicates', async () => {
   const f = fixture();

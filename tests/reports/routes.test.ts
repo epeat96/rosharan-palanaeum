@@ -8,10 +8,13 @@ test('actual Astro API exports use real PG snapshots at root/subpath with synthe
   const actor={id:99,name:'Leader',factionId:55523,position:'Leader'};
   const session=await fixture.session(actor);
   const originalFetch=globalThis.fetch;
-  let name='Frozen Name',role='Recruit';
+  let name='Frozen Name',role='Recruit',factionName='Verified Family';
   t.mock.method(globalThis,'fetch',async(input:RequestInfo|URL)=>{
    const path=new URL(String(input)).pathname;
-   if(path==='/v2/user')return originalFetch(input);
+   if(path==='/v2/user'){
+    const result=await originalFetch(input);const data=await result.json();
+    return Response.json({...data,faction:{...data.faction,name:factionName}});
+   }
    assert.equal(new URL(String(input)).origin,'https://api.torn.com');
    assert.equal(path,'/v2/faction/55523/members');
    return Response.json({members:[{id:7,name,position:role}]});
@@ -26,10 +29,15 @@ test('actual Astro API exports use real PG snapshots at root/subpath with synthe
   for(const base of ['', '/palanaeum']) {
    const response=await live.GET({request:req(`${base}/api/war/report?from=100&to=200`)} as any);assert.equal(response.status,200);
    const generated=await response.json();assert.equal(generated.attacks.members[0].attackerId,7);assert.equal(generated.attacks.members[0].validScore,1);assert.equal(generated.attacks.members[0].member,name);assert.deepEqual(generated.attacks.raw,[]);
+   assert.equal(generated.meta.ourFactionName,factionName);assert.equal(generated.provenance.factionName,factionName);
    const savedResponse=await saves.POST({request:req(`${base}/api/war/reports`,'POST',{name:`War${base.replaceAll('/','-')}`,operation:'create',snapshotToken:generated.snapshotToken,warResult:'victory'})} as any);assert.equal(savedResponse.status,200);const saved=await savedResponse.json();
-   name='Changed Name';role='Leader';
+   name='Changed Name';role='Leader';factionName='Renamed Current Family';
    const loadedResponse=await stable.GET({request:req(`${base}/api/war/reports/id/${saved.id}`),params:{id:saved.id}} as any);assert.equal(loadedResponse.status,200);const loaded=await loadedResponse.json();
    assert.deepEqual(loaded.attacks,generated.attacks);assert.deepEqual(loaded.accolades,generated.accolades);assert.equal(loaded.warResult,'victory');assert.equal(loaded.provenance.from,100);
+   assert.deepEqual(loaded.meta,generated.meta);assert.equal(loaded.report.ourFactionName,generated.meta.ourFactionName);
+   const listResponse=await saves.GET({request:req(`${base}/api/war/reports`)} as any);assert.equal(listResponse.status,200);
+   const entry=(await listResponse.json()).find((row:any)=>row.id===saved.id);
+   assert.equal(entry.ourFactionName,generated.meta.ourFactionName);assert.equal(entry.ourFactionId,55523);assert.equal(entry.opposingFactionName,'Enemy');
    assert.equal((await names.GET({request:req(`${base}/api/war/reports/War`),params:{name:`War${base.replaceAll('/','-')}`}} as any)).status,200);
    assert.equal((await stable.PATCH({request:req(`${base}/api/war/reports/id/${saved.id}`,'PATCH',{operation:'archive',expectedRevision:1}),params:{id:saved.id}} as any)).status,200);
    assert.equal((await stable.GET({request:req(`${base}/api/war/reports/id/${saved.id}?revision=1`),params:{id:saved.id}} as any)).status,200);

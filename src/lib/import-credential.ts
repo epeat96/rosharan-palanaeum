@@ -1,6 +1,7 @@
 import { fetchTornApi } from './torn-api';
 import { RequestLimitError } from './request-limits';
 import { UpstreamError } from './upstream-fetch';
+import { isFactionName } from './report-faction';
 
 export interface ImportAuth { id: number; factionId: number }
 export type ImportFetcher = (url: string, apiKey?: string) => Promise<Response>;
@@ -15,7 +16,7 @@ export async function verifyImportCredential(
   auth: ImportAuth,
   fetchApi: ImportFetcher = fetchTornApi,
   readJson: (response: Response) => Promise<any> = response => response.json(),
-): Promise<{ userId: number; factionId: number }> {
+): Promise<{ userId: number; factionId: number; factionName?: string }> {
   const url = new URL('https://api.torn.com/v2/user');
   url.searchParams.set('selections', 'basic,faction');
   url.searchParams.set('key', apiKey);
@@ -43,7 +44,7 @@ export async function verifyImportCredential(
   if (userId !== auth.id || factionId !== auth.factionId) {
     throw new ImportError('Torn credential owner or faction does not match the authenticated session', 403);
   }
-  return { userId, factionId };
+  return { userId, factionId, ...(isFactionName(data.faction.name) ? { factionName: data.faction.name } : {}) };
 }
 
 /** Torn retry values are seconds; invalid/missing values use its one-minute window. */

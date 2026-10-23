@@ -68,3 +68,23 @@ test('live server refuses to mint a token larger than the save boundary',async()
  const oversized:any={...generateSnapshot([],[],source),extra:'x'.repeat(1200000)};
  await assert.rejects(sealSnapshot(oversized,secret),{status:413});
 });
+test('family identity is frozen, signed, validated and compatible with unnamed snapshots',async()=>{
+ const report=generateSnapshot([],[],{...source,factionName:'Family at the war'});
+ const frozen=JSON.parse(JSON.stringify(report));
+ assert.equal(report.meta.ourFactionName,'Family at the war');
+ assert.deepEqual(await openSnapshot(await sealSnapshot(report,secret),55523,secret),frozen);
+ for(const name of ['',null,42,{},'x'.repeat(201)]) {
+  assert.throws(()=>readSnapshot({...report,meta:{...report.meta,ourFactionName:name}},55523),{status:422});
+ }
+ assert.throws(()=>readSnapshot({...report,meta:{...report.meta,ourFactionName:'Different family'}},55523),{status:422});
+ assert.throws(()=>readSnapshot({...report,provenance:{...report.provenance,factionId:53765}},55523),{status:422});
+ const old:any=structuredClone(report);delete old.meta.ourFactionName;delete old.provenance.factionName;
+ assert.deepEqual(readSnapshot(old,55523,true),old);
+ old.payout={acceptedAt:'then',distribution:[{amount:99,paid:true}]};
+ const legacy=structuredClone(old);delete legacy.provenance;delete legacy.accolades;
+ const before=structuredClone(legacy);
+ const loaded:any=readSnapshot(legacy,55523,false);
+ assert.equal(loaded.meta.ourFactionId,55523);assert.equal(loaded.meta.ourFactionName,undefined);
+ assert.deepEqual(loaded.attacks,old.attacks);assert.deepEqual(loaded.payout,old.payout);
+ assert.deepEqual(legacy,before);
+});

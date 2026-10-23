@@ -43,6 +43,7 @@ test('attack and revive exports share safe serialization and identify their repo
     const record = Object.fromEntries(headers.map((key, i) => [key, row[i]]));
     assert.equal(record['Report Name'], "'=Bridge / Four #50%");
     assert.equal(record['Our Faction ID'], '42');
+    assert.equal(record['Our Faction Name'], 'Unknown');
     assert.equal(record['Opposing Faction'], 'Kholin #50%');
     assert.equal(record['Exported At (UTC)'], '2026-10-13T12:34:56.000Z');
     assert.equal(record['Export Timezone'], 'UTC');
@@ -53,6 +54,17 @@ test('attack and revive exports share safe serialization and identify their repo
     }
     assert.match(exported.filename, new RegExp(`^war_${kind}_faction-42_Bridge-Four-50_2026-10-13T12-34-56-000Z\\.csv$`));
     assert.ok(!headers.includes('Report Start'));
+  }
+});
+test('both report exports include the frozen family name and safely serialize it', async () => {
+  const saved = report();
+  saved.meta.ourFactionName = '=Historical, "Family"';
+  for (const kind of ['attacks', 'revives'] as const) {
+    const [headers, row] = parseCsv(await buildWarCsvExport(saved, 'Saved war', kind).blob.text());
+    const record = Object.fromEntries(headers.map((key, i) => [key, row[i]]));
+    assert.equal(record['Our Faction Name'], '\'=Historical, "Family"');
+    assert.equal(record['Our Faction ID'], '42');
+    assert.equal(record['Opposing Faction'], 'Kholin #50%');
   }
 });
 
