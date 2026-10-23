@@ -10,7 +10,7 @@ Orca run: `run_a085e81aec3a`.
 | Local role tools | `local-role-tools` | `ctx_e50e00c4fd10` | Merged; worker released |
 | Background view and atmosphere | `reactive-atmosphere` | `ctx_5978bd570778` | Merged; worker released |
 | Page readiness and skeletons | `page-readiness` | `ctx_f2f712e46113` | Merged; worker released |
-| Shell integration and verification | Main workspace, feature branch | Coordinator | Integrated and verified; PR packaging |
+| Shell integration and verification | Main workspace, feature branch | Coordinator | Integrated and verified; PR #63 opened |
 | Independent role review | Main workspace, read-only | `ctx_516d8ae56083` | Approved; terminal reused for browser verification |
 | Isolated role browser verification | Main workspace, test files only | `ctx_d473ffbb99a0` | 12-context matrix passed; worker released |
 | Combined source review | Main workspace, read-only | `ctx_bd3dc18f0ce3` | Three P2 findings; worker released |
@@ -77,4 +77,4 @@ Orca run: `run_a085e81aec3a`.
 - All eight worker resources are released (the earlier source review terminal was reused, then released through its successor). No reclaimable worker remains. The five clean, merged feature worktrees were removed through Orca; the two paused smoke-testing holdouts remain untouched.
 - Geometry uses actual application rendering with representative synthetic data and blocked external fonts, not mockup screenshots. Unknown live article length, member/report cardinality and error/permission views can differ in height; no runtime bitmap, extra data fetch or network-idle gate is used.
 
-Verification logs are retained locally under `/tmp/living-archive-integrated-*.log`. Final suite/build results: `npm test` 1069 total, 971 passed, 98 environment-gated skips, 0 failures; `npm run check` 0 errors/0 warnings/25 hints; `npm run build` passed. The existing missing `src/icons/` build warning remains unchanged. PR publication follows packaging.
+Verification logs are retained locally under `/tmp/living-archive-integrated-*.log`. Final suite/build results: `npm test` 1069 total, 971 passed, 98 environment-gated skips, 0 failures; `npm run check` 0 errors/0 warnings/25 hints; `npm run build` passed. The existing missing `src/icons/` build warning remains unchanged. Published as [PR #63](https://github.com/epeat96/rosharan-palanaeum/pull/63) against main. Remote CI was running when the PR opened; local verification results above are complete. Source remains on the feature branch for review.
