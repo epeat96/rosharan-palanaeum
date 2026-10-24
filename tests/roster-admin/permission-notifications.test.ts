@@ -20,6 +20,7 @@ test('AdminPanel publishes recovered permission writes exactly once after Rechec
   try {
     for (const immediateReadFails of [true, false]) {
       const page = await browser.newPage();
+      page.setDefaultTimeout(5000);
       const requests: string[] = [];
       page.on('request', request => requests.push(request.url()));
       await page.route('**/*', route => route.abort());
@@ -55,7 +56,7 @@ test('AdminPanel publishes recovered permission writes exactly once after Rechec
       assert.equal(await page.evaluate(() => (window as any).permissionNotifications), 0);
       await check.click();
       if (immediateReadFails) {
-        await page.getByText(/Unable to confirm server permission/).first().waitFor();
+        await page.getByText(/Cannot confirm permission/).first().waitFor();
         assert.equal(await check.isChecked(), false);
         assert.equal(await check.isDisabled(), true);
         assert.equal(await page.evaluate(() => (window as any).permissionNotifications), 0);

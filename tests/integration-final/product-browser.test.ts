@@ -127,7 +127,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         // Real persistence, then a stale concurrent edit must fail without replacing either editor's text.
         await page.getByRole('button', { name: 'Publish Guide', exact: true }).click();
         await page.waitForURL(`${origin}${base}/guides/integration-disposable-guide`);
-        const saved = (await pool.query("SELECT revision FROM guides WHERE slug='integration-disposable-guide'")).rows[0];
+        const saved = (await pool.query("SELECT id, revision FROM guides WHERE slug='integration-disposable-guide'")).rows[0];
         assert.equal(saved.revision, 1);
         const runWorker = async () => {
             const worker = spawn(process.execPath, ['--import', new URL('./upstream.mjs', import.meta.url).pathname, 'dist/import-worker/runner.mjs', '--once'], { env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: runtimeUrl, JWT_SECRET: secret, SESSION_ENCRYPTION_KEY: encryption, SESSION_ENCRYPTION_PREVIOUS_KEYS: '', TORN_LIMIT_MODE: 'single-instance', TORN_CLIENT_IP_MODE: 'shared', INTEGRATION_UPSTREAM_STATE: statePath, IMPORT_WORKER_HEALTH_FILE: `${temporary}/worker.json`, SECURITY_ALERT_WEBHOOK_URL: '', SECURITY_AUDIT_DIR: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -168,7 +168,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         assert.equal((await pool.query('SELECT id FROM attacks WHERE id IN(720100,720101)')).rows[0].id, '720101');
         await other.close();
         await page.goto(`${origin}${base}/guides/integration-disposable-guide`);
-        const guideFields = { slug: 'integration-disposable-guide', originalSlug: 'integration-disposable-guide', expectedRevision: 1, title: 'Integration edited guide', description: 'Synthetic integrated preview and persistence', content: 'Published safe content', tags: [], featured: false };
+        const guideFields = { guideId: saved.id, slug: 'integration-disposable-guide', originalSlug: 'integration-disposable-guide', expectedRevision: 1, title: 'Integration edited guide', description: 'Synthetic integrated preview and persistence', content: 'Published safe content', tags: [], featured: false };
         const changed = await page.request.patch(`${origin}${base}/api/guides`, { data: guideFields });
         assert.equal(changed.status(), 200);
         const stale = await page.request.patch(`${origin}${base}/api/guides`, { data: { ...guideFields, title: 'Must not overwrite' } });

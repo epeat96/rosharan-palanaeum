@@ -39,7 +39,8 @@ test('guide HTTP handlers with real sessions/Postgres: auth, bounded typed bodie
     assert.doesNotMatch(JSON.stringify(creationEvent), /stable|Title|Summary|content|synthetic-guide-key/);
     assert.equal((await call(POST, { ...fields, title:'Collision' })).status, 409);
     assert.equal((await call(POST, { ...fields, originalSlug:'stable', expectedRevision:1 })).status, 400);
-    const envelope = { ...fields, originalSlug:'stable', expectedRevision:1 };
+    const guideId = (await pool.query('SELECT id FROM guides WHERE slug=$1', ['stable'])).rows[0].id;
+    const envelope = { ...fields, originalSlug:'stable', expectedRevision:1, guideId };
     for (const revision of [null, '1', 0, -1, Number.MAX_SAFE_INTEGER]) assert.equal((await call(PATCH, { ...envelope, expectedRevision:revision }, 'PATCH')).status,400);
     assert.equal((await call(PATCH, { ...envelope, slug:'copy' }, 'PATCH')).status, 400);
     assert.equal((await call(PATCH, { ...envelope, title:'Updated' }, 'PATCH')).status, 200);
