@@ -25,19 +25,19 @@ try{
    await openWarDisclosure(page,'war-report-history');
    await page.getByRole('button',{name:'Open Verified saved war',exact:true}).waitFor();
    const manages=high.includes(rank);
-   assert.equal(await page.getByRole('button',{name:'Load Report',exact:true}).count(),manages?1:0,rank);
+   assert.equal(await page.getByRole('button',{name:'View report',exact:true}).count(),manages?1:0,rank);
    if(!manages){assert.equal(await page.getByLabel('War ID').count(),0);assert.equal(warCalls.some(url=>/import-jobs|raw-events|\/report\?/.test(url)),false);}
    await page.getByRole('button',{name:'Open Verified saved war',exact:true}).click();
-   await page.getByRole('heading',{name:'Viewing: Verified saved war',exact:true}).waitFor();
+   await page.getByRole('heading',{name:'Report: Verified saved war',exact:true}).waitFor();
    assert.ok(await page.getByRole('button',{name:/Export.*CSV/i}).count() >= 2, 'saved exports remain available');
-   if(!manages) { assert.equal(await page.getByRole('button',{name:'Accept Payout',exact:true}).count(),0); await page.getByText('Synthetic Commander: $100', {exact:false}).waitFor(); }
+   if(!manages) { assert.equal(await page.getByRole('button',{name:'Save payouts',exact:true}).count(),0); await page.getByText('Synthetic Commander: $100', {exact:false}).waitFor(); }
    await page.getByRole('button',{name:'Open Legacy saved war',exact:true}).click();
-   await page.getByRole('heading',{name:'Viewing: Legacy saved war',exact:true}).waitFor();
-   assert.equal(await page.getByRole('button',{name:'Accept Payout',exact:true}).count(),0,rank);
-   assert.equal(await page.getByRole('button',{name:'Recalculate',exact:true}).count(),0,rank);
+   await page.getByRole('heading',{name:'Report: Legacy saved war',exact:true}).waitFor();
+   assert.equal(await page.getByRole('button',{name:'Save payouts',exact:true}).count(),0,rank);
+   assert.equal(await page.getByRole('button',{name:'Reset amounts',exact:true}).count(),0,rank);
    assert.equal(await page.getByRole('link',{name:'Open payment',exact:true}).count(),0,rank);
    assert.equal(await page.getByRole('button',{name:'Archive Legacy saved war',exact:true}).count(),0,rank);
-   assert.equal(await page.getByRole('button',{name:'Raw Data',exact:true,includeHidden:true}).count(),manages?1:0,rank);
+   assert.equal(await page.getByRole('button',{name:'Attack and revive details',exact:true,includeHidden:true}).count(),manages?1:0,rank);
    const keys=await page.evaluate(()=>[...(document.archiveReadyKeys??[])]);
    for(const key of ['war-permissions','war-source','war-imports','war-history'])assert.ok(keys.includes(key),`${rank} settles ${key}`);
    const geom=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(geom.scroll<=geom.width,JSON.stringify({rank,...geom}));

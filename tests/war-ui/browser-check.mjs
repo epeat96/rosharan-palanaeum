@@ -276,14 +276,14 @@ try {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.waitForFunction(() =>
     [...document.querySelectorAll("button")].some(
-      (button) => button.textContent === "Fetch Data" && !button.disabled,
+      (button) => button.textContent === "Get war data" && !button.disabled,
     ),
   );
-  await page.getByRole("button", { name: "Fetch Data", exact: true }).focus();
+  await page.getByRole("button", { name: "Get war data", exact: true }).focus();
   await page.keyboard.press("Enter");
   await page.getByRole('alert').filter({hasText:'Could not confirm the import.'}).waitFor();
-  assert.equal(await page.getByRole('button',{name:'Fetch Data',exact:true}).isDisabled(),true);
-  await page.getByRole('button',{name:'Check import',exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Get war data',exact:true}).isDisabled(),true);
+  await page.getByRole('button',{name:'Check progress',exact:true}).click();
   await page
     .getByText("Attacks: Ready", { exact: false })
     .waitFor({ timeout: 5000 })
@@ -304,21 +304,21 @@ try {
     },
   };
   await page
-    .getByRole("button", { name: "Check import", exact: true })
+    .getByRole("button", { name: "Check progress", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Retry revives", exact: true })
     .click();
   assert.deepEqual(retries, ["revives"]);
   await page
-    .getByRole("button", { name: "Cancel import", exact: true })
+    .getByRole("button", { name: "Stop loading", exact: true })
     .click();
   await page
     .getByText("Import stopped.", { exact: false })
     .waitFor();
-  await page.getByRole("button", { name: "Load Report", exact: true }).click();
+  await page.getByRole("button", { name: "View report", exact: true }).click();
   await openWarDisclosure(page, "war-report-advanced");
-  await page.getByRole("button", { name: "Raw Data", exact: true }).click();
+  await page.getByRole("button", { name: "Attack and revive details", exact: true }).click();
   await page.locator("[data-event-id]").first().waitFor();
   assert.equal(await page.locator("[data-event-id]").count(), 50);
   const pagingStarted = performance.now();
@@ -370,7 +370,7 @@ try {
   await page
     .getByRole("button", { name: "Open Fixture war", exact: true })
     .click();
-  await page.getByText("Viewing: Fixture war", { exact: false }).waitFor();
+  await page.getByText("Report: Fixture war", { exact: false }).waitFor();
   await page
     .getByRole("button", { name: "Archive Fixture war", exact: true })
     .click();
@@ -388,31 +388,31 @@ try {
   await page.getByRole('combobox', { name: 'Show reports', exact: true }).selectOption('active');
   await openWarDisclosure(page, 'war-report-history');
   await page.getByRole('button', { name: 'Open Fixture war', exact: true }).click();
-  await page.getByText('Viewing: Fixture war', { exact: false }).waitFor();
-  await page.getByRole("button", { name: "Load Report", exact: true }).click();
+  await page.getByText('Report: Fixture war', { exact: false }).waitFor();
+  await page.getByRole("button", { name: "View report", exact: true }).click();
   await page
     .getByRole("textbox", { name: "Report name", exact: true })
     .fill("Fixture war");
   forceConflict = true;
-  await page.getByRole("button", { name: "Save As", exact: true }).click();
+  await page.getByRole("button", { name: "Save report", exact: true }).click();
   await page
-    .getByRole("button", { name: "Replace revision 4", exact: true })
+    .getByRole("button", { name: "Replace report", exact: true })
     .waitFor();
   assert.equal(saves.at(-1).operation, "create");
   assert.ok(!("data" in saves.at(-1)));
   forceConflict = false;
   await page
-    .getByRole("button", { name: "Replace revision 4", exact: true })
+    .getByRole("button", { name: "Replace report", exact: true })
     .click();
-  await page.getByText("Viewing: Fixture war", { exact: false }).waitFor();
+  await page.getByText("Report: Fixture war", { exact: false }).waitFor();
   assert.equal(saves.at(-1).operation, "replace");
   assert.equal(saves.at(-1).expectedRevision, 4);
   assert.equal(saves.at(-1).snapshotToken, "signed-fixture-token");
   await openWarDisclosure(page, 'war-report-advanced');
-  await page.getByRole('button',{name:'Generate updated version',exact:true}).click();
-  await page.getByRole('textbox',{name:'New version name',exact:true}).fill('Fixture war v3');
-  await page.getByRole('button',{name:'Create version',exact:true}).click();
-  await page.getByText('Viewing: Fixture war',{exact:false}).waitFor();
+  await page.getByRole('button',{name:'Update report',exact:true}).click();
+  await page.getByRole('textbox',{name:'New copy name',exact:true}).fill('Fixture war v3');
+  await page.getByRole('button',{name:'Save new copy',exact:true}).click();
+  await page.getByText('Report: Fixture war',{exact:false}).waitFor();
   assert.equal(saves.at(-1).operation,'version');assert.equal(saves.at(-1).id,reportId(1));assert.equal(saves.at(-1).expectedRevision,5);
   await openWarDisclosure(page, "war-data-tools");
   await page
@@ -423,7 +423,7 @@ try {
     .getByRole("textbox", { name: "War ID", exact: true })
     .fill("");
   await openWarDisclosure(page, "war-source-advanced");
-  await page.getByRole("button", { name: "Today (UTC)", exact: true }).click();
+  await page.getByRole("button", { name: "Today (TCT)", exact: true }).click();
   assert.equal(
     await page
       .getByRole("button", { name: "Remove previewed data", exact: true })
@@ -447,10 +447,10 @@ try {
     .getByRole("button", { name: "Remove previewed data", exact: true })
     .click();
   assert.equal(clears.at(-1).confirmation, "scope-token");
-  failJobs=true;await page.getByRole('button',{name:'Check import',exact:true}).click();
+  failJobs=true;await page.getByRole('button',{name:'Check progress',exact:true}).click();
   await page.getByRole('alert').filter({hasText:'Could not check imports.'}).waitFor();
-  assert.equal(await page.getByRole('button',{name:'Fetch Data',exact:true}).isDisabled(),true);
-  failJobs=false;await page.getByRole('button',{name:'Check import',exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Get war data',exact:true}).isDisabled(),true);
+  failJobs=false;await page.getByRole('button',{name:'Check progress',exact:true}).click();
   await page.getByText('Import stopped.',{exact:false}).waitFor();assert.equal(starts,1);
   assert.deepEqual(errors, []);
   mkdirSync("docs/superpowers/progress/war-ui-evidence", { recursive: true });

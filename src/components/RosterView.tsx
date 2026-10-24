@@ -83,7 +83,7 @@ function MemberCard({ member }: { member: FactionMember }) {
     <div className="theme-panel-raised hover:border-primary/50 transition-colors">
       <div className="flex flex-col p-4 gap-2">
         {/* Avatar + name row */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="relative shrink-0">
             <div className="avatar placeholder">
               <div className="bg-neutral text-primary rounded-lg w-10 border-2 border-primary/50">
@@ -109,7 +109,7 @@ function MemberCard({ member }: { member: FactionMember }) {
             <p className="text-xs text-base-content/50">{member.position}</p>
           </div>
 
-          <span className="badge badge-sm badge-outline badge-primary font-cinzel">
+          <span className="badge badge-sm badge-outline badge-primary font-cinzel shrink-0 max-w-full whitespace-normal h-auto min-h-5">
             Level {member.level}
           </span>
         </div>

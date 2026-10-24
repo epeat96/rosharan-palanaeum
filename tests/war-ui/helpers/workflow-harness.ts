@@ -115,6 +115,9 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
       if (heldReport === name) await new Promise<void>(done => { releaseReport = done; });
       return response;
     }
+    if (endpoint === '/api/war/clear') return Response.json(JSON.parse(String(options?.body)).action === 'preview'
+      ? {scope:{factionId:actor.factionId,from:100,to:200},counts:{attacks:2,revives:1},confirmation:'synthetic-preview'}
+      : {removed:{attacks:2,revives:1}});
     if (endpoint === '/api/war/payouts') {
       const body = JSON.parse(String(options?.body)); requests.push(body);
       if (body.name === 'A' && hold === body.action && !holdAfterCommit) await new Promise<void>(done => { release = done; });
@@ -214,7 +217,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     holdReport(name: string) { heldReport = name; }, releaseReport() { heldReport = undefined; releaseReport?.(); },
     draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
     input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
-    amount(value: string) { find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).onChange({ target: { value } }); render(); },
+    amount(value: string) { find('input', node => node.props['aria-label']?.startsWith('Base pay for ')).onChange({ target: { value } }); render(); },
     budget(value: string) { find('input', node => node.props.placeholder === '0').onChange({ target: { value } }); render(); },
   };
 }

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { isolatedDevServer } from '../helpers/isolated-dev-server.mjs';
 import { report as makeReport, member } from '../exports-charts/fixtures.ts';
 
@@ -37,17 +39,17 @@ test('payout rows and scroll stay stable through bonus edits and permission refr
           await page.goto(`${server.origin}${base}?reportId=A`);
           const visible = locator => locator.filter({ visible: true });
           const field = label => visible(page.getByRole('textbox', { name: label, exact: true }));
-          const gross = field('Gross cache-sale cash ($)');
+          const gross = field('Cache sales ($)');
           await gross.fill('1000000000');
-          const bonus = visible(page.getByRole('checkbox', { name: 'Receives bonus for Kaladin', exact: true }));
+          const bonus = visible(page.getByRole('checkbox', { name: 'Add bonus for Kaladin', exact: true }));
           if (width >= 1024) await t.test(`desktop row geometry ${base} ${width}`, async () => {
             const row = page.locator('#war-report-payouts tbody tr').first();
             const before = await row.boundingBox();
             await bonus.check();
-            await field('Bonus cash for Kaladin').fill('1000000');
+            await field('Bonus for Kaladin').fill('1000000');
             const after = await row.boundingBox();
             assert.ok(Math.abs(after.height - before.height) < 2, `bonus changed row height from ${before.height} to ${after.height}`);
-            const money = await field('Amount ($) for Kaladin').evaluate(input => {
+            const money = await field('Base pay for Kaladin').evaluate(input => {
               const style = getComputedStyle(input), canvas = document.createElement('canvas');
               const context = canvas.getContext('2d'); context.font = style.font;
               return { available: input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), text: context.measureText(input.value).width };
@@ -58,27 +60,34 @@ test('payout rows and scroll stay stable through bonus edits and permission refr
           });
           await t.test(`permission refresh preserves geometry and scroll ${base} ${width}`, async () => {
             if (!await bonus.isChecked()) await bonus.check();
-            await field('Bonus cash for Kaladin').fill('1000000');
-            const anchor = visible(page.getByRole('textbox', { name: 'Amount ($) for Member 9', exact: true }));
+            await field('Bonus for Kaladin').fill('1000000');
+            const anchor = visible(page.getByRole('textbox', { name: 'Base pay for Member 9', exact: true }));
             await anchor.scrollIntoViewIfNeeded();
             const geometry = () => page.evaluate(() => ({ y: scrollY, height: document.documentElement.scrollHeight, payoutTop: document.querySelector('#war-report-payouts').getBoundingClientRect().top + scrollY, payoutHeight: document.querySelector('#war-report-payouts').getBoundingClientRect().height }));
             const before = await geometry();
             hold = new Promise(resolve => { release = resolve; });
             await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-            await page.getByText('Checking report permissions…', { exact: true }).waitFor({ state: 'attached' });
+            await page.getByText('Checking access…', { exact: true }).waitFor({ state: 'attached' });
             const pending = await geometry();
             assert.ok(Math.abs(pending.y - before.y) < 2, JSON.stringify({ before, pending }));
             assert.ok(Math.abs(pending.payoutHeight - before.payoutHeight) < 2, JSON.stringify({ before, pending }));
             assert.ok(Math.abs(pending.payoutTop - before.payoutTop) < 2, JSON.stringify({ before, pending }));
             assert.equal(await anchor.isDisabled(), true);
-            assert.equal(await page.getByRole('button', { name: 'Accept Payout', exact: true }).isDisabled(), true);
+            assert.equal(await page.getByRole('button', { name: 'Save payouts', exact: true }).isDisabled(), true);
             hold = undefined; release();
             await page.waitForFunction(() => [...document.querySelectorAll('#war-report-payouts input')].some(input => input.checkVisibility() && !input.disabled));
             const after = await geometry();
             assert.ok(Math.abs(after.y - before.y) < 2, JSON.stringify({ before, after }));
             assert.equal(await gross.inputValue(), '1,000,000,000');
-            assert.equal(await field('Bonus cash for Kaladin').inputValue(), '1,000,000');
+            assert.equal(await field('Bonus for Kaladin').inputValue(), '1,000,000');
           });
+          if (process.env.UI_SCREENSHOT_DIR && base === '/') {
+            await mkdir(process.env.UI_SCREENSHOT_DIR, { recursive: true });
+            await gross.scrollIntoViewIfNeeded();
+            await page.screenshot({ path: join(process.env.UI_SCREENSHOT_DIR, `payout-money-${width}.png`) });
+            await bonus.scrollIntoViewIfNeeded();
+            await page.screenshot({ path: join(process.env.UI_SCREENSHOT_DIR, `payout-members-${width}.png`) });
+          }
           hold = undefined; release?.();
           assert.deepEqual(writes, []); assert.deepEqual(errors, []);
           await page.close();

@@ -115,11 +115,11 @@ test('parent cache retains accepted/confirmed payout and reload lock across Raw/
   assert.equal(typeof props.onPayoutChange, 'function'); assert.match(props.reportIdentity, /^714:55523:/);
   const acceptedOperation = props.onPayoutBegin({ reportIdentity: props.reportIdentity, reportName: 'A' });
   props.onPayoutChange({ operationId: acceptedOperation, reportIdentity: props.reportIdentity, reportName: 'A', payout: plan(10, true, 1), requiresReload: false }); h.render();
-  h.button('Raw Data').onClick(); h.render(); h.button('Summary').onClick(); h.render();
+  h.button('Attack and revive details').onClick(); h.render(); h.button('Summary').onClick(); h.render();
   assert.equal(summary(h).report.payout.distribution[0].paid, true);
   const conflictOperation = summary(h).onPayoutBegin({ reportIdentity: props.reportIdentity, reportName: 'A' });
   summary(h).onPayoutChange({ operationId: conflictOperation, reportIdentity: props.reportIdentity, reportName: 'A', requiresReload: true }); h.render();
-  h.button('Raw Data').onClick(); h.render(); h.button('Summary').onClick(); h.render();
+  h.button('Attack and revive details').onClick(); h.render(); h.button('Summary').onClick(); h.render();
   assert.equal(summary(h).payoutRequiresReload, true);
   await load(h, 'A', plan(10, true, 1)); assert.equal(summary(h).payoutRequiresReload, false);
 });
@@ -150,9 +150,9 @@ test('permission failure clears loaded data and retry requires an explicit repor
   const h = await parent(); await load(h, 'A', plan(10));
   const snapshot = summary(h).report;
   h.failPermissions(true); await h.permissionsChanged();
-  assert.ok(h.button('Retry permissions'));
-  h.failPermissions(false); await h.button('Retry permissions').onClick(); h.render();
-  assert.equal(h.exists('h3', 'Viewing: A'), false);
+  assert.ok(h.button('Try again'));
+  h.failPermissions(false); await h.button('Try again').onClick(); h.render();
+  assert.equal(h.exists('h3', 'Report: A'), false);
   await load(h, 'A', plan(10));
   assert.deepEqual(JSON.parse(JSON.stringify(summary(h).report)), JSON.parse(JSON.stringify(snapshot))); assert.match(summary(h).reportIdentity, /^714:55523:/);
   assert.equal(summary(h).payoutRequiresReload, false);

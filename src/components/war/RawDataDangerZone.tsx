@@ -30,11 +30,13 @@ export function DeleteScopePreview({ preview }: { preview: Preview }) {
 export function RawDataDangerZone({
   resolveSource,
   scopeKey,
+  isOriginCurrent = () => true,
   disabled,
   onDeleted,
 }: {
   resolveSource: () => Promise<WarControlsSource>;
   scopeKey: string;
+  isOriginCurrent?: () => boolean;
   disabled: boolean;
   onDeleted: () => void;
 }) {
@@ -44,8 +46,15 @@ export function RawDataDangerZone({
   const [message, setMessage] = useState("");
   const generation = useRef(0);
   const inFlight = useRef(false);
+  const latestScope = useRef({key: scopeKey});
+  if (latestScope.current.key !== scopeKey) latestScope.current = {key: scopeKey};
+  const renderedScope = latestScope.current;
+  const currentPreview = useRef(preview);
+  currentPreview.current = preview;
   useEffect(() => {
     generation.current++;
+    inFlight.current = false;
+    setPending(false);
     setPreview(null);
     setConfirmation("");
   }, [scopeKey]);
@@ -56,15 +65,17 @@ export function RawDataDangerZone({
     [],
   );
   const run = async (action: "preview" | "clear") => {
-    if (inFlight.current || disabled) return;
-    if (action === "clear" && (!preview || confirmation !== "DELETE")) return;
+    if (inFlight.current || disabled || latestScope.current !== renderedScope || !isOriginCurrent()) return;
+    if (action === "clear" && (!preview || currentPreview.current !== preview || confirmation !== "DELETE")) return;
     inFlight.current = true;
     setPending(true);
     setMessage("");
     const attempt = generation.current;
+    const current = () => generation.current === attempt && latestScope.current === renderedScope && isOriginCurrent();
     try {
       const scope =
         action === "preview" ? await resolveSource() : preview!.scope;
+      if (!current()) return;
       const response = await apiFetch("/api/war/clear", {
         method: "POST",
         body: JSON.stringify({
@@ -83,7 +94,7 @@ export function RawDataDangerZone({
             ? "You do not have permission to remove data."
             : "Could not confirm removal. Preview again before trying again.",
         );
-      if (generation.current !== attempt) return;
+      if (!current()) return;
       if (action === "preview") {
         setPreview(data);
         setConfirmation("");
@@ -96,7 +107,7 @@ export function RawDataDangerZone({
         onDeleted();
       }
     } catch (error) {
-      if (generation.current === attempt) {
+      if (current()) {
         setPreview(null);
         setConfirmation("");
         setMessage(
@@ -106,8 +117,10 @@ export function RawDataDangerZone({
         );
       }
     } finally {
-      inFlight.current = false;
-      setPending(false);
+      if (generation.current === attempt) {
+        inFlight.current = false;
+        setPending(false);
+      }
     }
   };
   return (
@@ -151,7 +164,7 @@ export function RawDataDangerZone({
             </button>
             <button
               className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-              disabled={pending}
+              disabled={disabled || pending}
               onClick={() => {
                 setPreview(null);
                 setConfirmation("");

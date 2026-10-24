@@ -54,18 +54,18 @@ export function ImportJobDetails({ job }: { job: ImportJob }) {
     >
       <p>
         {job.cancelRequested && active(job)
-          ? "Stopping import…"
+          ? "Stopping…"
           : job.status === "completed"
-            ? "Data ready. Load Report to see it."
+            ? "War data is ready. Choose View report."
             : job.status === "failed"
-              ? "Import needs a retry."
+              ? "Could not finish loading. Try again."
               : job.status === "cancelled"
-                ? "Import stopped. Saved data is still available."
+                ? "Loading stopped. Saved data was kept."
                 : job.status === "running"
                   ? "Loading war data…"
-                  : "Waiting to import…"}
+                  : "Waiting to load…"}
       </p>
-      {(["attacks", "revives"] as const).map((kind) => (
+      {job.status !== "completed" && (["attacks", "revives"] as const).map((kind) => (
         <div
           key={kind}
           role="group"
@@ -76,7 +76,7 @@ export function ImportJobDetails({ job }: { job: ImportJob }) {
           {job.stages[kind].error ? ` · ${importHelp(job.stages[kind].error!)}` : ""}
         </div>
       ))}
-      {job.partial && <p className="text-sm">Some data is saved. Retry to finish the import.</p>}
+      {job.partial && <p className="text-sm">Some data is ready. Try again to load the rest.</p>}
     </div>
   );
 }
@@ -84,17 +84,21 @@ export function ImportJobsPanel({
   resolveSource,
   identityKey,
   isIdentityCurrent,
+  verificationKey = identityKey,
   disabled,
   onBusyChange,
 }: {
   resolveSource: () => Promise<WarControlsSource>;
   identityKey: string | null;
   isIdentityCurrent: (identity: string) => boolean;
+  verificationKey?: number | string | null;
   disabled: boolean;
   onBusyChange: (busy: boolean) => void;
 }) {
   const [job, setJob] = useState<ImportJob | null>(null);
   const [connected, setConnected] = useState(false);
+  const [verifiedConnection, setVerifiedConnection] = useState(false);
+  const connectedIdentity = useRef(identityKey);
   const [initialSettled, setInitialSettled] = useState(false);
   usePageReady('war-imports', initialSettled);
   const [pending, setPending] = useState(false);
@@ -103,6 +107,9 @@ export function ImportJobsPanel({
   const alive = useRef(true);
   const operation = useRef(0);
   const mutating = useRef(false);
+  const sentMutation = useRef<{identity: string; attempt: number} | null>(null);
+  const verification = useRef(verificationKey);
+  verification.current = verificationKey;
   const scope = useRef(identityKey);
   scope.current = identityKey;
   const currentJob = useRef(job);
@@ -129,23 +136,31 @@ export function ImportJobsPanel({
   }, [pending, job?.status, identityKey, onBusyChange]);
   useEffect(() => {
     const controller = new AbortController();
-    setConnected(false);
-    setJob(null);
-    setPending(false);
-    operation.current++;
-    mutating.current = false;
-    if (!identityKey) return () => controller.abort();
+    setVerifiedConnection(false);
+    if (connectedIdentity.current !== identityKey) {
+      connectedIdentity.current = identityKey;
+      setConnected(false);
+      setJob(null);
+    }
+    // A read can finish before an already-sent write commits. Keep that lock
+    // through same-account revalidation, then reconnect after the write settles.
+    if (!sentMutation.current || sentMutation.current.identity !== identityKey) {
+      setPending(false);
+      operation.current++;
+      mutating.current = false;
+    }
+    if (!identityKey || verificationKey === null) return () => controller.abort();
     const current = () => alive.current && !controller.signal.aborted &&
       scope.current === identityKey && isIdentityCurrent(identityKey);
     void apiFetch("/api/war/import-jobs", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok)
           throw new Error(
-            "Could not check imports. Select Check import to try again.",
+            "Could not check imports. Select Check progress to try again.",
           );
         const data = await response.json();
         if (!Array.isArray(data.jobs))
-          throw new Error("Could not check imports. Select Check import to try again.");
+          throw new Error("Could not check imports. Select Check progress to try again.");
         if (current()) {
           setJob(
             data.jobs.find((item: ImportJob) =>
@@ -155,23 +170,25 @@ export function ImportJobsPanel({
               null,
           );
           setConnected(true);
+          setVerifiedConnection(true);
           setError("");
         }
       })
       .catch(() => {
-        if (current()) setError("Could not check imports. Select Check import to try again.");
+        if (current()) setError("Could not check imports. Select Check progress to try again.");
       })
       // Only the finite reconnect request participates; live polling below does not.
       .finally(() => { if (current()) setInitialSettled(true); });
     return () => controller.abort();
-  }, [reconnect, identityKey]);
+  }, [reconnect, identityKey, verificationKey]);
   useEffect(() => {
-    if (!identityKey || !active(job) || !connected) return;
+    if (!identityKey || verificationKey === null || !active(job) || !connected || !verifiedConnection) return;
     const controller = new AbortController();
     const current = () => alive.current && !controller.signal.aborted &&
       scope.current === identityKey && isIdentityCurrent(identityKey);
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
+      if (!current()) return;
       let nextPollMs = IMPORT_POLL_INTERVAL_MS;
       try {
         const response = await apiFetch(
@@ -197,7 +214,7 @@ export function ImportJobsPanel({
         nextPollMs = Math.max(nextPollMs, 60_000);
         if (current())
           setError(
-            "Could not check progress. The import may still be running. Select Check import.",
+            "Could not check progress. The import may still be running. Select Check progress.",
           );
       }
       if (current()) timer = setTimeout(poll, nextPollMs);
@@ -207,14 +224,14 @@ export function ImportJobsPanel({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [job?.id, job?.status, connected, identityKey]);
+  }, [job?.id, job?.status, connected, verifiedConnection, identityKey, verificationKey]);
   // A captured handler may be invoked again after an uncertain write settled.
   // Only the render that observed the current operation may begin another one.
   const observedOperation = operation.current;
   const mutate = async (action: "start" | "cancel" | "attacks" | "revives") => {
     if (
       !alive.current || !identityKey || scope.current !== identityKey || !isIdentityCurrent(identityKey) ||
-      disabled || operation.current !== observedOperation || mutating.current || pending || !connected ||
+      disabled || operation.current !== observedOperation || mutating.current || pending || !connected || !verifiedConnection ||
       (action === "start"
         ? active(currentJob.current)
         : !job || currentJob.current?.id !== job.id ||
@@ -223,7 +240,7 @@ export function ImportJobsPanel({
     mutating.current = true;
     const attempt = ++operation.current;
     const current = () => alive.current && scope.current === identityKey &&
-      isIdentityCurrent(identityKey) && operation.current === attempt;
+      isIdentityCurrent(identityKey) && verification.current === verificationKey && operation.current === attempt;
     setPending(true);
     setError("");
     try {
@@ -233,6 +250,7 @@ export function ImportJobsPanel({
         action === "start"
           ? "/api/war/import-jobs"
           : `/api/war/import-jobs/${encodeURIComponent(job!.id)}/${action === "cancel" ? "cancel" : "retry"}`;
+      sentMutation.current = {identity: identityKey, attempt};
       const response = await apiFetch(endpoint, {
         method: "POST",
         body: JSON.stringify(
@@ -247,12 +265,12 @@ export function ImportJobsPanel({
       if (!response.ok || !data.job)
         throw new Error(
           response.status === 401
-            ? "Sign in again, then select Check import."
+            ? "Sign in again, then select Check progress."
             : response.status === 403
               ? "You do not have permission to import data."
               : response.status === 429
-                ? "Torn is busy. Wait a minute, then select Check import."
-                : "Could not confirm the import. Select Check import before trying again.",
+                ? "Torn is busy. Wait a minute, then select Check progress."
+                : "Could not confirm the import. Select Check progress before trying again.",
         );
       if (current()) {
         setJob(data.job);
@@ -262,19 +280,26 @@ export function ImportJobsPanel({
       if (current()) {
         setError(
           err instanceof Error && [
-            "Sign in again, then select Check import.",
+            "Sign in again, then select Check progress.",
             "You do not have permission to import data.",
-            "Torn is busy. Wait a minute, then select Check import.",
+            "Torn is busy. Wait a minute, then select Check progress.",
           ].includes(err.message)
             ? err.message
-            : "Could not confirm the import. Select Check import before trying again.",
+            : "Could not confirm the import. Select Check progress before trying again.",
         );
         setConnected(false);
       }
     } finally {
-      if (current()) {
+      const sent = sentMutation.current?.attempt === attempt;
+      if (sent) sentMutation.current = null;
+      // Releasing our own lock does not publish an unverified acknowledgement.
+      if (alive.current && scope.current === identityKey && operation.current === attempt) {
         mutating.current = false;
         setPending(false);
+        if (sent && !current()) {
+          setVerifiedConnection(false);
+          setReconnect(value => value + 1);
+        }
       }
     }
   };
@@ -284,14 +309,14 @@ export function ImportJobsPanel({
       aria-label="Import progress"
     >
       <h2 id="war-import-heading" className="theme-section-title">
-        2. Import data if needed
+        2. Get war data
       </h2>
       {!connected && !error && (
-        <p role="status">Checking imports…</p>
+        <p role="status">Checking war data…</p>
       )}
       {connected && !job && (
         <p role="status">
-          No recent import. Fetch Data to add war data, or Load Report to view saved data.
+          Choose Get war data if this war has not been loaded yet.
         </p>
       )}
       {job && <ImportJobDetails job={job} />}
@@ -299,25 +324,25 @@ export function ImportJobsPanel({
       <div className="theme-actions flex flex-wrap gap-3">
         <button
           className="btn btn-primary min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-          disabled={!identityKey || disabled || mutating.current || pending || !connected || active(job)}
+          disabled={!identityKey || disabled || mutating.current || pending || !connected || !verifiedConnection || active(job)}
           onClick={() => mutate("start")}
         >
-          {pending ? "Updating import…" : "Fetch Data"}
+          {pending ? "Please wait…" : "Get war data"}
         </button>
         <button
           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-          disabled={pending}
+          disabled={pending || verificationKey === null}
           onClick={() => setReconnect((value) => value + 1)}
         >
-          Check import
+          Check progress
         </button>
         {active(job) && (
           <button
             className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-            disabled={pending || job?.cancelRequested || !connected}
+            disabled={disabled || pending || job?.cancelRequested || !connected || !verifiedConnection}
             onClick={() => mutate("cancel")}
           >
-            Cancel import
+            Stop loading
           </button>
         )}
         {job &&
@@ -330,7 +355,7 @@ export function ImportJobsPanel({
               <button
                 key={kind}
                 className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                disabled={pending || !connected || disabled}
+                disabled={pending || !connected || !verifiedConnection || disabled}
                 onClick={() => mutate(kind)}
               >
                 Retry {kind}

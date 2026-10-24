@@ -37,6 +37,6 @@ test("revive failure preserves completed attack result and truthful partial prog
   );
   assert.match(html, /Attacks: Ready/);
   assert.match(html, /Revives: Needs retry/);
-  assert.match(html, /Some data is saved/);
+  assert.match(html, /Some data is ready/);
   assert.doesNotMatch(html, /job-1|55523|pages|rows|persisted|duplicates|Last update|1970/);
 });

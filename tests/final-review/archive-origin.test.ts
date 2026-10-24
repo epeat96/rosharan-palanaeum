@@ -29,7 +29,7 @@ test('current archive success locks the matching report; an uncertain response r
     if(unknown) h.failArchiveJSON();
     await h.click('Confirm archive');
     assert.equal(h.summary().payoutRequiresReload,true);
-    if(unknown){assert.match(h.text(),/Could not confirm the change.*Refresh reports.*open the report again/i);assert.doesNotMatch(h.text(),/Report archived\.|not saved|not archived/i);}
+    if(unknown){assert.match(h.text(),/Could not confirm the change.*Refresh reports.*open the report again/i);assert.doesNotMatch(h.text(),/Report archived\.|Report was not saved|Report was not archived/i);}
     else assert.match(h.text(),/Report archived\./);
   }
 });

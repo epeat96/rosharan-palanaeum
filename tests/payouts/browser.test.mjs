@@ -24,14 +24,14 @@ test('current payout view hides member controls, preserves rejected drafts and n
    return route.continue();
   });
   const page=await context.newPage();await page.goto(base.href);assert.match(await page.title(),/Mobile fixture/);
-  await page.getByText('Commander rank or above required to manage payouts.',{exact:true}).waitFor();
-  assert.equal(await page.getByRole('textbox',{name:'Gross cache-sale cash ($)',exact:true}).count(),0);
+  await page.getByText('Only Commanders and higher ranks can change payouts.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('textbox',{name:'Cache sales ($)',exact:true}).count(),0);
   capability=true;await page.reload();
-  const budget=page.getByRole('textbox',{name:'Gross cache-sale cash ($)',exact:true});await budget.fill('11');await budget.blur();
-  await page.getByRole('button',{name:'Recalculate',exact:true}).click();
+  const budget=page.getByRole('textbox',{name:'Cache sales ($)',exact:true});await budget.fill('11');await budget.blur();
+  await page.getByRole('button',{name:'Reset amounts',exact:true}).click();
   for(status of [400,401,403,404,409]){
-   await page.getByRole('button',{name:/^(Retry )?Accept Payout$/}).click();
-   await page.getByRole('alert').filter({hasText:`Rejected ${status}`}).waitFor();
+   await page.getByRole('button',{name:/^(Retry )?Save payouts$/}).click();
+   await page.getByRole('alert').filter({hasText:status===409?'We could not check whether your payouts were saved.':'Could not save payouts.'}).waitFor();
    assert.equal(await budget.inputValue(),'11');assert.equal(await budget.isEnabled(),true);
    assert.equal(await page.locator('a[href*="addMoneyTo="]').count(),0);
   }
@@ -89,19 +89,19 @@ test('one confirmation renders once while legacy confirmations survive later cor
   const history=page.locator('details').filter({has:page.getByText('Payment history',{exact:true})}).filter({visible:true});
   await history.locator('summary').click();
   assert.equal(await history.locator('p').count(),1,'one confirmation must render as one history entry');
-  assert.equal(await history.locator('p').innerText(),`Confirmed by ${confirm.actor} at ${at}`);
+  assert.equal(await history.locator('p').innerText(),`Marked paid by ${confirm.actor} · 23 Oct 2026, 12:00:00 TCT`);
   // This existing fixture predates audit events: its paidAt must remain visible.
   await page.goto(new URL('?payout=paid',base).href);
   const legacy=page.locator('details').filter({has:page.getByText('Payment history',{exact:true})}).filter({visible:true});
   await legacy.locator('summary').click();assert.equal(await legacy.locator('p').count(),1);
-  assert.match(await legacy.locator('p').innerText(),/Confirmed by Synthetic leader at 2026-10-21T00:00:00Z/);
+  assert.match(await legacy.locator('p').innerText(),/Marked paid by Synthetic leader · 21 Oct 2026, 00:00:00 TCT/);
   await page.getByRole('button',{name:'Correct status for Kaladin Stormblessed',exact:true}).filter({visible:true}).click();
-  await page.getByLabel('Correction reason for Kaladin Stormblessed',{exact:true}).fill('Transfer was cancelled');
-  await page.getByRole('button',{name:'Record correction as unpaid',exact:true}).click();
-  await page.getByText('Correction recorded. Member is unpaid.',{exact:true}).waitFor();
+  await page.getByLabel('Why are you marking this unpaid for Kaladin Stormblessed',{exact:true}).fill('Transfer was cancelled');
+  await page.getByRole('button',{name:'Mark as unpaid',exact:true}).click();
+  await page.getByText('Marked as unpaid.',{exact:true}).waitFor();
   assert.equal(mutations,2);assert.equal(await legacy.locator('p').count(),2,'a later correction must not hide the legacy confirmation');
-  assert.match(await legacy.locator('p').nth(0).innerText(),/Confirmed by Synthetic leader at 2026-10-21T00:00:00Z/);
-  assert.match(await legacy.locator('p').nth(1).innerText(),/Corrected by Synthetic leader.*Transfer was cancelled/);
+  assert.match(await legacy.locator('p').nth(0).innerText(),/Marked paid by Synthetic leader · 21 Oct 2026, 00:00:00 TCT/);
+  assert.match(await legacy.locator('p').nth(1).innerText(),/Marked unpaid by Synthetic leader.*Transfer was cancelled/);
   await context.close();
  }}finally{await browser.close();}
 });

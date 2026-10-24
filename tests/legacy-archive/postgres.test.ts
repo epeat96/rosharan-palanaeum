@@ -83,7 +83,8 @@ test('self-contained archive migration retains five exact source snapshots, payo
     for(const entry of old.entries) await copyFile(`drizzle/${entry.tag}.sql`,join(scratch,`${entry.tag}.sql`));
     await reset();await migrate(drizzle(pool),{migrationsFolder:scratch});
     // The old tracked schema was created by the admin in this fixture.
-    const grantOld=()=>pool.query('GRANT USAGE, CREATE ON SCHEMA drizzle TO legacy_archive_owner; GRANT ALL ON ALL TABLES IN SCHEMA drizzle TO legacy_archive_owner; GRANT ALL ON ALL SEQUENCES IN SCHEMA drizzle TO legacy_archive_owner; GRANT ALL ON ALL TABLES IN SCHEMA public TO legacy_archive_owner');
+    // The migration role must own guides for the later identity-column upgrade.
+    const grantOld=()=>pool.query('ALTER TABLE guides OWNER TO legacy_archive_owner; GRANT USAGE, CREATE ON SCHEMA drizzle TO legacy_archive_owner; GRANT ALL ON ALL TABLES IN SCHEMA drizzle TO legacy_archive_owner; GRANT ALL ON ALL SEQUENCES IN SCHEMA drizzle TO legacy_archive_owner; GRANT ALL ON ALL TABLES IN SCHEMA public TO legacy_archive_owner');
     await grantOld();
     const retained={arbitrary:'preexisting',payout:{budget:19,distribution:[]}};
     await pool.query("INSERT INTO reports(name,faction_id,data,created_at,updated_at) VALUES('Unrelated tracked report',55523,$1,123,123)",[retained]);
@@ -129,7 +130,7 @@ test('legacy archive collision fails transactionally for a changed name, ID, sna
       assert.deepEqual((await pool.query('SELECT * FROM reports')).rows,before,'Earlier inserted archive rows rolled back');
       await pool.query('ROLLBACK');
     }
-    assert.equal(journal.entries.at(-1).tag,'0005_legacy_war_archive');
+    assert.equal(journal.entries.find((entry:any)=>entry.idx===5).tag,'0005_legacy_war_archive');
   } finally {pool.release();await fixture.close();}
 });
 

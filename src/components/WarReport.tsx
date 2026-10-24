@@ -65,6 +65,10 @@ export default function WarReport() {
   const [reportSource, setReportSource] = useState<WarControlsSource | null>(
     null,
   );
+  const sourceSelectionKey = [warId, startDate, startTime, endDate, endTime].join("|");
+  const sourceSelection = useRef({key: sourceSelectionKey});
+  if (sourceSelection.current.key !== sourceSelectionKey) sourceSelection.current = {key: sourceSelectionKey};
+  const renderedSource = sourceSelection.current;
   const usingWarId = Boolean(warId.trim());
   const rangeError = usingWarId
     ? /^[1-9]\d*$/.test(warId.trim()) &&
@@ -396,15 +400,15 @@ export default function WarReport() {
 
   // Resolve and validate the source before any import/report request.
   const resolveTimes = useCallback(async (): Promise<WarControlsSource> => {
-    if (!management.current) throw new Error("Commander rank or above required.");
+    if (!management.current || sourceSelection.current !== renderedSource) throw new Error("Choose the war again before loading data.");
     if (rangeError) throw new Error(rangeError);
     const owner = sessionIdentityRef.current;
     const generation = identityGeneration.current;
     const current = () => mounted.current && owner &&
-      sessionIdentityRef.current === owner && identityGeneration.current === generation;
+      sessionIdentityRef.current === owner && identityGeneration.current === generation && sourceSelection.current === renderedSource;
     if (!current()) throw new Error("Verify your session before loading a source.");
     if (warId.trim()) {
-      setStatusMsg(`Fetching war details for ID ${warId.trim()}...`);
+      setStatusMsg(`Finding war dates…`);
       const res = await apiFetch(
         `/api/war/get-war-times?warId=${encodeURIComponent(warId.trim())}`,
       );
@@ -438,7 +442,7 @@ export default function WarReport() {
       warId: null,
       warResult: "unknown",
     };
-  }, [warId, startDate, startTime, endDate, endTime, rangeError]);
+  }, [warId, startDate, startTime, endDate, endTime, rangeError, renderedSource]);
 
   const loadReport = useCallback(
     async (versionFrom?: {
@@ -479,14 +483,14 @@ export default function WarReport() {
         setSaveNameInput(
           versionFrom
             ? `${versionFrom.entry.name} v${versionFrom.entry.revision + 1}`
-            : `${data.meta?.opposingFactionName || "Unknown Faction"} ${formatWarControlsUTC(loadedSource.from).slice(0, 10)} to ${formatWarControlsUTC(loadedSource.to).slice(0, 10)}`,
+            : `${data.meta?.opposingFactionName || "Unknown Faction"} ${new Date(loadedSource.from * 1000).toISOString().slice(0, 10)} to ${new Date(loadedSource.to * 1000).toISOString().slice(0, 10)}`,
         );
-        setStatusMsg("Report loaded successfully.");
+        setStatusMsg("Report ready.");
         requestSectionNavigation("war-report-overview");
       } catch (err) {
         if (current())
           setStatusMsg(
-            `Error loading report: ${err instanceof Error ? err.message : "Try loading again."}`,
+            "Could not open the report. Try again.",
           );
       } finally {
         if (current()) setLoadingReport(false);
@@ -558,13 +562,13 @@ export default function WarReport() {
         setSaveNameInput("");
         setSaveConflict(null);
         setStatusMsg(
-          `Loaded saved report: ${name}${revision ? ` · read-only revision ${revision}` : ""}`,
+          `Report ready: ${name}${revision ? " · earlier copy" : ""}`,
         );
         if (navigate) requestSectionNavigation("war-report-overview");
       } catch (err) {
         if (current())
           setStatusMsg(
-            `Error loading saved report: ${err instanceof Error ? err.message : "Try again."}`,
+            "Could not open this saved report. Try again.",
           );
       } finally {
         if (current()) setLoadingReport(false);
@@ -623,7 +627,7 @@ export default function WarReport() {
         )
       ) {
         setStatusMsg(
-          "Reload the current saved report to reconcile its payout before replacing or versioning.",
+          "Reload this report to check its payouts before changing it.",
         );
         return;
       }
@@ -671,7 +675,7 @@ export default function WarReport() {
                 : null,
             );
             setStatusMsg(
-              "Save conflict: this name or revision already exists or has protected payouts. Choose a different name, reload the existing report, or explicitly replace its current revision.",
+              "This report name is already in use. Open it, replace it, or choose another name.",
             );
             setHistoryRefresh((value) => value + 1);
             return;
@@ -693,7 +697,7 @@ export default function WarReport() {
       } catch (err) {
         if (!current()) return;
         setStatusMsg(
-          `Save outcome is unconfirmed: ${err instanceof Error ? err.message : "Reload history before retrying."}`,
+          "We could not check whether your report was saved. Check Saved reports before trying again.",
         );
         setHistoryRefresh((value) => value + 1);
       } finally {
@@ -725,7 +729,7 @@ export default function WarReport() {
       reportSource && (reportSource.from !== source.from || reportSource.to !== source.to ||
         reportSource.warId !== source.warId || reportSource.warResult !== source.warResult)
     )
-      setStatusMsg("The import source differs from the loaded report. Load Report to refresh its outcome and Accolades snapshot.");
+      setStatusMsg("The selected war has changed. Choose View report to see its results.");
     return source;
   }, [resolveTimes, reportSource]);
   const isRunning = importBusy;
@@ -749,6 +753,8 @@ export default function WarReport() {
   const isArchiveOriginCurrent = useCallback(() =>
     mounted.current && Boolean(sessionIdentity) && sessionIdentityRef.current === sessionIdentity &&
     identityGeneration.current === archiveGeneration, [sessionIdentity, archiveGeneration]);
+  const isRawOriginCurrent = useCallback(() =>
+    management.current && isArchiveOriginCurrent(), [isArchiveOriginCurrent]);
   const onArchived = useCallback(
     (id: string, outcome: 'archived' | 'unknown' = 'archived') => {
       if (!isArchiveOriginCurrent() || visibleSavedContext.current.id !== id || visibleSavedContext.current.historical) return;
@@ -778,26 +784,25 @@ export default function WarReport() {
   return (
     <div className="war-report space-y-6 min-w-0" aria-busy={permissionsStatus === "loading" || undefined}>
       {permissionsStatus === "loading" && (
-        <p role="status" className={refreshingPermissions ? "sr-only" : undefined}>Checking report permissions…</p>
+        <p role="status" className={refreshingPermissions ? "sr-only" : undefined}>Checking access…</p>
       )}
       {permissionsStatus === "error" && (
         <div role="alert" className="theme-status alert alert-warning">
           <span>
-            Report permissions could not be verified. Retry, then reopen a saved
-            report or reload live data to verify available actions.
+            Could not check your access. Try again, then open your report.
           </span>
           <button
             className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
             onClick={() => loadPermissions()}
           >
-            Retry permissions
+            Try again
           </button>
         </div>
       )}
 
       {showVerifiedLayout && <details id="war-report-history" tabIndex={-1}
         className="war-disclosure theme-panel war-section-target" open={!showManagement}>
-        <summary><span className="war-disclosure-title">Saved reports</span><span className="war-disclosure-hint">Open a previous war · read-only results and accolades</span></summary>
+        <summary><span className="war-disclosure-title">Saved reports</span><span className="war-disclosure-hint">Past wars and awards</span></summary>
         <div className="war-disclosure-body"><ReportHistory
         key={`history:${sessionEpoch}`}
         canManage={showManagement}
@@ -813,7 +818,7 @@ export default function WarReport() {
         <div className="space-y-2">
           <h2 id="war-controls-heading" className="theme-section-title">1. Choose a war</h2>
           <p id="war-controls-range-help" className="text-sm theme-muted">
-            Enter a War ID to use its dates and outcome. For a custom report, choose a UTC range in Advanced.
+            Enter a War ID, or choose dates below.
           </p>
         </div>
         <div className="theme-field war-id-field">
@@ -824,25 +829,25 @@ export default function WarReport() {
             aria-invalid={usingWarId && Boolean(rangeError)} className="input input-bordered min-h-11 w-full" />
         </div>
         <p id="war-active-source" className="text-sm war-source-summary">
-          {usingWarId ? `War ID ${warId.trim()} selected. Manual dates are ignored.`
-            : `UTC range selected: ${startDate} ${startTime} to ${endDate} ${endTime}. Set a War ID above or change this range in Advanced.`}
+          {usingWarId ? `War ${warId.trim()} selected.`
+            : `Dates: ${startDate} to ${endDate} (TCT)`}
         </p>
         <details id="war-source-advanced" className="war-disclosure war-disclosure-inset">
-          <summary><span className="war-disclosure-title">Advanced source options</span><span className="war-disclosure-hint">Manual UTC range and date presets</span></summary>
+          <summary><span className="war-disclosure-title">Choose dates instead</span></summary>
           <div className="war-disclosure-body space-y-4">
-            <p className="text-sm theme-muted">UTC start and end are inclusive, up to {MAX_WAR_CONTROLS_DAYS} days. Clear the War ID to use manual dates, or choose a preset to switch to a UTC range.</p>
-            <div className="theme-actions flex flex-wrap gap-3" role="group" aria-label="UTC range presets">
+            <p className="text-sm theme-muted">Choose up to {MAX_WAR_CONTROLS_DAYS} days. Clear the War ID to use these dates.</p>
+            <div className="theme-actions flex flex-wrap gap-3" role="group" aria-label="Date shortcuts (TCT)">
               {[1, 7, 31].map((days) => <button key={days} className="btn btn-ghost min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                disabled={controlsLocked} onClick={() => applyPreset(days)}>{days === 1 ? "Today (UTC)" : `Last ${days} UTC days`}</button>)}
+                disabled={controlsLocked} onClick={() => applyPreset(days)}>{days === 1 ? "Today (TCT)" : `Last ${days} days (TCT)`}</button>)}
             </div>
             <fieldset disabled={usingWarId || controlsLocked} aria-describedby="war-controls-range-help war-controls-range-error"
               className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 min-w-0">
-              <legend className="sr-only">Manual UTC range</legend>
+              <legend className="sr-only">Choose dates (TCT)</legend>
               {[
-                { id: "start-date", label: "Start Date (UTC)", type: "date", value: startDate, set: setStartDate },
-                { id: "start-time", label: "Start Time (UTC)", type: "time", value: startTime, set: setStartTime },
-                { id: "end-date", label: "End Date (UTC)", type: "date", value: endDate, set: setEndDate },
-                { id: "end-time", label: "End Time (UTC)", type: "time", value: endTime, set: setEndTime },
+                { id: "start-date", label: "Start Date (TCT)", type: "date", value: startDate, set: setStartDate },
+                { id: "start-time", label: "Start Time (TCT)", type: "time", value: startTime, set: setStartTime },
+                { id: "end-date", label: "End Date (TCT)", type: "date", value: endDate, set: setEndDate },
+                { id: "end-time", label: "End Time (TCT)", type: "time", value: endTime, set: setEndTime },
               ].map((field) => <div key={field.id} className="theme-field">
                 <label htmlFor={`war-controls-${field.id}`} className="text-sm">{field.label}</label>
                 <input id={`war-controls-${field.id}`} type={field.type} step={field.type === "time" ? "1" : undefined}
@@ -860,6 +865,7 @@ export default function WarReport() {
         resolveSource={resolveImportSource}
         identityKey={sessionIdentity}
         isIdentityCurrent={isIdentityCurrent}
+        verificationKey={permissionsStatus === "ready" ? identityGeneration.current : null}
         disabled={loadingReport || isSaving || Boolean(rangeError) || permissionsStatus !== "ready"}
         onBusyChange={setImportBusy}
       />
@@ -868,18 +874,15 @@ export default function WarReport() {
         aria-label="Load report"
       >
         <h2 id="war-review-heading" className="theme-section-title">
-          3. Review the report
+          3. View the report
         </h2>
-        <p className="text-sm">
-          Load confirmed imported data at any stage. A report generated before
-          all stages finish may be incomplete.
-        </p>
+        {importBusy && <p role="status">Data is still loading. This report may be missing some hits or revives.</p>}
         <button
           className="btn btn-primary min-h-11 h-auto whitespace-normal max-w-full min-w-0"
           disabled={loadingReport || isSaving || Boolean(rangeError) || permissionsStatus !== "ready"}
           onClick={() => loadReport()}
         >
-          {loadingReport ? "Loading Report…" : "Load Report"}
+          {loadingReport ? "Opening report…" : "View report"}
         </button>
       </section>
 
@@ -892,7 +895,7 @@ export default function WarReport() {
       >
         {statusMsg}
       </div>
-      {!canManageReports && permissionsStatus === "ready" && <p>Open a saved report above to view results, charts, payouts and accolades. Reports are read-only.</p>}
+      {!canManageReports && permissionsStatus === "ready" && <p>Open a saved report to see the results.</p>}
       {/* Retain the same owner's Summary/Panel hooks during a focus check.
           Capability props stay false until verification succeeds; failure,
           identity changes and rank loss discard the owner and loaded subtree. */}
@@ -915,32 +918,25 @@ export default function WarReport() {
           <div id="war-report-overview" tabIndex={-1} className="theme-panel theme-panel-body space-y-4 min-w-0 war-section-target" aria-label="Report overview">
             <h3 className="theme-section-title break-words">
               {currentReportName
-                ? `Viewing: ${currentReportName}`
-                : "Viewing Live Data"}
+                ? `Report: ${currentReportName}`
+                : "Current report"}
               {historicalRevision
-                ? ` · read-only revision ${historicalRevision}`
+                ? ` · earlier copy`
                 : ""}
             </h3>
             <p className="text-sm" aria-live="polite">
               {reportSource
-                ? `Report range: ${formatWarControlsUTC(reportSource.from)} to ${formatWarControlsUTC(reportSource.to)} · ${reportSource.warId ? `War ID ${reportSource.warId}` : "Manual range"} · Outcome: ${warResult}`
-                : "Source range and outcome unavailable for this legacy saved report."}
+                ? `${formatWarControlsUTC(reportSource.from)} – ${formatWarControlsUTC(reportSource.to)} · ${warResult}`
+                : "Dates were not saved with this report."}
             </p>
-            {report.report?.trust === "legacy-unverified" && <p>Legacy report · read-only for all ranks.</p>}
+            {report.report?.trust === "legacy-unverified" && <p>Old report. You can only view it.</p>}
             <details id="war-report-advanced" className="war-disclosure war-disclosure-inset">
-              <summary><span className="war-disclosure-title">Advanced report tools</span><span className="war-disclosure-hint">{showManagement ? "Report details, raw data and version management" : "Report details"}</span></summary>
+              <summary><span className="war-disclosure-title">More report options</span></summary>
               <div className="war-disclosure-body space-y-4">
-            {currentSaved && (
-              <p className="text-sm break-all">
-                Report ID {currentSaved.id} · Revision {currentSaved.revision}
-                {currentSaved.archived_at ? " · Archived, read-only" : ""}
-              </p>
-            )}
-                {report.provenance && <p className="text-sm theme-muted">Snapshot trust: {report.report?.trust ?? report.provenance.trust ?? "unverified"}</p>}
                 {showManagement && <>
                   <div className="theme-actions flex flex-wrap gap-3" role="group" aria-label="Report view">
                     <button className="btn min-h-11 h-auto whitespace-normal" disabled={controlsLocked} aria-pressed={viewMode === "summary"} onClick={() => setViewMode("summary")}>Summary</button>
-                    <button className="btn min-h-11 h-auto whitespace-normal" disabled={controlsLocked} aria-pressed={viewMode === "raw"} onClick={() => setViewMode("raw")}>Raw Data</button>
+                    <button className="btn min-h-11 h-auto whitespace-normal" disabled={controlsLocked} aria-pressed={viewMode === "raw"} onClick={() => setViewMode("raw")}>Attack and revive details</button>
                   </div>
                   {viewMode === "raw" && <RawEventsPanel key={reportSource ? `${reportSource.from}:${reportSource.to}` : "unknown"} source={reportSource} />}
                 </>}
@@ -950,9 +946,7 @@ export default function WarReport() {
               !historicalRevision && (
                 <div className="space-y-2">
                   <p>
-                    Generate an updated version from this report’s source range
-                    using current imported data, roster and scoring. Existing
-                    revisions and payouts remain in history.
+                    Make an updated copy. The saved report and past payments will stay in history.
                   </p>
                   <button
                     className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
@@ -965,7 +959,7 @@ export default function WarReport() {
                       loadReport({ entry: currentSaved, source: reportSource })
                     }
                   >
-                    Generate updated version
+                    Update report
                   </button>
                 </div>
               )}
@@ -976,7 +970,7 @@ export default function WarReport() {
               !historicalRevision && (
                 <div className="space-y-2">
                   <label className="theme-field">
-                    {versionOrigin ? "New version name" : "Report name"}
+                    {versionOrigin ? "New copy name" : "Report name"}
                     <input
                       type="text"
                       placeholder="Report Name..."
@@ -1005,8 +999,8 @@ export default function WarReport() {
                     {isSaving
                       ? "Saving…"
                       : versionOrigin
-                        ? "Create version"
-                        : "Save As"}
+                        ? "Save new copy"
+                        : "Save report"}
                   </button>
                   {saveConflict && (
                     <div
@@ -1014,30 +1008,27 @@ export default function WarReport() {
                       className="border border-warning p-3 space-y-2"
                     >
                       <p>
-                        “{saveConflict.name}” exists at revision{" "}
-                        {saveConflict.revision}. Replacing keeps protected
-                        payout history and requires the current revision and verified trust. Rename
-                        above to create a separate report.
-                        {saveConflict.trust !== "server-generated" && " This report is read-only or its trust could not be verified."}
+                        A report named “{saveConflict.name}” already exists. Open it, replace it, or choose a new name. Past payments will be kept.
+                        {saveConflict.trust !== "server-generated" && " This report can only be viewed."}
                       </p>
                       <div className="theme-actions flex flex-wrap gap-3">
                         <button
                           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                          disabled={isSaving}
+                          disabled={controlsLocked}
                           onClick={() => loadSavedReport(saveConflict)}
                         >
-                          Reload existing report
+                          Open saved report
                         </button>
                         {saveConflict.trust === "server-generated" && <button
                           className="btn btn-warning min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                          disabled={isSaving || isRunning || loadingReport}
+                          disabled={controlsLocked}
                           onClick={() => saveReport("replace")}
                         >
-                          Replace revision {saveConflict.revision}
+                          Replace report
                         </button>}
                         {saveConflict.trust === "server-generated" && <button
                           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                          disabled={isSaving}
+                          disabled={controlsLocked}
                           onClick={() => {
                             setVersionOrigin(saveConflict);
                             setSaveNameInput(
@@ -1046,14 +1037,14 @@ export default function WarReport() {
                             setSaveConflict(null);
                           }}
                         >
-                          Prepare new version
+                          Make a new copy
                         </button>}
                         <button
                           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-                          disabled={isSaving}
+                          disabled={controlsLocked}
                           onClick={() => setSaveConflict(null)}
                         >
-                          Keep existing report
+                          Keep saved report
                         </button>
                       </div>
                     </div>
@@ -1063,7 +1054,7 @@ export default function WarReport() {
           </div>
           <p className="sr-only" role="status">
             {viewMode === "raw"
-              ? "Raw Data view selected"
+              ? "Attack and revive details view selected"
               : "Summary view selected"}
           </p>
             <WarReportSummary
@@ -1089,14 +1080,15 @@ export default function WarReport() {
       )}
       {showManagement && (
         <details id="war-data-tools" className="war-disclosure theme-panel">
-          <summary><span className="war-disclosure-title">Advanced data tools</span><span className="war-disclosure-hint">Remove imported source data · saved reports are retained</span></summary>
+          <summary><span className="war-disclosure-title">Remove war data</span></summary>
           <div className="war-disclosure-body"><RawDataDangerZone
           resolveSource={resolveTimes}
+          isOriginCurrent={isRawOriginCurrent}
           scopeKey={scopeKey}
           disabled={controlsLocked || Boolean(rangeError)}
           onDeleted={() => {
             setStatusMsg(
-              "Selected imported data was removed. Reload live data to refresh metrics; saved snapshots remain in history.",
+              "War data removed. Saved reports were kept.",
             );
           }}
         /></div></details>

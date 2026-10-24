@@ -154,47 +154,47 @@ function harness() {
     holdReport(name: string) { heldReport = name; }, releaseReport() { heldReport = undefined; releaseReport?.(); },
     draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
     input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
-    amount(value: string) { find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).onChange({ target: { value } }); render(); },
+    amount(value: string) { find('input', node => node.props['aria-label']?.startsWith('Base pay for ')).onChange({ target: { value } }); render(); },
     budget(value: string) { find('input', node => node.props.placeholder === '0').onChange({ target: { value } }); render(); },
   };
 }
 
 test('real Raw/Summary flow retains accepted plan freeze and confirmed/corrected state', async () => {
-  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Recalculate'); await h.click('✅ Accept Payout');
-  await h.click('Raw Data'); await h.click('Summary');
+  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Reset amounts'); await h.click('✅ Save payouts');
+  await h.click('Attack and revive details'); await h.click('Summary');
   assert.equal(h.find('input', node => node.props.placeholder === '0').disabled, true, 'accepted allocation stays frozen');
   assert.ok(h.links().every(link => link.href?.includes('money=10')));
   // Opening a link itself has no mutation handler; only explicit confirmation writes.
   assert.ok(h.links().every(link => !link.onClick));
-  await h.click('Confirm paid'); await h.click('Raw Data'); await h.click('Summary');
+  await h.click('Confirm paid'); await h.click('Attack and revive details'); await h.click('Summary');
   assert.equal(h.links().length, 0);
-  await h.click('Correct status'); h.input('payout-correction-reason', 'Transfer was reversed'); await h.click('Record correction as unpaid');
-  await h.click('Raw Data'); await h.click('Summary'); assert.equal(h.links().length, 2);
+  await h.click('Correct status'); h.input('payout-correction-reason', 'Transfer was reversed'); await h.click('Mark as unpaid');
+  await h.click('Attack and revive details'); await h.click('Summary'); assert.equal(h.links().length, 2);
 });
 
 test('confirmed recipient never regains a payment link after the actual parent view switch', async () => {
   const h = harness(); await h.flush(); await h.click('A'); await h.click('Confirm paid');
   assert.equal(h.links().length, 0);
-  await h.click('Raw Data'); await h.click('Summary'); assert.equal(h.links().length, 0);
+  await h.click('Attack and revive details'); await h.click('Summary'); assert.equal(h.links().length, 0);
 });
 
 test('confirmation finishing while Summary is unmounted updates the retained parent report', async () => {
   const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm');
-  const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush(); await h.click('Raw Data');
+  const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush(); await h.click('Attack and revive details');
   h.release(); await pending; await h.flush(); await h.click('Summary'); assert.equal(h.links().length, 0);
 });
 
 for (const action of ['accept', 'confirm', 'correct']) test(`held A ${action} never changes B and survives a later A remount`, async () => {
   const h = harness(); if (action === 'accept') h.draft(); if (action === 'correct') h.paid();
   await h.flush(); await h.click('A');
-  if (action === 'accept') { h.budget('10'); await h.click('🔄 Recalculate'); }
+  if (action === 'accept') { h.budget('10'); await h.click('🔄 Reset amounts'); }
   if (action === 'correct') { await h.click('Correct status'); h.input('payout-correction-reason', 'Reversed'); }
   h.hold(action);
-  const pending = h.button(action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Record correction as unpaid').onClick();
+  const pending = h.button(action === 'accept' ? '✅ Save payouts' : action === 'confirm' ? 'Confirm paid' : 'Mark as unpaid').onClick();
   h.render(); await h.flush(); await h.click('B'); h.release(); await pending; await h.flush();
   assert.ok(h.links().length > 0, 'B remains unpaid'); assert.ok(h.links().every(link => link.href?.includes('money=20')), 'B keeps its allocation');
   assert.ok(!h.text().includes('Payment confirmed.') && !h.text().includes('Correction recorded.'), 'A success is not announced in B');
-  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
+  await h.click('Attack and revive details'); await h.click('Summary'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
   await h.click('A'); assert.equal(h.button('✅ Saved').disabled, true);
   assert.equal(h.links().length, action === 'confirm' ? 0 : 2);
 });
@@ -205,19 +205,19 @@ test('a held stale A error never locks or announces failure in B', async () => {
   h.release(); await pending; await h.flush();
   assert.ok(h.links().every(link => link.href?.includes('money=20')));
   assert.ok(!h.text().includes('Payment state changed') && !h.text().includes('Payment status changed'));
-  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
+  await h.click('Attack and revive details'); await h.click('Summary'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
 });
 
 test('stale 409 locks external payment links through Raw/Summary until authoritative reload', async () => {
   const h = harness(); await h.flush(); await h.click('A'); h.conflict(); await h.click('Confirm paid');
   assert.ok(h.links().every(link => !link.href && link['aria-disabled'] === true));
-  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
+  await h.click('Attack and revive details'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
   await h.click('A'); assert.ok(h.links().every(link => link.href?.includes('money=10')));
 });
 
 test('a rejected acceptance preserves the visible draft while locking stale payment state', async () => {
-  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Recalculate');
-  h.conflict(); await h.click('✅ Accept Payout');
+  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Reset amounts');
+  h.conflict(); await h.click('✅ Save payouts');
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '10');
   assert.ok(h.links().every(link => !link.href));
 });
@@ -228,7 +228,7 @@ for (const mode of ['500', 'network'] as const) {
     assert.ok(h.links().every(link => !link.href && link['aria-disabled'] === true));
     assert.equal(h.button('Confirm paid').disabled, true);
     assert.ok(!h.text().includes('Payment status was not changed'));
-    await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
+    await h.click('Attack and revive details'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
     await h.click('A'); assert.equal(h.links().length, 0, 'authoritative reload finds committed payment');
     assert.equal(h.button('Correct status').disabled, false);
   });
@@ -238,64 +238,64 @@ for (const mode of ['500', 'network'] as const) {
     h.release(); await pending; await h.flush();
     assert.ok(h.links().every(link => link.href?.includes('money=20')));
     assert.ok(!h.text().includes('could not be verified'));
-    await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
+    await h.click('Attack and revive details'); await h.click('Summary'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
     // Cached A is deliberately hidden until its authoritative report fetch finishes.
     await h.click('A'); assert.equal(h.links().length, 0);
   });
   test(`lost ${mode} result during Raw locks returning Summary until authoritative reload`, async () => {
     const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm'); h.fail(mode);
-    const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush(); await h.click('Raw Data');
+    const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush(); await h.click('Attack and revive details');
     h.release(); await pending; await h.flush(); await h.click('Summary');
     assert.ok(h.links().every(link => !link.href)); await h.click('A'); assert.equal(h.links().length, 0);
   });
   test(`uncommitted acceptance with lost ${mode} preserves draft, locks Accept, and can retry after reload`, async () => {
-    const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Recalculate');
-    h.fail(mode, false); await h.click('✅ Accept Payout');
+    const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Reset amounts');
+    h.fail(mode, false); await h.click('✅ Save payouts');
     assert.equal(h.find('input', node => node.props.placeholder === '0').value, '10');
-    assert.equal(h.button('Retry Accept Payout').disabled, true);
+    assert.equal(h.button('Retry Save payouts').disabled, true);
     assert.ok(h.links().every(link => !link.href));
     await h.click('A');
     assert.equal(h.find('input', node => node.props.placeholder === '0').value, '10', 'same-report no-commit reload preserves draft');
-    assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '10');
-    h.recover(); await h.click('✅ Accept Payout');
+    assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Base pay for ')).value, '10');
+    h.recover(); await h.click('✅ Save payouts');
     assert.ok(h.links().every(link => link.href?.includes('money=10')));
   });
 }
 
 for (const mode of ['500', 'network'] as const) {
   test(`committed acceptance with lost ${mode} is frozen after authoritative reload`, async () => {
-    const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Recalculate');
-    h.fail(mode); await h.click('✅ Accept Payout');
-    assert.equal(h.button('Retry Accept Payout').disabled, true); assert.ok(h.links().every(link => !link.href));
+    const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('10'); await h.click('🔄 Reset amounts');
+    h.fail(mode); await h.click('✅ Save payouts');
+    assert.equal(h.button('Retry Save payouts').disabled, true); assert.ok(h.links().every(link => !link.href));
     await h.click('A'); assert.equal(h.button('✅ Saved').disabled, true);
     assert.ok(h.links().every(link => link.href?.includes('money=10')));
   });
   test(`committed correction with lost ${mode} locks all actions until reload finds unpaid state`, async () => {
     const h = harness(); h.paid(); await h.flush(); await h.click('A'); await h.click('Correct status');
-    h.input('payout-correction-reason', 'Transfer reversed'); h.fail(mode); await h.click('Record correction as unpaid');
+    h.input('payout-correction-reason', 'Transfer reversed'); h.fail(mode); await h.click('Mark as unpaid');
     assert.equal(h.button('Correct status').disabled, true);
-    assert.equal(h.button('Record correction as unpaid').disabled, true);
-    await h.click('Raw Data'); await h.click('Summary'); assert.equal(h.button('Correct status').disabled, true);
+    assert.equal(h.button('Mark as unpaid').disabled, true);
+    await h.click('Attack and revive details'); await h.click('Summary'); assert.equal(h.button('Correct status').disabled, true);
     await h.click('A'); assert.ok(h.links().every(link => link.href?.includes('money=10')));
   });
 }
 
 test('same-report reconciliation preserves manual budget/amount edits but changed eligibility resets them', async () => {
-  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
-  h.fail('network', false); await h.click('✅ Accept Payout'); await h.click('A');
+  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Reset amounts'); h.amount('9');
+  h.fail('network', false); await h.click('✅ Save payouts'); await h.click('A');
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '12');
-  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '9');
+  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Base pay for ')).value, '9');
   h.reports.A.attacks.members[0].effectiveShares = 2; await h.click('A');
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '');
-  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '0');
+  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Base pay for ')).value, '0');
 });
 
 test('uncertain A draft never follows a different unaccepted report identity', async () => {
   const h = harness(); h.draft(); delete h.reports.B.payout;
-  await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
-  h.fail('network', false); await h.click('✅ Accept Payout'); await h.click('B');
+  await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Reset amounts'); h.amount('9');
+  h.fail('network', false); await h.click('✅ Save payouts'); await h.click('B');
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '');
-  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '0');
+  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Base pay for ')).value, '0');
 });
 
 
@@ -305,17 +305,17 @@ for (const action of ['accept', 'confirm', 'correct'] as const) {
   for (const afterCommit of [false, true]) test(`pending A ${action} gates remount/reload and A/B/A before ACK (commit=${afterCommit})`, async () => {
     const h = harness(); if (action === 'accept') h.draft(); if (action === 'correct') h.paid();
     await h.flush(); await h.click('A');
-    if (action === 'accept') { h.budget('10'); await h.click('🔄 Recalculate'); }
+    if (action === 'accept') { h.budget('10'); await h.click('🔄 Reset amounts'); }
     if (action === 'correct') { await h.click('Correct status'); h.input('payout-correction-reason', 'Transfer reversed'); }
     h.hold(action, afterCommit);
-    const label = action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Record correction as unpaid';
+    const label = action === 'accept' ? '✅ Save payouts' : action === 'confirm' ? 'Confirm paid' : 'Mark as unpaid';
     const pending = h.button(label).onClick(); h.render(); await h.flush();
     if (afterCommit) assert.equal(h.reports.A.payout.distribution[0].paid, action === 'confirm', 'server COMMIT precedes held ACK');
-    await h.click('Raw Data'); await h.click('Summary');
+    await h.click('Attack and revive details'); await h.click('Summary');
     assert.equal(h.summary().payoutPending, true, 'originating request remains pending during raw inspection');
     assert.ok(h.links().every(link => !link.href && link['aria-disabled'] === true), 'remounted stale links stay disabled before ACK');
     // Raw inspection preserves this mount, so its in-flight saving label remains visible.
-    const activeLabel = action === 'accept' ? 'Saving payout…' : action === 'confirm' ? 'Saving…' : 'Correct status';
+    const activeLabel = action === 'accept' ? 'Saving…' : action === 'confirm' ? 'Saving…' : 'Correct status';
     assert.equal(h.button(activeLabel).disabled, true, 'in-flight mutation stays disabled');
     // Invoke the handler directly too: the synchronous parent gate must cover a stale click.
     if (action !== 'correct') await h.button(activeLabel).onClick();
@@ -325,7 +325,7 @@ for (const action of ['accept', 'confirm', 'correct'] as const) {
     assert.ok(h.links().every(link => !link.href), 'reload during pending never enables payment links');
     await h.click('B'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
     assert.equal(h.button('Confirm paid').disabled, false, 'unrelated B remains usable');
-    await h.click('A'); await h.click('Raw Data'); await h.click('Summary');
+    await h.click('A'); await h.click('Attack and revive details'); await h.click('Summary');
     assert.equal(h.summary().payoutPending, true, 'A/B/A retains originating pending operation');
     assert.ok(h.links().every(link => !link.href));
     h.release(); await pending; await h.flush();
@@ -338,18 +338,18 @@ for (const action of ['accept', 'confirm', 'correct'] as const) {
 for (const mode of ['500', 'network'] as const) for (const action of ['accept', 'confirm', 'correct'] as const) test(`pending ${action} remount barrier becomes sticky reload after held committed ${mode}`, async () => {
   const h = harness(); if (action === 'accept') h.draft(); if (action === 'correct') h.paid();
   await h.flush(); await h.click('A');
-  if (action === 'accept') { h.budget('10'); await h.click('🔄 Recalculate'); }
+  if (action === 'accept') { h.budget('10'); await h.click('🔄 Reset amounts'); }
   if (action === 'correct') { await h.click('Correct status'); h.input('payout-correction-reason', 'Reversed transfer'); }
   h.hold(action, true); h.fail(mode);
-  const pending = h.button(action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Record correction as unpaid').onClick(); h.render(); await h.flush();
+  const pending = h.button(action === 'accept' ? '✅ Save payouts' : action === 'confirm' ? 'Confirm paid' : 'Mark as unpaid').onClick(); h.render(); await h.flush();
   assert.equal(h.reports.A.payout.distribution[0].paid, action === 'confirm');
-  await h.click('Raw Data'); await h.click('Summary');
+  await h.click('Attack and revive details'); await h.click('Summary');
   assert.ok(h.links().every(link => !link.href));
-  assert.equal(h.button(action === 'accept' ? 'Saving payout…' : action === 'confirm' ? 'Saving…' : 'Correct status').disabled, true);
+  assert.equal(h.button(action === 'accept' ? 'Saving…' : action === 'confirm' ? 'Saving…' : 'Correct status').disabled, true);
   h.release(); await pending; await h.flush();
   assert.equal(h.summary().payoutPending, false, 'request is no longer outstanding');
   assert.equal(h.summary().payoutRequiresReload, true, 'uncertain ACK still requires reconciliation');
-  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
+  await h.click('Attack and revive details'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
   await h.click('B'); assert.ok(h.links().every(link => link.href?.includes('money=20')));
   await h.click('A'); assert.equal(h.summary().payoutRequiresReload, false); assert.equal(h.links().length, action === 'confirm' ? 0 : 2);
   if (action !== 'confirm') assert.ok(h.links().every(link => link.href?.includes('money=10')));
@@ -376,23 +376,23 @@ test('parent gate begins synchronously and stale completion cannot release a new
 });
 
 for (const status of [400, 403]) test(`known ${status} refusal releases pending and retains same-view editable draft for retry`, async () => {
-  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
-  h.hold('accept'); h.refuse(status); const pending = h.button('✅ Accept Payout').onClick(); h.render(); await h.flush();
+  const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Reset amounts'); h.amount('9');
+  h.hold('accept'); h.refuse(status); const pending = h.button('✅ Save payouts').onClick(); h.render(); await h.flush();
   assert.equal(h.summary().payoutPending, true); h.release(); await pending; await h.flush();
   assert.equal(h.summary().payoutPending, false); assert.equal(h.summary().payoutRequiresReload, false);
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '12');
-  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '9');
-  assert.equal(h.button('Retry Accept Payout').disabled, false);
-  h.recover(); await h.click('Retry Accept Payout'); assert.equal(h.requests.length, 2);
+  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Base pay for ')).value, '9');
+  assert.equal(h.button('Retry Save payouts').disabled, false);
+  h.recover(); await h.click('Retry Save payouts'); assert.equal(h.requests.length, 2);
 });
 
 test('held 409 releases pending but keeps its origin locked across remount', async () => {
   const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm'); h.conflict();
   const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush();
-  await h.click('Raw Data'); await h.click('Summary'); assert.equal(h.summary().payoutPending, true);
+  await h.click('Attack and revive details'); await h.click('Summary'); assert.equal(h.summary().payoutPending, true);
   h.release(); await pending; await h.flush();
   assert.equal(h.summary().payoutPending, false); assert.equal(h.summary().payoutRequiresReload, true);
-  await h.click('Raw Data'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
+  await h.click('Attack and revive details'); await h.click('Summary'); assert.ok(h.links().every(link => !link.href));
 });
 
 for (const outcome of ['success', '500', 'network'] as const) test(`reload begun during pending cannot undo a later ${outcome} outcome`, async () => {
@@ -422,7 +422,7 @@ test('B can complete its own payment mutation while A confirmation awaits ACK', 
 test('successful held confirmation never renders old unpaid links while remounted snapshot effects synchronize', async () => {
   const h = harness(); await h.flush(); await h.click('A'); h.hold('confirm', true);
   const pending = h.button('Confirm paid').onClick(); h.render(); await h.flush();
-  await h.click('Raw Data'); await h.click('Summary');
+  await h.click('Attack and revive details'); await h.click('Summary');
   assert.ok(h.links().every(link => !link.href));
   h.clearFrames(); h.release(); await pending; await h.flush();
   assert.ok(h.frameLinks().every(link => !link.href), 'every post-ACK render must use acknowledged paid state, including before passive effects');
@@ -466,7 +466,7 @@ test('confirmation acknowledged during a permissions outage is reconciled before
  const pending=h.button('Confirm paid').onClick();h.render();await h.flush();
  h.permissionsUnavailable(true);h.sessionChange('permissions');await h.flush();
  h.release();await pending;await h.flush();
- h.permissionsUnavailable(false);h.clearFrames();await h.click('Retry permissions');
+ h.permissionsUnavailable(false);h.clearFrames();await h.click('Try again');
  assert.ok(h.frameLinks().every(link=>!link.href),'no recovery render can expose an older unpaid link');
  assert.equal(h.links().length,0,'a known paid recipient never regains an unpaid payment link after capability recovery');
  await h.click('A');
@@ -475,17 +475,17 @@ test('confirmation acknowledged during a permissions outage is reconciled before
 
 
 test('actual parent/Summary/Panel sends displayed saved UUID and report revision on accept and reconciles 409 before another accept', async () => {
-  const h=harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
+  const h=harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Reset amounts'); h.amount('9');
   // Another leader replaces the same-named saved report while this panel is open.
-  h.reportRevisions.A=2; h.conflict(); await h.click('✅ Accept Payout');
+  h.reportRevisions.A=2; h.conflict(); await h.click('✅ Save payouts');
   assert.equal(h.requests[0].reportId,'11111111-1111-4111-8111-111111111111');
   assert.equal(h.requests[0].expectedReportRevision,1);
   assert.equal(h.requests[0].expectedRevision,undefined,'recipient revision is not the report revision');
-  assert.equal(h.summary().payoutRequiresReload,true); assert.equal(h.button('Retry Accept Payout').disabled,true);
+  assert.equal(h.summary().payoutRequiresReload,true); assert.equal(h.button('Retry Save payouts').disabled,true);
   assert.equal(h.find('input',node=>node.props.placeholder==='0').value,'12');
-  assert.equal(h.find('input',node=>node.props['aria-label']?.startsWith('Amount ($) for ')).value,'9');
+  assert.equal(h.find('input',node=>node.props['aria-label']?.startsWith('Base pay for ')).value,'9');
   assert.ok(h.links().every(link=>!link.href));
-  h.recover(); await h.click('A'); await h.click('✅ Accept Payout');
+  h.recover(); await h.click('A'); await h.click('✅ Save payouts');
   assert.equal(h.requests[1].reportId,h.savedIds.A); assert.equal(h.requests[1].expectedReportRevision,2);
   assert.equal(h.summary().payoutRequiresReload,false);
   await h.click('Confirm paid');

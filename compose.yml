@@ -8,6 +8,8 @@ services:
     ports: ["4321:4321"]
     environment:
       NODE_ENV: development
+      # Host bind mounts may miss native file events on macOS and Windows.
+      CHOKIDAR_USEPOLLING: "true"
       DATABASE_URL: ${DATABASE_URL:?Generate .env with node scripts/generate-env.mjs}
       JWT_SECRET: ${JWT_SECRET:-rosharan-palanaeum-fallback-dev-secret-42}
       SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:?Generate an independent session encryption key}

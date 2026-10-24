@@ -108,8 +108,8 @@ try {
     .waitFor();
   for (const title of [
     "1. Choose a war",
-    "2. Import data if needed",
-    "3. Review the report",
+    "2. Get war data",
+    "3. View the report",
   ])
     await page
       .getByRole("heading", { name: title, level: 2, exact: true })
@@ -282,7 +282,7 @@ try {
   );
   showJob = true;
   await page
-    .getByRole("button", { name: "Check import", exact: true })
+    .getByRole("button", { name: "Check progress", exact: true })
     .click();
   await page.getByLabel("Revives progress", { exact: true }).waitFor();
   const progressText = await page.getByRole("region", { name: "Import progress", exact: true }).innerText();

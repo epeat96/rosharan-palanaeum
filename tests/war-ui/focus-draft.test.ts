@@ -4,37 +4,37 @@ import { harness } from './helpers/workflow-harness';
 
 async function draft(live = false) {
   const h = harness(); await h.flush(); h.actor(12345, 53765); h.sessionChange('login'); h.draft(); h.reports.A.meta.ourFactionId = 53765;
-  await h.flush(); await h.click(live ? 'Load Report' : 'A');
+  await h.flush(); await h.click(live ? 'View report' : 'A');
   const financial = (key: string, value: string) => {
     h.find('input', n => n.props.id?.endsWith(`-${key}`)).onChange({target:{value}}); h.render();
   };
   financial('gross', '1000'); financial('expenses', '100'); financial('raPercent', '10'); financial('factionPercent', '20');
-  h.find('input', n => n.props['aria-label'] === 'Receives bonus for Same member').onChange(); h.render();
-  h.find('input', n => n.props['aria-label'] === 'Bonus cash for Same member').onChange({target:{value:'7'}}); h.render();
-  h.find('input', n => n.props['aria-label'] === 'Earned shares for Same member').onChange({target:{value:'1.75'}}); h.render();
-  h.find('input', n => n.props['aria-label'] === 'Amount ($) for Same member').onChange({target:{value:'500'}}); h.render();
+  h.find('input', n => n.props['aria-label'] === 'Add bonus for Same member').onChange(); h.render();
+  h.find('input', n => n.props['aria-label'] === 'Bonus for Same member').onChange({target:{value:'7'}}); h.render();
+  h.find('input', n => n.props['aria-label'] === 'Shares for Same member').onChange({target:{value:'1.75'}}); h.render();
+  h.find('input', n => n.props['aria-label'] === 'Base pay for Same member').onChange({target:{value:'500'}}); h.render();
   return h;
 }
 function values(h: Awaited<ReturnType<typeof draft>>) {
   return ['gross','expenses','raPercent','factionPercent'].map(key => h.find('input', n => n.props.id?.endsWith(`-${key}`)).value).concat(
-    ['Bonus cash for Same member','Earned shares for Same member','Amount ($) for Same member'].map(label => h.find('input', n => n.props['aria-label'] === label).value),
-    h.find('input', n => n.props['aria-label'] === 'Receives bonus for Same member').checked,
+    ['Bonus for Same member','Shares for Same member','Base pay for Same member'].map(label => h.find('input', n => n.props['aria-label'] === label).value),
+    h.find('input', n => n.props['aria-label'] === 'Add bonus for Same member').checked,
   );
 }
 for (const live of [false, true]) test(`focus preserves every ${live ? 'live' : 'saved'} financial draft field and fences mutations until fresh verification`, async () => {
   const h = await draft(live); const before = values(h); const identity = h.summary().reportIdentity;
-  const stale = live ? h.button('Load Report').onClick : h.button('Accept Payout').onClick;
+  const stale = live ? h.button('View report').onClick : h.button('Save payouts').onClick;
   const release = h.holdJSON('GET /api/users/me'); h.focus(false);
   // Captured handlers are revoked synchronously, before React commits disabled UI.
   const started=h.http.length;await stale();assert.equal(h.http.length,started);
   await h.flush();
-  assert.match(h.text(), /Checking report permissions/);
-  assert.match(h.text(), live ? /Viewing Live Data/ : /Viewing: A/);
+  assert.match(h.text(), /Checking access/);
+  assert.match(h.text(), live ? /Current report/ : /Report: A/);
   assert.equal(h.summary().reportIdentity, identity);
   assert.equal(h.summary().canManagePayouts, false);
   assert.deepEqual(values(h), before, 'permission refresh must retain the visible editor');
-  assert.equal(h.button('Accept Payout').disabled, true);
-  assert.equal(h.button('Raw Data').disabled, true);
+  assert.equal(h.button('Save payouts').disabled, true);
+  assert.equal(h.button('Attack and revive details').disabled, true);
   assert.equal(h.find('input', n => n.props.id?.endsWith('-gross')).disabled, true);
   const count = h.http.length; await stale(); await h.flush(); assert.equal(h.http.length, count);
   release(); await h.flush();
@@ -45,7 +45,7 @@ for (const live of [false, true]) test(`focus preserves every ${live ? 'live' : 
 });
 
 for (const kind of ['account','faction','demotion','503','401','logout','unavailable'] as const) test(`focus/session ${kind} clears loaded data and draft; stale acceptance stays fenced`, async () => {
-  const h = await draft(); const stale = h.button('Accept Payout').onClick;
+  const h = await draft(); const stale = h.button('Save payouts').onClick;
   if (kind === 'account') h.actor(67890,53765);
   if (kind === 'faction') h.actor(12345,55523);
   if (kind === 'demotion') h.capability(false);
@@ -53,11 +53,11 @@ for (const kind of ['account','faction','demotion','503','401','logout','unavail
   if (kind === 'logout' || kind === 'unavailable') h.sessionFailure(kind === 'logout' ? 'anonymous' : 'unavailable');
   else h.focus();
   await h.flush(); await stale(); await h.flush();
-  assert.doesNotMatch(h.text(), /Viewing: A|Viewing Live Data|Raw Data/);
+  assert.doesNotMatch(h.text(), /Report: A|Current report|Attack and revive details/);
   assert.equal(h.requests.length,0);
   if (kind === '503' || kind === '401') {
-    h.permissionsUnavailable(false); await h.click('Retry permissions');
-    assert.doesNotMatch(h.text(), /Viewing: A/);
+    h.permissionsUnavailable(false); await h.click('Try again');
+    assert.doesNotMatch(h.text(), /Report: A/);
     await h.click('A'); assert.equal(h.find('input', n => n.props.id?.endsWith('-gross')).value, '');
   }
 });

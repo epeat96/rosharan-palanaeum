@@ -110,10 +110,10 @@ test('actual war commands use eligible targeting cursors and retain native disab
   const evidence = [];
   try {
     await page.goto(`${base.href.replace(/\/$/, '')}/war`);
-    const commands = ['Fetch Data', 'Load Report'].map(name => page.getByRole('button', { name, exact: true }));
+    const commands = ['Get war data', 'View report'].map(name => page.getByRole('button', { name, exact: true }));
     for (const command of commands) await command.waitFor();
-    await page.waitForFunction(() => [...document.querySelectorAll('button')].some(el => el.textContent === 'Fetch Data' && !el.disabled));
-    const start = page.getByLabel('Start Date (UTC)', { exact: true });
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some(el => el.textContent === 'Get war data' && !el.disabled));
+    const start = page.getByLabel('Start Date (TCT)', { exact: true });
     const date = await start.inputValue();
     await page.evaluate(() => {
       window.disabledCommandClicks = 0;
@@ -246,7 +246,7 @@ test('both actual documents expose one effects control and preserve the choice a
     await toggle.click();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), key), 'on');
     await page.getByLabel('Torn API key', { exact: true }).fill('0123456789abcdef');
-    await page.getByRole('button', { name: 'Verify & Enter', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.waitForURL(base.href);
     assert.equal(await page.getByRole('switch').count(), 1);
     await page.waitForFunction(() => document.documentElement.dataset.effects === 'on');
@@ -350,7 +350,7 @@ test('fresh actual-shell consent reflows at 200% text and 320x256 with focused o
     try {
       await page.setViewportSize({ width: 320, height });
       await page.goto(`${base.href.replace(/\/$/, '')}/${path}`);
-      const dialog = page.getByRole('dialog', { name: 'Enable atmospheric effects?' });
+      const dialog = page.getByRole('dialog', { name: 'Turn on effects?' });
       await dialog.waitFor();
       await page.evaluate(() => document.documentElement.style.fontSize = '200%');
       const off = page.getByRole('button', { name: 'Keep effects off', exact: true });

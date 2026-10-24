@@ -10,6 +10,6 @@ test('breakdown discloses actual fallback base, ordered cash deductions, bonuses
     { version: 1, grossCash: 1000, expensesCash: 100, raBasisPoints: 5000, factionBasisPoints: 5000 },
     [{ memberId: 1, shares: 1, enabled: true, receivesBonus: true, bonusCash: 10 }], 'after-expenses');
   const html = renderToStaticMarkup(createElement(ui.PayoutFinancialBreakdown, { breakdown }));
-  for (const text of ['Gross cache-sale cash', 'War expenses and reimbursements', 'RA deduction', 'Faction deduction', 'after RA (automatic fallback)', '$225', 'Total bonuses', '$10', 'Pool distributed by shares', '$215', 'Per-share value', 'Unallocated remainder', 'Automatic rounding remainder']) assert.ok(html.includes(text), text);
+  for (const text of ['Cache sales', 'War costs', 'RA cut', 'Faction cut', 'after the RA cut', '$225', 'Bonuses', '$10', 'Cash for shares', '$215', 'Each share', 'Total payouts']) assert.ok(html.includes(text), text);
   assert.equal(html.includes('<input'), false);
 });

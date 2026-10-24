@@ -12,7 +12,7 @@ export function buildWarCsvExport(
   const timestamp = exportedAt.toISOString();
   const metadata: CsvCell[] = [reportName ?? '', report.meta.ourFactionId,
     isFactionName(report.meta.ourFactionName) ? report.meta.ourFactionName : 'Unknown',
-    opponentFactionLabel(report.meta), timestamp, 'UTC'];
+    opponentFactionLabel(report.meta), timestamp, 'TCT'];
   // Keep one rectangular CSV with its regular header first, for easy reimport.
   const headers = kind === 'attacks'
     ? ['Member', 'Rank', 'Total', 'Inside', 'Valid Outside', 'Invalid Outside',

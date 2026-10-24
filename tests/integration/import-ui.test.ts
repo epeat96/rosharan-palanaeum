@@ -11,7 +11,7 @@ async function fixture(attack: Record<string,unknown>, revive: Record<string,unk
   const stages=initialStages(10,1000);
   const job={id:'synthetic-job',factionId:55523,from:10,to:100,status:'failed',createdAt:1000,updatedAt:1000,partial:true,cancelRequested:false,
     stages:{attacks:{...stages.attacks,...attack},revives:{...stages.revives,...revive}}};
-  await h.flush(); h.job(job); await h.click('Check import'); return {...h,job};
+  await h.flush(); h.job(job); await h.click('Check progress'); return {...h,job};
 }
 const completed={status:'completed',pages:1,rows:6,inserted:4,duplicates:2,checkpoint:null};
 const failed={status:'failed',pages:1,rows:4,inserted:1,duplicates:3,checkpoint:30,error:'Torn rate limit reached; retry this stage after cooldown'};
@@ -21,7 +21,7 @@ test('revive failure retains completed attacks and displays scoped revive recove
  const h=await fixture(completed,failed);await h.flush();
  assert.match(h.text(),/Attacks: Ready/);
  assert.match(h.text(),/Revives: Needs retry/);
- assert.match(h.text(),/Try again later/);assert.match(h.text(),/Some data is saved/);
+ assert.match(h.text(),/Try again later/);assert.match(h.text(),/Some data is ready/);
  assert.doesNotMatch(h.text(),/persisted|duplicates|rows seen|synthetic-job|55523/);
  await h.click('Retry revives');
  assert.equal(posts(h).length,1);assert.equal(posts(h)[0].endpoint,'/api/war/import-jobs/synthetic-job/retry');
@@ -39,7 +39,7 @@ test('partial attack failure keeps saved work and never retries revives',async()
 test('unacknowledged revive retry keeps successful attacks and does not fabricate persisted revive counts',async()=>{
  const h=await fixture(completed,failed);await h.flush();h.failImport();await h.click('Retry revives');
  assert.match(h.text(),/Attacks: Ready/);
- assert.match(h.text(),/Could not confirm the import.*Check import/i);
+ assert.match(h.text(),/Could not confirm the import.*Check progress/i);
  assert.equal(h.job.stages.revives.inserted,1);assert.match(h.text(),/Revives: Needs retry/);
  assert.equal(h.button('Retry revives').disabled,true);
 });
@@ -47,7 +47,7 @@ test('failed acknowledgement retains confirmed counts and requires reconnect wit
  const h=await fixture({...failed,inserted:0,duplicates:0,rows:2,error:'Import page could not be processed; committed pages are retained'},{status:'pending'});
  await h.flush();h.failImport();await h.click('Retry attacks');
  assert.match(h.text(),/Attacks: Needs retry/);
- assert.match(h.text(),/Some data is saved/);assert.match(h.text(),/Could not confirm the import.*Check import/i);
+ assert.match(h.text(),/Some data is ready/);assert.match(h.text(),/Could not confirm the import.*Check progress/i);
  assert.doesNotMatch(h.text(),/nothing (?:was )?(?:saved|committed)|no (?:data|rows) (?:was |were )?saved/i);
  assert.equal(posts(h).length,1);assert.deepEqual(JSON.parse(posts(h)[0].options.body),{stage:'attacks'});
  assert.equal(h.button('Retry attacks').disabled,true);

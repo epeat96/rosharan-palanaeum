@@ -10,8 +10,8 @@ test("selection, import and review have peer headings and shared panel insets", 
   await h.flush();
   for (const title of [
     "1. Choose a war",
-    "2. Import data if needed",
-    "3. Review the report",
+    "2. Get war data",
+    "3. View the report",
   ]) {
     const heading = h.find("h2", (node) => node.props.children === title);
     assert.match(heading.className, /theme-section-title/);
@@ -44,7 +44,7 @@ test("review retains its empty live region without status chrome and adds chrome
   assert.doesNotMatch(status().className, /theme-status/);
   h.publishSession();
   await h.flush();
-  await h.click("Load Report");
+  await h.click("View report");
   assert.ok(status().children);
   assert.match(status().className, /theme-status/);
 });
@@ -69,10 +69,10 @@ test("connected no-job guidance makes no cache claim and preserves action hierar
   await h.flush();
   assert.match(
     h.text(),
-    /No recent import/,
+    /Choose Get war data/,
   );
-  assert.match(h.button("Fetch Data").className, /btn-primary/);
-  assert.doesNotMatch(h.button("Check import").className, /btn-primary/);
+  assert.match(h.button("Get war data").className, /btn-primary/);
+  assert.doesNotMatch(h.button("Check progress").className, /btn-primary/);
 });
 
 test("labelled progress shows failures and partial results without internal details", () => {
@@ -108,11 +108,11 @@ test("labelled progress shows failures and partial results without internal deta
   for (const label of ["Attacks progress", "Revives progress"])
     assert.ok(html.includes(`aria-label="${label}"`));
   for (const value of [
-    "Import stopped",
+    "Loading stopped",
     "Attacks: Ready",
     "Revives: Needs retry",
-    "Some data is saved",
-    "Saved data is still available",
+    "Some data is ready",
+    "Saved data was kept",
   ])
     assert.ok(html.includes(value), value);
   assert.doesNotMatch(html, /full-job-id|55523|pages|rows|persisted|duplicates|Retry later|Last update/);
