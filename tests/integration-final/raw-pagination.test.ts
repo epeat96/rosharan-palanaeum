@@ -58,7 +58,7 @@ for (const component of ['raw', 'history'] as const) {
    const release=async()=>{await page.evaluate(()=>(window as any).releaseDebounces());await settle();};
    const requests=()=>page.evaluate(()=>(window as any).requests as string[]);
    const next=page.getByRole('button',{name:raw?'Next events':'Next reports',exact:true});
-   const search=page.getByRole('searchbox',{name:raw?'Search raw events':'Search saved reports'});
+   const search=page.getByRole('searchbox',{name:raw?'Search events':'Search saved reports'});
    const first=raw?page.locator('[data-event-id="1"]'):page.getByRole('button',{name:'Open all report 1',exact:true});
    const second=raw?page.locator('[data-event-id="51"]'):page.getByRole('button',{name:'Open all report 26',exact:true});
    await page.addScriptTag({content:bundle.outputFiles[0].text});

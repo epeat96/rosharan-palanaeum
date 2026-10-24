@@ -65,7 +65,7 @@ try {
   });
   const afterStart = performance.now();
   await page
-    .getByRole("searchbox", { name: "Search raw events", exact: true })
+    .getByRole("searchbox", { name: "Search events", exact: true })
     .fill("Member 9999");
   await page.waitForFunction(
     () => document.querySelectorAll("[data-event-id]").length === 1,
