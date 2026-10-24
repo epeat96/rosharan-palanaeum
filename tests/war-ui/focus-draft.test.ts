@@ -32,7 +32,10 @@ for (const live of [false, true]) test(`focus preserves every ${live ? 'live' : 
   assert.match(h.text(), live ? /Viewing Live Data/ : /Viewing: A/);
   assert.equal(h.summary().reportIdentity, identity);
   assert.equal(h.summary().canManagePayouts, false);
-  assert.doesNotMatch(h.text(), /Accept Payout|Confirm paid|Raw Data/);
+  assert.deepEqual(values(h), before, 'permission refresh must retain the visible editor');
+  assert.equal(h.button('Accept Payout').disabled, true);
+  assert.equal(h.button('Raw Data').disabled, true);
+  assert.equal(h.find('input', n => n.props.id?.endsWith('-gross')).disabled, true);
   const count = h.http.length; await stale(); await h.flush(); assert.equal(h.http.length, count);
   release(); await h.flush();
   assert.deepEqual(values(h), before);

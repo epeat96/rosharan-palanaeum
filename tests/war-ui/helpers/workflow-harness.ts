@@ -214,7 +214,7 @@ export function harness(options: {importOnly?:boolean; resolveSource?:()=>Promis
     holdReport(name: string) { heldReport = name; }, releaseReport() { heldReport = undefined; releaseReport?.(); },
     draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
     input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
-    amount(value: string) { find('input', node => node.props.className?.includes('w-28')).onChange({ target: { value } }); render(); },
+    amount(value: string) { find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).onChange({ target: { value } }); render(); },
     budget(value: string) { find('input', node => node.props.placeholder === '0').onChange({ target: { value } }); render(); },
   };
 }

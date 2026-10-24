@@ -310,6 +310,21 @@ body { min-width: 0; }
 .war-accolades-action { order: 2; flex: 1 1 10rem; }
 .war-section-target { scroll-margin-block-start: 8.5rem; }
 .war-section-target:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 4px; }
+
+/* Fixed columns and a reserved bonus slot keep payout rows still while editing. */
+.payout-table { table-layout: fixed; min-width: 58rem; }
+.payout-table .payout-include-column { width: 3.75rem; }
+.payout-table .payout-member-column { width: 9.5rem; }
+.payout-table .payout-shares-column { width: 6.5rem; }
+.payout-table .payout-actions-column { width: 13rem; }
+.payout-table :is(th, td) { vertical-align: middle; }
+.payout-money-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.payout-base-field { display: flex; flex-direction: column; min-width: 0; gap: .5rem; font-size: .75rem; }
+.payout-base-field > span { display: flex; align-items: center; min-height: 2.75rem; }
+.payout-bonus-slot { min-height: 2.75rem; }
+.archive-payout-panel .payout-include { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; cursor: pointer; }
+.archive-payout-panel .payout-bonus-toggle { min-height: 2.75rem; cursor: pointer; }
+.archive-payout-panel .checkbox { width: 1.25rem; height: 1.25rem; min-width: 1.25rem; min-height: 1.25rem; flex: none; }
 @media (min-width: 640px) {
   .war-disclosure > summary, .war-disclosure-body { padding: 1.25rem; }
   .war-section-target { scroll-margin-block-start: 5.5rem; }

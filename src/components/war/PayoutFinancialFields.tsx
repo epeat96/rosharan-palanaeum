@@ -33,7 +33,7 @@ export function PayoutFinancialFields({ idPrefix, values, onChange, factionId, d
   </fieldset>;
 }
 
-export function PayoutBonusField({ idPrefix, member, receivesBonus, bonusInput, onToggle, onChange, disabled = false }: {
+export function PayoutBonusField({ idPrefix, member, receivesBonus, bonusInput, onToggle, onChange, disabled = false, reserveSpace = false }: {
   idPrefix: string;
   member: string;
   receivesBonus: boolean;
@@ -41,18 +41,21 @@ export function PayoutBonusField({ idPrefix, member, receivesBonus, bonusInput, 
   onToggle: () => void;
   onChange: (value: string) => void;
   disabled?: boolean;
+  reserveSpace?: boolean;
 }) {
-  return <div className="flex min-w-0 flex-col gap-2 text-xs">
-    <label htmlFor={`${idPrefix}-bonus-enabled`} className="flex items-center gap-2">
+  return <div className="payout-bonus-control flex min-w-0 flex-col gap-2 text-xs">
+    <label htmlFor={`${idPrefix}-bonus-enabled`} className="payout-bonus-toggle flex items-center gap-2">
       <input id={`${idPrefix}-bonus-enabled`} type="checkbox" className="checkbox checkbox-primary checkbox-sm"
         aria-label={`Receives bonus for ${member}`} checked={receivesBonus} disabled={disabled} onChange={onToggle} />
       <span>Receives bonus</span>
     </label>
+    <div className={reserveSpace ? 'payout-bonus-slot' : undefined}>
     {receivesBonus && <label htmlFor={`${idPrefix}-bonus-cash`} className="flex min-w-0 flex-col gap-1">
-      <span>Bonus cash ($)</span>
+      <span className={reserveSpace ? 'sr-only' : undefined}>Bonus cash ($)</span>
       <PayoutNumberInput id={`${idPrefix}-bonus-cash`} aria-label={`Bonus cash for ${member}`}
         aria-invalid={invalidInput(bonusInput) || undefined} className="input input-bordered input-sm w-full text-right"
         value={bonusInput} disabled={disabled} onChange={onChange} />
     </label>}
+    </div>
   </div>;
 }

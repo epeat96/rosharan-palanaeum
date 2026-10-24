@@ -729,7 +729,12 @@ export default function WarReport() {
     return source;
   }, [resolveTimes, reportSource]);
   const isRunning = importBusy;
-  const controlsLocked = isRunning || loadingReport || isSaving;
+  const refreshingPermissions = permissionsStatus === "loading" && sessionIdentity !== null;
+  // Keep the last verified layout while checking access. Permission refs and
+  // handlers remain revoked; replacing the page would clamp the scroll offset.
+  const showManagement = canManageReports || (refreshingPermissions && priorManagement.current);
+  const showVerifiedLayout = permissionsStatus === "ready" || refreshingPermissions;
+  const controlsLocked = isRunning || loadingReport || isSaving || permissionsStatus !== "ready";
   const payoutEntry = reportIdentity
     ? payoutCache.current.get(reportIdentity)
     : undefined;
@@ -771,9 +776,9 @@ export default function WarReport() {
       : null;
 
   return (
-    <div className="space-y-6 min-w-0">
+    <div className="war-report space-y-6 min-w-0" aria-busy={permissionsStatus === "loading" || undefined}>
       {permissionsStatus === "loading" && (
-        <p role="status">Checking report permissions…</p>
+        <p role="status" className={refreshingPermissions ? "sr-only" : undefined}>Checking report permissions…</p>
       )}
       {permissionsStatus === "error" && (
         <div role="alert" className="theme-status alert alert-warning">
@@ -790,12 +795,12 @@ export default function WarReport() {
         </div>
       )}
 
-      {permissionsStatus === "ready" && <details id="war-report-history" tabIndex={-1}
-        className="war-disclosure theme-panel war-section-target" open={!canManageReports}>
+      {showVerifiedLayout && <details id="war-report-history" tabIndex={-1}
+        className="war-disclosure theme-panel war-section-target" open={!showManagement}>
         <summary><span className="war-disclosure-title">Saved reports</span><span className="war-disclosure-hint">Open a previous war · read-only results and accolades</span></summary>
         <div className="war-disclosure-body"><ReportHistory
         key={`history:${sessionEpoch}`}
-        canManage={canManageReports}
+        canManage={showManagement}
         disabled={controlsLocked}
         onLoad={loadSavedReport}
         refreshKey={historyRefresh}
@@ -803,7 +808,7 @@ export default function WarReport() {
         isOriginCurrent={isArchiveOriginCurrent}
       /></div></details>}
 
-      {canManageReports && permissionsStatus === "ready" && <>
+      {showManagement && showVerifiedLayout && <>
       <section className="theme-panel theme-panel-body space-y-4 min-w-0" aria-labelledby="war-controls-heading">
         <div className="space-y-2">
           <h2 id="war-controls-heading" className="theme-section-title">1. Choose a war</h2>
@@ -855,7 +860,7 @@ export default function WarReport() {
         resolveSource={resolveImportSource}
         identityKey={sessionIdentity}
         isIdentityCurrent={isIdentityCurrent}
-        disabled={loadingReport || isSaving || Boolean(rangeError)}
+        disabled={loadingReport || isSaving || Boolean(rangeError) || permissionsStatus !== "ready"}
         onBusyChange={setImportBusy}
       />
       <section
@@ -871,7 +876,7 @@ export default function WarReport() {
         </p>
         <button
           className="btn btn-primary min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-          disabled={loadingReport || isSaving || Boolean(rangeError)}
+          disabled={loadingReport || isSaving || Boolean(rangeError) || permissionsStatus !== "ready"}
           onClick={() => loadReport()}
         >
           {loadingReport ? "Loading Report…" : "Load Report"}
@@ -923,7 +928,7 @@ export default function WarReport() {
             </p>
             {report.report?.trust === "legacy-unverified" && <p>Legacy report · read-only for all ranks.</p>}
             <details id="war-report-advanced" className="war-disclosure war-disclosure-inset">
-              <summary><span className="war-disclosure-title">Advanced report tools</span><span className="war-disclosure-hint">{canManageReports ? "Report details, raw data and version management" : "Report details"}</span></summary>
+              <summary><span className="war-disclosure-title">Advanced report tools</span><span className="war-disclosure-hint">{showManagement ? "Report details, raw data and version management" : "Report details"}</span></summary>
               <div className="war-disclosure-body space-y-4">
             {currentSaved && (
               <p className="text-sm break-all">
@@ -932,14 +937,14 @@ export default function WarReport() {
               </p>
             )}
                 {report.provenance && <p className="text-sm theme-muted">Snapshot trust: {report.report?.trust ?? report.provenance.trust ?? "unverified"}</p>}
-                {canManageReports && <>
+                {showManagement && <>
                   <div className="theme-actions flex flex-wrap gap-3" role="group" aria-label="Report view">
-                    <button className="btn min-h-11 h-auto whitespace-normal" aria-pressed={viewMode === "summary"} onClick={() => setViewMode("summary")}>Summary</button>
-                    <button className="btn min-h-11 h-auto whitespace-normal" aria-pressed={viewMode === "raw"} onClick={() => setViewMode("raw")}>Raw Data</button>
+                    <button className="btn min-h-11 h-auto whitespace-normal" disabled={controlsLocked} aria-pressed={viewMode === "summary"} onClick={() => setViewMode("summary")}>Summary</button>
+                    <button className="btn min-h-11 h-auto whitespace-normal" disabled={controlsLocked} aria-pressed={viewMode === "raw"} onClick={() => setViewMode("raw")}>Raw Data</button>
                   </div>
                   {viewMode === "raw" && <RawEventsPanel key={reportSource ? `${reportSource.from}:${reportSource.to}` : "unknown"} source={reportSource} />}
                 </>}
-            {canManageReports && report.report?.trust !== "legacy-unverified" &&
+            {showManagement && report.report?.trust !== "legacy-unverified" &&
               currentSaved &&
               reportSource &&
               !historicalRevision && (
@@ -966,7 +971,7 @@ export default function WarReport() {
               )}
               </div>
             </details>
-            {canManageReports && report.report?.trust !== "legacy-unverified" &&
+            {showManagement && report.report?.trust !== "legacy-unverified" &&
               report.snapshotToken &&
               !historicalRevision && (
                 <div className="space-y-2">
@@ -982,7 +987,7 @@ export default function WarReport() {
                         setSaveNameInput(e.target.value);
                         setSaveConflict(null);
                       }}
-                      disabled={isSaving}
+                      disabled={controlsLocked}
                     />
                   </label>
                   <button
@@ -991,7 +996,7 @@ export default function WarReport() {
                       saveReport(versionOrigin ? "version" : "create")
                     }
                     disabled={
-                      isSaving ||
+                      controlsLocked ||
                       isRunning ||
                       loadingReport ||
                       !saveNameInput.trim()
@@ -1065,6 +1070,7 @@ export default function WarReport() {
               key={reportIdentity ?? "live"}
               report={report}
               canManagePayouts={canManagePayouts}
+              permissionsPending={refreshingPermissions}
               reportName={currentReportName}
               savedReport={currentSaved ? { reportId: currentSaved.id, expectedReportRevision: currentSaved.revision } : undefined}
               reportIdentity={reportIdentity ?? undefined}
@@ -1081,7 +1087,7 @@ export default function WarReport() {
           saved history.
         </p>
       )}
-      {canManageReports && (
+      {showManagement && (
         <details id="war-data-tools" className="war-disclosure theme-panel">
           <summary><span className="war-disclosure-title">Advanced data tools</span><span className="war-disclosure-hint">Remove imported source data · saved reports are retained</span></summary>
           <div className="war-disclosure-body"><RawDataDangerZone

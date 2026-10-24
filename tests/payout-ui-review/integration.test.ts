@@ -154,7 +154,7 @@ function harness() {
     holdReport(name: string) { heldReport = name; }, releaseReport() { heldReport = undefined; releaseReport?.(); },
     draft() { delete reports.A.payout; }, paid() { reports.A.payout = plan(10, true); },
     input(id: string, value: string) { find('input', node => node.props.id === id).onChange({ target: { value } }); render(); },
-    amount(value: string) { find('input', node => node.props.className?.includes('w-28')).onChange({ target: { value } }); render(); },
+    amount(value: string) { find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).onChange({ target: { value } }); render(); },
     budget(value: string) { find('input', node => node.props.placeholder === '0').onChange({ target: { value } }); render(); },
   };
 }
@@ -256,7 +256,7 @@ for (const mode of ['500', 'network'] as const) {
     assert.ok(h.links().every(link => !link.href));
     await h.click('A');
     assert.equal(h.find('input', node => node.props.placeholder === '0').value, '10', 'same-report no-commit reload preserves draft');
-    assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '10');
+    assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '10');
     h.recover(); await h.click('✅ Accept Payout');
     assert.ok(h.links().every(link => link.href?.includes('money=10')));
   });
@@ -284,10 +284,10 @@ test('same-report reconciliation preserves manual budget/amount edits but change
   const h = harness(); h.draft(); await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
   h.fail('network', false); await h.click('✅ Accept Payout'); await h.click('A');
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '12');
-  assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '9');
+  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '9');
   h.reports.A.attacks.members[0].effectiveShares = 2; await h.click('A');
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '');
-  assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '0');
+  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '0');
 });
 
 test('uncertain A draft never follows a different unaccepted report identity', async () => {
@@ -295,7 +295,7 @@ test('uncertain A draft never follows a different unaccepted report identity', a
   await h.flush(); await h.click('A'); h.budget('12'); await h.click('🔄 Recalculate'); h.amount('9');
   h.fail('network', false); await h.click('✅ Accept Payout'); await h.click('B');
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '');
-  assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '0');
+  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '0');
 });
 
 
@@ -381,7 +381,7 @@ for (const status of [400, 403]) test(`known ${status} refusal releases pending 
   assert.equal(h.summary().payoutPending, true); h.release(); await pending; await h.flush();
   assert.equal(h.summary().payoutPending, false); assert.equal(h.summary().payoutRequiresReload, false);
   assert.equal(h.find('input', node => node.props.placeholder === '0').value, '12');
-  assert.equal(h.find('input', node => node.props.className?.includes('w-28')).value, '9');
+  assert.equal(h.find('input', node => node.props['aria-label']?.startsWith('Amount ($) for ')).value, '9');
   assert.equal(h.button('Retry Accept Payout').disabled, false);
   h.recover(); await h.click('Retry Accept Payout'); assert.equal(h.requests.length, 2);
 });
@@ -483,7 +483,7 @@ test('actual parent/Summary/Panel sends displayed saved UUID and report revision
   assert.equal(h.requests[0].expectedRevision,undefined,'recipient revision is not the report revision');
   assert.equal(h.summary().payoutRequiresReload,true); assert.equal(h.button('Retry Accept Payout').disabled,true);
   assert.equal(h.find('input',node=>node.props.placeholder==='0').value,'12');
-  assert.equal(h.find('input',node=>node.props.className?.includes('w-28')).value,'9');
+  assert.equal(h.find('input',node=>node.props['aria-label']?.startsWith('Amount ($) for ')).value,'9');
   assert.ok(h.links().every(link=>!link.href));
   h.recover(); await h.click('A'); await h.click('✅ Accept Payout');
   assert.equal(h.requests[1].reportId,h.savedIds.A); assert.equal(h.requests[1].expectedReportRevision,2);

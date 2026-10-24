@@ -12,6 +12,7 @@ import type { MemberAttackMetrics, ReportMeta, PayoutRow, PayoutPlan } from './t
 
 interface PayoutPanelProps {
   canManage?: boolean;
+  permissionsPending?: boolean;
   readOnly?: boolean;
   members: MemberAttackMetrics[];
   meta: ReportMeta;
@@ -56,7 +57,7 @@ function CashDraftInput({
     onChange={onChange} disabled={disabled} className={className} placeholder={placeholder} />;
 }
 
-export const PayoutPanel = ({ canManage, readOnly = false, members, meta, reportName, initialPayout, reportIdentity, savedReport, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
+export const PayoutPanel = ({ canManage, permissionsPending = false, readOnly = false, members, meta, reportName, initialPayout, reportIdentity, savedReport, payoutRequiresReload = false, payoutPending = false, onPayoutBegin, onPayoutChange }: PayoutPanelProps) => {
   const panelId = useId();
   const helpId = `${panelId}-help`;
   const statusId = `${panelId}-status`;
@@ -94,11 +95,14 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
   const [reloadRequired, setReloadRequired] = useState(payoutRequiresReload);
   const paymentStateStale = reloadRequired || payoutRequiresReload;
   const mutationGate = useRef(createPayoutMutationGate());
-  const busy = payoutPending || isSaving || pendingMember !== null;
+  const busy = permissionsPending || payoutPending || isSaving || pendingMember !== null;
   const [canManagePayouts, setCanManagePayouts] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const capabilityAttempt = useRef(0);
   allowed.current = !readOnly && (canManage ?? canManagePayouts);
+  const lastEditorAllowed = useRef(false);
+  if (!permissionsPending) lastEditorAllowed.current = allowed.current;
+  const showEditor = allowed.current || (permissionsPending && lastEditorAllowed.current && !readOnly);
   const verifyCapability = useCallback(async () => {
     const attempt = ++capabilityAttempt.current;
     if (canManage !== undefined || readOnly) { setPermissionStatus('ready'); return; }
@@ -283,22 +287,26 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
   const remainder = budget - totalAmount;
   const validBudget = Boolean(preview) && !financialError;
 
-  const memberFinancialFields = (row: PayoutRow, layout: string) => {
+  const memberBonusField = (row: PayoutRow, layout: string) => {
     if (isSaved && !financial) return null;
     const draft = bonusDrafts[row.memberId] ?? { enabled: false, cash: '0' };
-    return <div className="mt-2 min-w-0 space-y-2 text-left">
-      <PayoutBonusField idPrefix={`${panelId}-${layout}-${row.memberId}`} member={row.member}
+    return <PayoutBonusField idPrefix={`${panelId}-${layout}-${row.memberId}`} member={row.member} reserveSpace={layout === 'desktop'}
         receivesBonus={isSaved ? (row.receivesBonus ?? false) : draft.enabled}
         bonusInput={isSaved ? String(row.bonusCash ?? 0) : draft.cash} disabled={isSaved || busy || !row.enabled}
         onToggle={() => setBonusDrafts(previous => ({ ...previous, [row.memberId]: { enabled: !draft.enabled, cash: '0' } }))}
-        onChange={cash => setBonusDrafts(previous => ({ ...previous, [row.memberId]: { ...draft, cash } }))} />
+        onChange={cash => setBonusDrafts(previous => ({ ...previous, [row.memberId]: { ...draft, cash } }))} />;
+  };
+  const memberFinancialFields = (row: PayoutRow, layout: string) => {
+    if (isSaved && !financial) return null;
+    return <div className="mt-2 min-w-0 space-y-2 text-left">
+      {memberBonusField(row, layout)}
       <p className="text-xs theme-text-muted">Base: {payoutCashText(row.baseAmountCash ?? 0)} · Bonus: {payoutCashText(row.bonusCash ?? 0)} · Total: {payoutCashText(row.amount)}</p>
     </div>;
   };
 
   const savedAllocated = initialPayout?.distribution.reduce((sum, row) => sum + row.amount, 0) ?? 0;
-  if (!allowed.current) return (
-    <div className="theme-panel archive-payout-panel p-4 mt-6 theme-data">
+  if (!showEditor) return (
+    <div className="theme-panel archive-payout-panel p-4 mt-6 theme-data" aria-busy={permissionsPending || undefined}>
       <h3 className="font-['Cinzel',serif] text-primary mb-4"><Icon name="coins" /> Payout Distribution</h3>
       <p role="status" className="text-sm theme-text-muted">{readOnly ? 'Legacy report: read-only for all ranks.' : canManage === false ? 'Saved payout outcomes · read-only.' : permissionStatus === 'loading' ? 'Checking payout permissions…' : permissionStatus === 'error' ? 'Payout permissions could not be verified.' : 'Commander rank or above required to manage payouts.'}</p>
       {permissionStatus === 'error' && <button className="btn btn-sm btn-ghost" onClick={verifyCapability}>Retry permissions</button>}
@@ -315,7 +323,7 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
   );
 
   return (
-    <div className="theme-panel archive-payout-panel p-4 mt-6 theme-data">
+    <div className="theme-panel archive-payout-panel p-4 mt-6 theme-data" aria-busy={permissionsPending || undefined}>
       <h3 className="font-['Cinzel',serif] text-sm md:text-base tracking-wider uppercase text-primary mb-4">
         <Icon name="coins" /> Payout Distribution
       </h3>
@@ -339,8 +347,9 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
       </div>}
       {/* Desktop view */}
       <div className="hidden md:block overflow-x-auto theme-panel-raised">
-        <table className="table table-sm table-zebra w-full">
+        <table className="payout-table table table-sm table-zebra w-full">
           <caption className="sr-only">Payout distribution. Shares and amounts are editable until acceptance.</caption>
+          <colgroup><col className="payout-include-column" /><col className="payout-member-column" /><col className="payout-shares-column" /><col /><col className="payout-actions-column" /></colgroup>
           <thead>
             <tr>
               <th scope="col" className="w-8"><span className="sr-only">Include member</span></th>
@@ -354,6 +363,7 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
             {rows.map(row => (
               <tr key={row.memberId} className={!row.enabled ? 'opacity-50' : ''}>
                 <td className="w-8">
+                  <label className="payout-include">
                   <input 
                     type="checkbox"
                     aria-label={`Include ${row.member} in payout`}
@@ -362,6 +372,8 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
                     disabled={isSaved || busy}
                     className="checkbox checkbox-primary checkbox-sm cursor-pointer"
                   />
+                  <span className="sr-only">Include {row.member} in payout</span>
+                  </label>
                 </td>
                 <td className={!row.enabled ? 'line-through text-base-content/40' : 'font-medium'}>
                   {row.member} {row.paid && <span className="ml-2 text-success text-xs font-normal">(Paid by {row.paidBy || 'Unknown'})</span>}
@@ -380,17 +392,24 @@ export const PayoutPanel = ({ canManage, readOnly = false, members, meta, report
                     className="input input-bordered input-sm w-20 text-right" 
                   />
                 </td>
-                <td className="text-right">
+                <td>
+                  <div className="payout-money-grid">
+                  <label className="payout-base-field" htmlFor={`${panelId}-desktop-amount-${row.memberId}`}>
+                  <span>Base pay ($)</span>
                   <CashDraftInput
+                    id={`${panelId}-desktop-amount-${row.memberId}`}
                     label={`Amount ($) for ${row.member}`}
                     describedBy={`${helpId} ${statusId}`}
                     invalid={!isSaved && invalidCashDraft(baseOverrides[row.memberId])}
                     value={isSaved ? (row.baseAmountCash ?? row.amount) : (baseOverrides[row.memberId] ?? String(row.baseAmountCash ?? 0))}
                     onChange={(val) => handleAmountChange(row.memberId, val)}
                     disabled={!row.enabled || isSaved || busy}
-                    className="input input-bordered input-sm w-28 text-right"
+                    className="input input-bordered input-sm w-full text-right"
                   />
-                  {memberFinancialFields(row, 'desktop')}
+                  </label>
+                  {memberBonusField(row, 'desktop')}
+                  </div>
+                  {(!isSaved || financial) && <p className="mt-2 text-sm font-semibold tabular-nums">Total: {payoutCashText(row.amount)}</p>}
                 </td>
                 <td className="text-center">
                   {paymentActions(row)}
