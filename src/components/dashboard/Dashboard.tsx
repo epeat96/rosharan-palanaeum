@@ -6,6 +6,7 @@ import { warControlsUrl } from '../../lib/war-controls-state';
 import { DashboardStatus, dashboardUTC } from './DashboardStatus';
 import './dashboard.css';
 import { useSession } from '../../lib/client-session';
+import { familyFactionLabel } from '../../lib/report-faction';
 
 export default function Dashboard({ base = '/' }: { base?: string }) {
   const session = useSession();
@@ -61,7 +62,7 @@ export default function Dashboard({ base = '/' }: { base?: string }) {
       {data && <div className="dashboard-next">
         <section className="theme-panel dashboard-panel" aria-labelledby="dashboard-reports-title"><h3 id="dashboard-reports-title">War &amp; reports</h3>
           <p>View a war or open a saved report.</p><a className="btn btn-primary dashboard-action" href={href('/war')}>Open war reports</a>
-          {data.library.state === 'unavailable' ? <p role="status">Saved reports unavailable. Retry the dashboard.</p> : data.library.reports.length === 0 ? <p>No saved reports for your faction yet.</p> : <ul className="dashboard-links">{data.library.reports.map(report => <li key={report.id}><a href={`${href('/war')}?reportId=${encodeURIComponent(report.id)}`} className="dashboard-link">{report.name}</a>{report.updatedAt !== null && <p className="dashboard-meta">Saved {dashboardUTC(report.updatedAt)}</p>}</li>)}</ul>}
+          {data.library.state === 'unavailable' ? <p role="status">Saved reports unavailable. Retry the dashboard.</p> : data.library.reports.length === 0 ? <p>No saved reports for your faction yet.</p> : <ul className="dashboard-links">{data.library.reports.map(report => <li key={report.id}><p className="dashboard-meta">Family faction: {familyFactionLabel(report)}</p><a href={`${href('/war')}?reportId=${encodeURIComponent(report.id)}`} className="dashboard-link">{report.name}</a>{report.updatedAt !== null && <p className="dashboard-meta">Saved {dashboardUTC(report.updatedAt)}</p>}</li>)}</ul>}
 
         </section>
         <section className="theme-panel dashboard-panel" aria-labelledby="dashboard-guides-title"><h3 id="dashboard-guides-title">Family guides</h3><p>Read the latest shared guides and search the library.</p>
