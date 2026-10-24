@@ -3,8 +3,8 @@ import { authRequestId, requireFreshUserAuth } from '../../lib/auth';
 import { db } from '../../lib/db';
 import { apiError, getCanEditGuides, jsonResponse, serverError, type UserAuth } from '../../lib/permissions';
 import { readJsonBody, RequestBodyError } from '../../lib/request-body';
-import { parseGuideFields, ValidationError, GUIDE_WRITE_MAX_BYTES } from '../../lib/api-validation';
-import { createGuide, updateGuide } from '../../lib/guide-store';
+import { parseGuideFields, ValidationError, GUIDE_WRITE_MAX_BYTES, SMALL_MUTATION_MAX_BYTES } from '../../lib/api-validation';
+import { createGuide, updateGuide, deleteGuide } from '../../lib/guide-store';
 import { recordSecurityEvent } from '../../lib/security-events';
 
 async function save(request: Request, editing: boolean): Promise<Response> {
@@ -49,3 +49,34 @@ async function save(request: Request, editing: boolean): Promise<Response> {
 }
 export const POST: APIRoute = ({ request }) => save(request, false);
 export const PATCH: APIRoute = ({ request }) => save(request, true);
+
+export const DELETE: APIRoute = async ({ request }) => {
+  const requestId = authRequestId(request);
+  let actor: UserAuth | null = null;
+  const finish = async (response: Response) => {
+    await recordSecurityEvent({ event: 'guide', action: 'guide_delete',
+      outcome: response.ok ? 'success' : response.status >= 500 ? 'failure' : 'denied', requestId,
+      ...(actor ? { actorId: actor.id, factionId: actor.factionId } : {}), scope: { type: 'family' } });
+    return response;
+  };
+  const error = (message: string, status: number) => finish(apiError(message, status, requestId));
+  try {
+    actor = await requireFreshUserAuth(request);
+    if (!actor) return error('Sign in again to delete this guide.', 401);
+    if (!await getCanEditGuides(actor)) return error('You do not have permission to delete guides.', 403);
+    const body = await readJsonBody(request, { maxBytes: SMALL_MUTATION_MAX_BYTES, timeoutMs: 10000 });
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return error('Choose a guide to delete.', 400);
+    const { originalSlug, expectedRevision } = body as Record<string, unknown>;
+    if (typeof originalSlug !== 'string' || originalSlug.length > 200
+      || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(originalSlug)
+      || !Number.isSafeInteger(expectedRevision) || Number(expectedRevision) < 1 || Number(expectedRevision) > 2147483647) {
+      return error('Open the latest guide before deleting it.', 400);
+    }
+    const result = await deleteGuide(db, originalSlug, Number(expectedRevision));
+    if (result.kind === 'missing') return error('This guide was already deleted. Return to guides.', 404);
+    if (result.kind === 'conflict') return error('This guide changed. Open the latest guide before deleting it.', 409);
+    return finish(jsonResponse({ success: true }, 200, requestId));
+  } catch (caught) {
+    return caught instanceof RequestBodyError ? error(caught.message, caught.status) : finish(serverError('Delete guide', requestId));
+  }
+};

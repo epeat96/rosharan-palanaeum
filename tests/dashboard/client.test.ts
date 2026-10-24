@@ -13,6 +13,6 @@ test('client requests are base-aware, cookie-only and malformed/error responses 
   await assert.rejects(() => fetchDashboard('/palanaeum/', async (url, options) => {
     assert.equal(url, '/palanaeum/api/dashboard'); assert.equal(options?.credentials, 'same-origin');
     assert.equal(options?.headers, undefined); return Response.json({ nope: true });
-  }), /Invalid/);
+  }), /Cannot load the dashboard/);
   await assert.rejects(() => fetchDashboard('/', async () => new Response('denied', { status: 401 })), error => (error as any).status === 401);
 });

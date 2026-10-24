@@ -4,9 +4,9 @@ export function rosterBase(base: string) { return base.replace(/\/$/, ''); }
 
 export async function checkedRosterJson(response: Response): Promise<unknown> {
   // HTTP status is authoritative, including when a proxy returns HTML instead of JSON.
-  if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.status === 401 ? 'Unauthorized. Please check your authentication.' : 'Request failed. Please retry.'}`);
+  if (!response.ok) throw new Error(response.status === 401 ? 'Sign in again to load this list.' : response.status === 403 ? 'You do not have access to this list.' : response.status === 429 ? 'Too many requests. Wait a minute and try again.' : 'Cannot load this list right now. Please try again.');
   try { return await response.json(); }
-  catch { throw new Error('Invalid server response. Please retry.'); }
+  catch { throw new Error('Cannot read this list. Please try again.'); }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -35,16 +35,17 @@ export async function fetchFactionMembers<T>(faction: RosterFaction, base: strin
     response = await fetcher(`${rosterBase(base)}/api/torn/faction/${faction.id}/members`, {
       credentials: 'same-origin', cache: 'no-store',
     });
-  } catch { throw new Error('Network error fetching roster. Check your connection and retry.'); }
+  } catch { throw new Error('Cannot connect to Torn. Check your connection and try again.'); }
   const data = await checkedRosterJson(response);
   if (isObject(data) && data.error) {
     const error = data.error;
-    if (isObject(error)) throw new Error(`Torn error ${error.code ?? ''}: ${error.error ?? 'Request failed.'}`);
-    throw new Error(`API error: ${String(error)}`);
+    if (isObject(error) && [2, 16].includes(Number(error.code))) throw new Error('Torn rejected this key. Check the key and sign in again.');
+    if (isObject(error) && Number(error.code) === 5) throw new Error('Torn is busy. Wait a minute and try again.');
+    throw new Error('Torn could not load this roster. Check your key permissions and try again.');
   }
   if (!isObject(data) || !Array.isArray(data.members) || !data.members.every(validMember) || data.members.length > 1000
     || new Set(data.members.map(member => member.id)).size !== data.members.length) {
-    throw new Error('Invalid roster response: expected a complete member list. Please retry.');
+    throw new Error('Cannot read the member list. Please try again.');
   }
   return data.members as T[];
 }

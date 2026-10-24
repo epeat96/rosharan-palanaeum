@@ -33,17 +33,17 @@ export function FactionRosterStatus<T>({ factions, retry, disabled = false }: {
   return (
     <div className="mb-5 space-y-3">
       <p role="status" className="text-sm text-base-content/70">
-        {incomplete ? 'Counts are incomplete: some faction rosters are unavailable.'
-          : stale ? 'Counts include stale rosters: some factions could not refresh.'
-          : loading ? 'Refreshing: counts show the last known rosters.' : 'Counts reflect the last successful roster for each faction.'}
+        {incomplete ? 'Some factions could not load. Counts are incomplete.'
+          : stale ? 'Some factions could not refresh. Older counts are shown.'
+          : loading ? 'Refreshing… Older counts are shown.' : 'All factions loaded.'}
       </p>
       <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2" aria-label="Faction roster status">
         {factions.map(f => (
           <li key={f.id} className={`rounded-lg border p-3 text-xs ${f.error ? 'border-warning/50 bg-base-200' : 'border-base-content/10 bg-base-300'}`} aria-busy={f.loading}>
             <p className="font-cinzel text-primary mb-1">{f.name}</p>
-            <p>{f.members.length} known members · {f.loading ? (f.updatedAt ? 'Refreshing' : 'Loading') : f.error ? (f.updatedAt ? 'Stale' : 'Unavailable') : f.updatedAt ? 'Loaded' : 'Waiting'}</p>
+            <p>{f.members.length} members · {f.loading ? (f.updatedAt ? 'Refreshing' : 'Loading') : f.error ? (f.updatedAt ? 'Needs refresh' : 'Unavailable') : f.updatedAt ? 'Loaded' : 'Waiting'}</p>
             <p className="text-base-content/70 mt-1">
-              {f.updatedAt ? <>Last successful fetch: <time dateTime={f.updatedAt.toISOString()}>{f.updatedAt.toLocaleString()}</time></> : 'No successful fetch yet.'}
+              {f.updatedAt ? <>Updated <time dateTime={f.updatedAt.toISOString()}>{f.updatedAt.toLocaleString()}</time></> : 'Not loaded yet.'}
             </p>
             {f.error && <p className="text-warning mt-2" role="alert">{f.error}</p>}
             {f.error && <button type="button" disabled={disabled || f.loading} onClick={() => retry([f.id])} className="btn btn-sm btn-outline mt-2" aria-label={`Retry ${f.name} roster`}>Retry faction</button>}

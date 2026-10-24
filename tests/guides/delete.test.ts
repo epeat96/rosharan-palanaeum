@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+import ts from 'typescript';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import * as store from '../../src/lib/guide-store';
+import * as validation from '../../src/lib/api-validation';
+import * as bodyReader from '../../src/lib/request-body';
+
+function handler(options: { authenticated?: boolean; allowed?: boolean; result?: string; fail?: boolean } = {}) {
+  const calls: unknown[][] = [], events: any[] = [];
+  const actor = { id: 123, name: 'Editor', factionId: 55523 };
+  const module = { exports: {} as any }, localRequire = createRequire(import.meta.url);
+  const source = readFileSync(new URL('../../src/pages/api/guides.ts', import.meta.url), 'utf8');
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  const response = (data: unknown, status = 200, id = 'request-fixture') => Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Request-Id': id } });
+  vm.runInNewContext(compiled, { module, exports: module.exports, Response, Request, console,
+    require: (path: string) => path === '../../lib/auth' ? {
+      authRequestId: () => 'request-fixture', requireFreshUserAuth: async () => options.authenticated === false ? null : actor,
+    } : path === '../../lib/db' ? { db: 'synthetic-db' } : path === '../../lib/permissions' ? {
+      getCanEditGuides: async (user: unknown) => { assert.equal(user, actor); return options.allowed !== false; },
+      apiError: (error: string, status: number, id: string) => response({ error }, status, id),
+      jsonResponse: response, serverError: (_operation: string, id: string) => response({ error: 'Please try again.' }, 500, id),
+    } : path === '../../lib/request-body' ? bodyReader : path === '../../lib/api-validation' ? validation : path === '../../lib/guide-store' ? {
+      deleteGuide: async (...args: unknown[]) => { calls.push(args); if (options.fail) throw new Error('private database details'); return { kind: options.result ?? 'deleted' }; },
+    } : path === '../../lib/security-events' ? { recordSecurityEvent: async (event: unknown) => { events.push(event); } } : localRequire(path),
+  });
+  const run = async (payload: unknown, headers: Record<string, string> = {}) => {
+    assert.equal(typeof module.exports.DELETE, 'function', 'guides must expose DELETE');
+    return module.exports.DELETE({ request: new Request('https://fixture.test/api/guides', {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof payload === 'string' ? payload : JSON.stringify(payload),
+    }) });
+  };
+  return { run, calls, events };
+}
+const payload = { originalSlug: 'shared-guide', expectedRevision: 3 };
+test('guide deletion requires fresh sign-in and guide-edit permission before reading the body', async () => {
+  for (const [options, status] of [[{ authenticated: false }, 401], [{ allowed: false }, 403]] as const) {
+    const h = handler(options), response = await h.run('{');
+    assert.equal(response.status, status); assert.equal(h.calls.length, 0);
+    assert.equal(h.events[0].action, 'guide_delete'); assert.equal(h.events[0].outcome, 'denied');
+  }
+});
+test('guide deletion validates and bounds the exact guide and version before any delete', async () => {
+  for (const value of ['{', null, [], {}, { ...payload, originalSlug: '../other' }, { ...payload, originalSlug: '' },
+    ...[null, '3', 0, -1, 1.5, Number.MAX_SAFE_INTEGER].map(expectedRevision => ({ ...payload, expectedRevision }))]) {
+    const h = handler(); assert.equal((await h.run(value)).status, 400); assert.equal(h.calls.length, 0);
+  }
+  const h = handler(); assert.equal((await h.run(payload, { 'Content-Length': '20000' })).status, 413); assert.equal(h.calls.length, 0);
+});
+test('authorized deletion passes only validated identity/version and records the verified actor', async () => {
+  const h = handler(), response = await h.run({ ...payload, actorId: 999, factionId: 1 });
+  assert.equal(response.status, 200); assert.equal((await response.json()).success, true);
+  assert.deepEqual(h.calls, [['synthetic-db', 'shared-guide', 3]]);
+  assert.equal(h.events[0].actorId, 123); assert.equal(h.events[0].factionId, 55523); assert.equal(h.events[0].scope.type, 'family');
+  assert.equal(h.events[0].outcome, 'success'); assert.equal(h.events[0].requestId, response.headers.get('X-Request-Id'));
+});
+test('changed and missing guides are not reported as deleted; database errors stay private', async () => {
+  for (const [options, status] of [[{ result: 'conflict' }, 409], [{ result: 'missing' }, 404], [{ fail: true }, 500]] as const) {
+    const h = handler(options), response = await h.run(payload);
+    assert.equal(response.status, status); assert.doesNotMatch(await response.text(), /private database/);
+    assert.equal(h.events[0].outcome, status === 500 ? 'failure' : 'denied');
+  }
+});
+test('store deletes only the requested guide version and classifies concurrent changes safely', async () => {
+  const remove = (store as any).deleteGuide;
+  assert.equal(typeof remove, 'function', 'store must provide revision-checked deletion');
+  const dialect = new PgDialect();
+  for (const [deleted, existing, expected] of [[true, null, 'deleted'], [false, { revision: 4 }, 'conflict'], [false, null, 'missing']] as const) {
+    const statements: any[] = [];
+    const db = {
+      delete: () => ({ where: (condition: any) => { statements.push(dialect.sqlToQuery(condition)); return { returning: async () => deleted ? [{ slug: 'shared-guide' }] : [] }; } }),
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => existing ? [existing] : [] }) }) }),
+    };
+    assert.equal((await remove(db, 'shared-guide', 3)).kind, expected);
+    assert.deepEqual(statements[0].params, ['shared-guide', 3]);
+    assert.match(statements[0].sql, /"guides"\."slug".*and.*"guides"\."revision"/);
+  }
+});

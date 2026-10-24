@@ -17,13 +17,13 @@ const variant = route.kind === 'war' && reportId && reportId.length <= 200
   <script is:inline src={presentationUrl}></script>
   <div data-page-placeholder>
     <div class="page-loading-status" role="status" aria-live="polite">
-      <span>Preparing the archives…</span>
+      <span>Loading page…</span>
       <button class="btn btn-ghost min-h-11" type="button" data-loading-continue>Show available content</button>
     </div>
     <PageSkeleton kind={route.kind} variant={variant} shape={shape} />
   </div>
   <div class="page-loading-recovery" data-loading-recovery role="status">
-    <p>Some initial checks are taking longer than expected. Available content is shown.</p>
+    <p>This page is taking longer to load. You can use what is ready.</p>
     <a class="btn min-h-11" href={Astro.url.pathname + Astro.url.search}>Reload page</a>
   </div>
   <div data-page-content><slot /></div>

@@ -100,7 +100,7 @@ export default function EffectsExperience({ basePath = import.meta.env.BASE_URL 
       Effects: <span className="effects-switch-state" aria-hidden="true"><span className="effects-state-on">On</span><span className="effects-state-off">Off</span></span>
     </button>
     <span role="status" className={snapshot.persistenceError ? 'effects-feedback' : 'effects-sr-only'}>
-      {snapshot.persistenceError ? 'Effects apply to this page but could not be saved. You may be asked again on another page.' : ready ? `Effects ${on ? 'on' : 'off'}.` : ''}
+      {snapshot.persistenceError ? 'Your effects choice could not be saved. You may be asked again.' : ready ? `Effects ${on ? 'on' : 'off'}.` : ''}
     </span>
     <dialog ref={dialogRef} className="effects-dialog" aria-labelledby="effects-title" aria-describedby="effects-description"
       onCancel={event => { event.preventDefault(); store.choose('off'); }} onClose={dismissed}
@@ -112,11 +112,11 @@ export default function EffectsExperience({ basePath = import.meta.env.BASE_URL 
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }}>
       <button className="effects-close" type="button" aria-label="Close effects prompt" onClick={() => store.choose('off')}>×</button>
-      <h2 id="effects-title">Enable atmospheric effects?</h2>
-      <p id="effects-description">Add subtle dust, embers, interface motion, and a custom targeting cursor. Change this anytime.</p>
-      {environment.reduced && <p className="effects-reduced-note">Movement is suppressed by your device’s reduced motion preference.</p>}
+      <h2 id="effects-title">Turn on effects?</h2>
+      <p id="effects-description">Add floating dust, sparks, motion and a special pointer. Change this anytime.</p>
+      {environment.reduced && <p className="effects-reduced-note">Motion stays off because of your device settings.</p>}
       <div className="effects-actions">
-        <button type="button" className="effects-enable" onClick={() => store.choose('on')}>Enable effects</button>
+        <button type="button" className="effects-enable" onClick={() => store.choose('on')}>Turn on effects</button>
         <button ref={offRef} type="button" onClick={() => store.choose('off')}>Keep effects off</button>
       </div>
     </dialog>

@@ -22,6 +22,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
   const [storageError, setStorageError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [success, setSuccess] = useState('');
@@ -41,16 +42,18 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
   const previewGeneration = useRef(0);
   const draftCheckedRef = useRef(false);
   const recoveryPending = useRef(false);
-  const pendingMutation = useRef<object | null>(null);
+  const pendingMutation = useRef<{ kind: 'save' | 'delete' } | null>(null);
 
   const identityCurrent = (generation: number) => mounted.current && !switched.current && generation === identityGeneration.current;
   const operationCurrent = (identity: number, operation: number) => identityCurrent(identity) && operation === operationGeneration.current;
   const invalidateOperations = () => {
     operationGeneration.current++; previewGeneration.current++;
-    setLoading(false); setPreviewing(false);
+    setLoading(false); setDeleting(false); setPreviewing(false);
     if (pendingMutation.current) {
       // Ignoring a response cannot undo a mutation that reached the server.
-      setSaveUncertainty('A save request was already sent and may have completed. Check the published guide before retrying.');
+      setSaveUncertainty(pendingMutation.current.kind === 'delete'
+        ? 'Your guide may have been deleted. Check the guide library before trying again.'
+        : 'Your guide may have been saved. Check the published guide before trying again.');
       pendingMutation.current = null;
     }
   };
@@ -70,7 +73,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
         current.current.expectedRevision, current.current.data, lastEditedAt.current)));
       else localStorage.removeItem(key);
       setStorageError('');
-    } catch { setStorageError('Draft storage is unavailable. Keep this page open or copy your work before leaving.'); }
+    } catch { setStorageError('Cannot save your draft in this browser. Keep this page open or copy your work before leaving.'); }
   };
   const clearStored = (all = false) => {
     try { if (all) pruneGuideDrafts(localStorage, base, null); else localStorage.removeItem(key); }
@@ -98,7 +101,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
           pruneGuideDrafts(localStorage, base, owner);
           const draft = readGuideDraft(localStorage.getItem(key), owner, originalSlug);
           recoveryPending.current = !!draft; setRecovery(draft);
-        } catch { setStorageError('Draft storage is unavailable. Keep this page open or copy your work before leaving.'); }
+        } catch { setStorageError('Cannot save your draft in this browser. Keep this page open or copy your work before leaving.'); }
         draftCheckedRef.current = true; setDraftChecked(true);
       }
       setIdentity('ready'); return true;
@@ -165,7 +168,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
     const verification = verify();
     const identity = identityGeneration.current, operation = operationGeneration.current;
     const currentSubmit = () => operationCurrent(identity, operation);
-    const mutation = {};
+    const mutation = { kind: 'save' as const };
     setError(''); setLoading(true);
     try {
       if (!await verification || !currentSubmit()) return;
@@ -188,31 +191,68 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
       if (!currentSubmit()) return;
       if (pendingMutation.current === mutation) {
         pendingMutation.current = null;
-        setSaveUncertainty('A save request was already sent and may have completed. Check the published guide before retrying.');
+        setSaveUncertainty('Your guide may have been saved. Check the published guide before trying again.');
       }
       setError(err instanceof Error ? err.message : 'Save failed. Your draft is kept.');
     }
     finally { if (currentSubmit()) setLoading(false); }
   };
+  const remove = async () => {
+    if (!editing || identity !== 'ready' || loading || recovery
+      || !window.confirm('Delete this guide for everyone? This cannot be undone. Any unsaved changes will be lost.')) return;
+    const verification = verify();
+    const verifiedIdentity = identityGeneration.current, operation = operationGeneration.current;
+    const currentDelete = () => operationCurrent(verifiedIdentity, operation);
+    const mutation = { kind: 'delete' as const };
+    setError(''); setSaveUncertainty(''); setLoading(true); setDeleting(true);
+    try {
+      if (!await verification || !currentDelete()) return;
+      pendingMutation.current = mutation;
+      const response = await fetch(warControlsUrl(base, '/api/guides'), {
+        method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ originalSlug, expectedRevision }),
+      });
+      if (!currentDelete()) return;
+      const result = await response.json();
+      if (!currentDelete()) return;
+      if (!response.ok) {
+        pendingMutation.current = null;
+        if (response.status === 401) setIdentity('expired');
+        if (response.status === 403) setIdentity('denied');
+        throw new Error(result.error || 'Cannot delete this guide. Please try again.');
+      }
+      if (result.success !== true) throw new Error('Deletion was not confirmed. Check the guide library before trying again.');
+      pendingMutation.current = null;
+      saved.current = true; clearStored();
+      window.location.assign(warControlsUrl(base, '/'));
+    } catch (err) {
+      if (!currentDelete()) return;
+      if (pendingMutation.current === mutation) {
+        pendingMutation.current = null;
+        setSaveUncertainty('Your guide may have been deleted. Check the guide library before trying again.');
+      }
+      setError(err instanceof Error ? err.message : 'Cannot delete this guide. Please try again.');
+    } finally { if (currentDelete()) { setLoading(false); setDeleting(false); } }
+  };
   const locked = identity !== 'ready' || !draftChecked || !!recovery || loading;
   return (
     <div className="theme-panel card bg-base-100 border border-base-content/10 p-4 sm:p-6 max-w-4xl mx-auto">
       <h1 className="text-2xl font-bold mb-6 text-primary">{editing ? 'Edit Guide' : 'Create Guide'}</h1>
-      <p className="text-sm mb-4">Drafts are saved in this browser for 24 hours after your last edit, for your verified account only.
-        Use Clear browser drafts before leaving a shared device. Session expiry keeps your draft; explicit sign out clears it when this editor is open.</p>
-      {identity === 'checking' && <p role="status">Checking your session…</p>}
-      {identity === 'expired' && <p role="alert">Your session expired. Sign in with the same account, then return to this editor to recover your draft.{' '}
+      <p className="text-sm mb-4">Your draft stays in this browser for 24 hours after your last edit.
+        On a shared device, clear browser drafts before leaving. Signing out with this editor open clears drafts. An expired sign-in keeps them.</p>
+      {identity === 'checking' && <p role="status">Checking sign-in…</p>}
+      {identity === 'expired' && <p role="alert">Sign in again with the same account to recover your draft.{' '}
         <a className="link" href={warControlsUrl(base, `/login?reauth=1&returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}>Sign in to continue</a></p>}
       {identity === 'changed' && <p role="alert">A different account is signed in. Browser drafts were cleared. Reload to continue as that account.</p>}
-      {identity === 'denied' && <p role="alert">Your account no longer has permission to edit guides. Your draft is kept for recovery if access is restored.</p>}
-      {identity === 'unavailable' && <p role="alert">Session verification is unavailable. Your draft is kept. <button className="btn min-h-11" onClick={() => window.location.reload()}>Retry session check</button></p>}
+      {identity === 'denied' && <p role="alert">You no longer have permission to edit guides. Your draft is kept in case you get access again.</p>}
+      {identity === 'unavailable' && <p role="alert">Cannot check your sign-in. Your draft is kept. <button className="btn min-h-11" onClick={() => window.location.reload()}>Check sign-in again</button></p>}
       {storageError && <p role="alert">{storageError}</p>}
       {saveUncertainty && <p role="alert">{saveUncertainty}</p>}
       {error && <p role="alert" className="theme-status alert alert-error my-4">{error}{editing && <a className="link" href={warControlsUrl(base, `/guides/${originalSlug}/edit`)}>Open latest editor</a>}</p>}
       {success && <p role="status">{success}</p>}
       {recovery && <section aria-label="Draft recovery" className="my-4">
         <p>Unfinished draft from {new Date(recovery.savedAt).toLocaleString()}. Recover it or discard it before editing.
-          {editing && recovery.expectedRevision !== initialData?.revision && ' The published guide has changed. Recovery keeps the old revision so saving cannot overwrite newer work.'}</p>
+          {editing && recovery.expectedRevision !== initialData?.revision && ' The published guide has changed. Check the latest guide before saving your draft.'}</p>
         <div className="theme-actions flex flex-wrap gap-3 my-3">
           <button className="btn min-h-11" onClick={() => { recoveryPending.current = false; lastEditedAt.current = recovery.savedAt; setFields(recovery.fields); setTagsText(recovery.fields.tags.join(', ')); setExpectedRevision(recovery.expectedRevision); setRecovery(null); }}>Recover draft</button>
           <button className="btn min-h-11" onClick={discard}>Discard draft</button>
@@ -223,21 +263,22 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
           <div><label htmlFor="guide-title" className="label">Title</label>
             <input id="guide-title" className="input input-bordered w-full text-base" required maxLength={300} value={fields.title}
               onChange={e => change({ title: e.target.value, ...(!editing && (!fields.slug || fields.slug === generateSlug(fields.title)) ? { slug: generateSlug(e.target.value) } : {}) })} /></div>
-          <div><label htmlFor="guide-slug" className="label">URL Slug</label>
+          <div><label htmlFor="guide-slug" className="label">Guide address</label>
             <input id="guide-slug" className="input input-bordered w-full text-base" required readOnly={editing} maxLength={200} pattern="[a-z0-9]+(-[a-z0-9]+)*"
               aria-describedby={editing ? 'slug-policy' : undefined} value={fields.slug} onChange={e => change({ slug: e.target.value })} />
-            {editing && <p id="slug-policy" className="text-sm">This published URL is permanent. Changing the title keeps existing links working.</p>}</div>
+            {editing && <p id="slug-policy" className="text-sm">This address stays the same when you change the title.</p>}</div>
           <div><label htmlFor="guide-description" className="label">Description</label>
             <input id="guide-description" className="input input-bordered w-full text-base" required maxLength={2000} value={fields.description} onChange={e => change({ description: e.target.value })} /></div>
-          <div><label htmlFor="guide-tags" className="label">Tags (comma separated)</label>
+          <div><label htmlFor="guide-tags" className="label">Tags (use commas between tags)</label>
             <input id="guide-tags" className="input input-bordered w-full text-base" value={tagsText} onChange={e => { lastEditedAt.current = Date.now(); setTagsText(e.target.value); setError(''); }} /></div>
           <label className="label cursor-pointer justify-start gap-3 min-h-11"><input type="checkbox" className="checkbox" checked={fields.featured} onChange={e => change({ featured: e.target.checked })} /><span>Featured Guide</span></label>
           <div><label htmlFor="guide-content" className="label">Content (Markdown)</label>
             <textarea id="guide-content" className="textarea textarea-bordered w-full font-mono text-base" rows={15} required maxLength={1000000} value={fields.content} onChange={e => change({ content: e.target.value })} /></div>
           <div className="theme-actions flex flex-wrap gap-3">
             <button type="button" className="btn min-h-11" disabled={previewing} onClick={showPreview}>{previewing ? 'Preparing preview…' : 'Preview'}</button>
-            <button type="submit" className="btn btn-primary min-h-11">{loading ? 'Saving…' : editing ? 'Save Changes' : 'Publish Guide'}</button>
+            <button type="submit" className="btn btn-primary min-h-11">{loading && !deleting ? 'Saving…' : editing ? 'Save Changes' : 'Publish Guide'}</button>
             <button type="button" className="btn min-h-11" disabled={!dirty} onClick={discard}>Discard changes</button>
+            {editing && <button type="button" className="btn btn-outline btn-error min-h-11" data-delete-guide onClick={remove}>{deleting ? 'Deleting…' : 'Delete guide'}</button>}
           </div>
         </fieldset>
       </form>
@@ -245,7 +286,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
       <button type="button" className="btn min-h-11 mt-5" onClick={() => {
         if (window.confirm('Clear all guide drafts from this browser and discard current unsaved changes?')) { clearStored(true); reset(); }
       }}>Clear browser drafts</button>
-      {dirty && <p role="status" className="text-sm mt-3">Unsaved changes. {storageError ? 'Browser recovery unavailable.' : 'Draft saved automatically in this browser.'}</p>}
+      {dirty && <p role="status" className="text-sm mt-3">Unsaved changes. {storageError ? 'Cannot save a draft in this browser.' : 'Draft saved automatically in this browser.'}</p>}
     </div>
   );
 }

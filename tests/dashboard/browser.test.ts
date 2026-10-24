@@ -32,7 +32,7 @@ for (const width of [320, 390]) test(`usable dashboard at ${width}px with blocke
   });
   try {
     await page.goto(base!); await page.getByText('Loading roster', { exact: true }).waitFor();
-    release(); await page.getByText('Fresh snapshot', { exact: true }).waitFor();
+    release(); await page.getByText('Up to date', { exact: true }).waitFor();
     assert.equal(await page.locator('dd').allTextContents().then(x => x.join(',')), '0,0,0');
     assert.equal(calls, 1);
     assert.equal(await page.getByRole('link', { name: /Long saved war report/ }).getAttribute('href'), `/palanaeum/war?reportId=${id}`);
@@ -40,7 +40,7 @@ for (const width of [320, 390]) test(`usable dashboard at ${width}px with blocke
     const controls = await page.locator('[data-dashboard] a, [data-dashboard] button, [data-dashboard] summary').evaluateAll(elements => elements.filter(e => e.getClientRects().length).map(e => ({ text: e.textContent, height: e.getBoundingClientRect().height })));
     for (const control of controls) assert.ok(control.height >= 44, `${control.text}: ${control.height}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    for (const [state, label] of [['stale', 'Stale snapshot'], ['permission', 'Permission required'], ['reconnect', 'Reconnect Torn'], ['unavailable', 'Unavailable']] as const) {
+    for (const [state, label] of [['stale', 'Needs refresh'], ['permission', 'Permission required'], ['reconnect', 'Reconnect Torn'], ['unavailable', 'Unavailable']] as const) {
       phase = state; const refresh = page.getByRole('button', { name: 'Refresh dashboard' });
       await refresh.focus(); await page.keyboard.press('Enter');
       await page.getByRole('status').filter({ has: page.locator('strong', { hasText: label }) }).waitFor();
@@ -53,7 +53,7 @@ for (const width of [320, 390]) test(`usable dashboard at ${width}px with blocke
     assert.ok((await reconnect.boundingBox())!.height >= 44);
     phase = 'unauthorized'; await page.getByRole('button', { name: 'Refresh dashboard' }).click();
     await page.getByRole('alert').waitFor(); assert.equal(await page.getByRole('link', { name: 'Open war reports' }).count(), 0);
-    phase = 'zero'; await page.goto(`${base}/?base=root`); await page.getByText('Fresh snapshot', { exact: true }).waitFor();
+    phase = 'zero'; await page.goto(`${base}/?base=root`); await page.getByText('Up to date', { exact: true }).waitFor();
     assert.equal(await page.getByRole('link', { name: /Long saved war report/ }).getAttribute('href'), `/war?reportId=${id}`);
     if (process.env.DASHBOARD_SCREENSHOTS) {
       await page.screenshot({ path: `${process.env.DASHBOARD_SCREENSHOTS}/dashboard-${width}.png`, fullPage: true });

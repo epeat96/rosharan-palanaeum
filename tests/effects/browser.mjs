@@ -108,7 +108,7 @@ test('effects consent, persistence, media eligibility, cursor and failure recove
     for (const choice of ['on', 'off', 'invalid']) {
       const ctx = await context({}, choice); const q = await page(ctx);
       assert.equal(await q.locator('dialog[open]').count(), choice === 'invalid' ? 1 : 0);
-      if (choice === 'invalid') await q.getByRole('button', { name: 'Enable effects', exact: true }).click();
+      if (choice === 'invalid') await q.getByRole('button', { name: 'Turn on effects', exact: true }).click();
       await attr(q, 'data-effects', choice === 'off' ? 'off' : 'on');
       await q.reload(); await q.locator('[data-effects-ready="true"]').waitFor({ state: 'attached' });
       assert.equal(await q.locator('dialog[open]').count(), 0);
@@ -143,8 +143,8 @@ test('effects consent, persistence, media eligibility, cursor and failure recove
     assert.equal(await l.getByRole('switch').getAttribute('aria-checked'), 'true'); await lost.close();
 
     const reduced = await context({ reducedMotion: 'reduce' }); const r = await page(reduced);
-    assert.match(await r.locator('.effects-reduced-note').textContent(), /suppressed/);
-    await r.getByRole('button', { name: 'Enable effects', exact: true }).click();
+    assert.match(await r.locator('.effects-reduced-note').textContent(), /Motion stays off because of your device settings/);
+    await r.getByRole('button', { name: 'Turn on effects', exact: true }).click();
     await attr(r, 'data-effects-motion', 'off'); await attr(r, 'data-effects-cursor', 'on');
     assert.equal(await r.locator('canvas').count(), 0);
     await r.emulateMedia({ reducedMotion: 'no-preference' }); await attr(r, 'data-effects-motion', 'on');

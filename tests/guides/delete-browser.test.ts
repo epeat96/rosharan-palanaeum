@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+const origin = process.env.GUIDES_BROWSER_ORIGIN;
+
+test('guide deletion is editor-only, confirms before sending, preserves conflicts and clears draft after success', { skip: !origin, timeout: 30000 }, async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext();
+    await context.route('**/*', route => new URL(route.request().url()).origin === new URL(origin!).origin ? route.continue() : route.abort());
+    const page = await context.newPage();
+    await page.route('**/api/users/me', route => route.fulfill({ json: { id: 123, factionId: 55523, can_edit_guides: true } }));
+    let deletes = 0, conflict = true;
+    await page.route('**/api/guides', route => {
+      assert.equal(route.request().method(), 'DELETE');
+      assert.deepEqual(route.request().postDataJSON(), { originalSlug: 'stable', expectedRevision: 3 });
+      assert.equal(route.request().headers()['x-torn-apikey'], undefined);
+      deletes++;
+      return conflict ? route.fulfill({ status: 409, json: { error: 'This guide changed. Open the latest guide before deleting it.' } }) : route.fulfill({ json: { success: true } });
+    });
+    await page.goto(origin!);
+    assert.equal(await page.getByRole('button', { name: 'Delete guide', exact: true }).count(), 0);
+    await page.goto(origin! + '/edit');
+    const button = page.getByRole('button', { name: 'Delete guide', exact: true });
+    await button.waitFor();
+    page.once('dialog', dialog => { assert.match(dialog.message(), /cannot be undone/i); void dialog.dismiss(); });
+    await button.click(); assert.equal(deletes, 0, 'cancel must not send deletion');
+    await page.getByLabel('Content (Markdown)').fill('Unsaved private draft');
+    await page.waitForFunction(() => Object.values(localStorage).some(value => value.includes('Unsaved private draft')));
+    page.once('dialog', dialog => void dialog.accept());
+    await button.click();
+    await page.getByRole('alert').filter({ hasText: /guide changed/i }).waitFor();
+    assert.equal(await page.getByLabel('Content (Markdown)').inputValue(), 'Unsaved private draft');
+    assert.equal(deletes, 1); assert.ok(page.url().endsWith('/edit'));
+    conflict = false;
+    page.once('dialog', dialog => void dialog.accept());
+    await button.click();
+    await page.waitForURL(origin! + '/');
+    assert.equal(deletes, 2);
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('rosharan-guide-draft:')).length), 0);
+    await context.close();
+  } finally { await browser.close(); }
+});
+
+test('read-only and changed accounts cannot send guide deletion', { skip: !origin, timeout: 30000 }, async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    let allowed = false, changed = false, deletes = 0;
+    await page.route('**/api/users/me', route => route.fulfill({ json: { id: changed ? 999 : 123, factionId: 55523, can_edit_guides: allowed } }));
+    await page.route('**/api/guides', route => { deletes++; return route.fulfill({ json: { success: true } }); });
+    await page.goto(origin! + '/edit');
+    await page.getByRole('alert').filter({ hasText: /no longer have permission/i }).waitFor();
+    const button = page.getByRole('button', { name: 'Delete guide', exact: true });
+    assert.ok(await button.count() === 0 || await button.isDisabled());
+    allowed = true; await page.reload();
+    await button.waitFor(); await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('[data-delete-guide]')?.disabled);
+    changed = true;
+    page.once('dialog', dialog => void dialog.accept());
+    await button.click();
+    await page.getByRole('alert').filter({ hasText: /different account/i }).waitFor();
+    assert.equal(deletes, 0, 'fresh identity check must reject an account switch before DELETE');
+  } finally { await browser.close(); }
+});
+
+test('a late deletion response cannot navigate after the signed-in account changes', { skip: !origin, timeout: 30000 }, async () => {
+  const browser = await chromium.launch({ headless: true });
+  let release!: () => Promise<void>;
+  try {
+    const page = await browser.newPage();
+    let changed = false;
+    await page.route('**/api/users/me', route => route.fulfill({ json: { id: changed ? 999 : 123, factionId: 55523, can_edit_guides: true } }));
+    let received!: () => void;
+    const pending = new Promise<void>(resolve => { received = resolve; });
+    await page.route('**/api/guides', route => { release = () => route.fulfill({ json: { success: true } }); received(); });
+    await page.goto(origin! + '/edit');
+    page.once('dialog', dialog => void dialog.accept());
+    await page.getByRole('button', { name: 'Delete guide', exact: true }).click();
+    await pending;
+    changed = true;
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('rosharan_session_changed', { detail: { reason: 'login' } })));
+    await page.getByRole('alert').filter({ hasText: /different account/i }).waitFor();
+    await page.getByRole('alert').filter({ hasText: /guide may have been deleted/i }).waitFor();
+    await release();
+    await page.waitForLoadState('networkidle');
+    assert.ok(page.url().endsWith('/edit'), 'late success belongs to the previous account and cannot navigate');
+    assert.equal(await page.getByLabel('Title', { exact: true }).isDisabled(), true);
+  } finally { await release?.().catch(() => {}); await browser.close(); }
+});

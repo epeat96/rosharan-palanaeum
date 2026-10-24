@@ -7,7 +7,7 @@ const session = isLocalDevelopment(request) ? await getRequestSession(request) :
 const state = session ? getDevRoleState(request, session.actualAuth) : null;
 const base = basePath.replace(/\/$/, '');
 ---
-{state && <a href={`${base}/dev/roles`} class="dev-role-notice" title={`Actual role: ${state.actualPosition}. Effective role: ${state.effectivePosition}.`}>
+{state && <a href={`${base}/dev/roles`} class="dev-role-notice" title={`Real role: ${state.actualPosition}. Test role: ${state.effectivePosition}.`}>
   <span>Local dev</span><strong>{state.effectivePosition}</strong>
 </a>}
 <style>

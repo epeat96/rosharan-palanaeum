@@ -110,7 +110,7 @@ function MemberCard({ member }: { member: FactionMember }) {
           </div>
 
           <span className="badge badge-sm badge-outline badge-primary font-cinzel">
-            Lv {member.level}
+            Level {member.level}
           </span>
         </div>
 
@@ -131,14 +131,14 @@ function MemberCard({ member }: { member: FactionMember }) {
             );
           })()}
 
-          {member.is_in_oc && <span className="badge badge-sm badge-secondary">In OC</span>}
+          {member.is_in_oc && <span className="badge badge-sm badge-secondary">In organized crime</span>}
           {member.is_on_wall && <span className="badge badge-sm badge-warning">On Wall</span>}
         </div>
 
         {/* Footer row */}
         <div className="theme-actions justify-between text-xs theme-text-muted border-t border-base-content/10 pt-2 mt-1">
-          <span>Last: {member.last_action.relative}</span>
-          <span>{member.days_in_faction}d in faction</span>
+          <span>Last active: {member.last_action.relative}</span>
+          <span>{member.days_in_faction} days in faction</span>
         </div>
       </div>
     </div>
@@ -201,7 +201,7 @@ export default function RosterView() {
     { key: 'rank',     label: 'Rank' },
     { key: 'level',    label: 'Level' },
     { key: 'activity', label: 'Activity' },
-    { key: 'days',     label: 'Seniority' },
+    { key: 'days',     label: 'Days in faction' },
     { key: 'name',     label: 'Name' },
   ];
 
@@ -211,9 +211,9 @@ export default function RosterView() {
       {/* ── Summary stats ── */}
       <div className="stats theme-panel-raised w-full mb-6">
         {[
-          { label: 'Known Members', value: members.length, icon: 'users' },
+          { label: 'Members', value: members.length, icon: 'users' },
           { label: 'Online',  value: online,         icon: 'bolt' },
-          { label: 'In OC',   value: inOc,           icon: 'refresh' },
+          { label: 'In organized crime',   value: inOc,           icon: 'refresh' },
           { label: 'Okay',    value: okay,            icon: 'check' },
         ].map(({ label, value, icon }) => (
           <div key={label} className="stat place-items-center">
@@ -283,7 +283,7 @@ export default function RosterView() {
       </div>
 
       {loading && members.length === 0 && (
-        <p role="status" className="text-center font-cinzel text-sm text-base-content/60 py-8">Consulting the roster…</p>
+        <p role="status" className="text-center font-cinzel text-sm text-base-content/60 py-8">Loading members…</p>
       )}
 
       {/* ── Grouped by rank ── */}

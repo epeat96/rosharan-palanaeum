@@ -82,19 +82,19 @@ const responseFetch = (response: Response): typeof fetch => async () => response
 test('HTTP errors retain their HTTP classification even with a Torn-shaped response', async () => {
   await assert.rejects(fetchFactionMembers(factions[0], '', 'dummy', responseFetch(
     new Response(JSON.stringify({ error: { code: 5, error: 'Rate limit' } }), { status: 429 })
-  )), /HTTP 429/);
+  )), /Too many requests/);
 });
 
 test('HTTP 200 Torn errors are distinct from transport failures', async () => {
   await assert.rejects(fetchFactionMembers(factions[0], '', 'dummy', responseFetch(
     new Response(JSON.stringify({ error: { code: 2, error: 'Incorrect key' } }))
-  )), /Torn error 2.*Incorrect key/);
-  await assert.rejects(fetchFactionMembers(factions[0], '', 'dummy', async () => { throw new TypeError('offline'); }), /Network error/);
+  )), /Torn rejected this key/);
+  await assert.rejects(fetchFactionMembers(factions[0], '', 'dummy', async () => { throw new TypeError('offline'); }), /Cannot connect to Torn/);
 });
 
 test('malformed or missing member lists are errors rather than complete empty rosters', async () => {
   for (const data of [{}, { members: {} }, { members: [{ name: 'bad' }] }]) {
-    await assert.rejects(fetchFactionMembers(factions[0], '', 'dummy', responseFetch(new Response(JSON.stringify(data)))), /Invalid roster response/);
+    await assert.rejects(fetchFactionMembers(factions[0], '', 'dummy', responseFetch(new Response(JSON.stringify(data)))), /Cannot read the member list/);
   }
   assert.deepEqual(await fetchFactionMembers(factions[0], '', 'dummy', responseFetch(new Response('{"members":[]}'))), []);
 });
@@ -124,7 +124,7 @@ for (const field of ['description', 'relative']) {
       await store.refresh();
       assert.equal(store.getSnapshot()[0].members, first.members);
       assert.equal(store.getSnapshot()[0].updatedAt, first.updatedAt);
-      assert.match(store.getSnapshot()[0].error!, /Invalid roster response.*retry/);
+      assert.match(store.getSnapshot()[0].error!, /Cannot read the member list.*try again/);
       assert.equal(store.getSnapshot()[1].error, null);
       assert.equal(store.getSnapshot()[1].members[0].name, 'Vanguard');
     });
@@ -136,7 +136,7 @@ test('roster boundary rejects unsafe rendered IDs, numerics, grouping keys and f
     { level: -1 }, { level: Infinity }, { days_in_faction: -1 }, { name: '' }, { position: '__proto__' },
     { position: 'constructor' }, { is_on_wall: 'false' }, { is_in_oc: {} },
     { last_action: { ...member.last_action, timestamp: -1 } }]) {
-    await assert.rejects(fetchFactionMembers(factions[0], '', 'dummy', responseFetch(new Response(JSON.stringify({ members: [{ ...member, ...patch }] })))), /Invalid roster response/);
+    await assert.rejects(fetchFactionMembers(factions[0], '', 'dummy', responseFetch(new Response(JSON.stringify({ members: [{ ...member, ...patch }] })))), /Cannot read the member list/);
   }
 });
 

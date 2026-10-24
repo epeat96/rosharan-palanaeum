@@ -10,7 +10,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const { activeNav = '', isAdmin = false, showDevTools = false } = Astro.props;
 
 const navLinks = [
-  { href: `${base}/`, label: 'Info & Guides', icon: 'book' as const },
+  { href: `${base}/`, label: 'Guides', icon: 'book' as const },
   { href: `${base}/tools/dashboard`, label: 'Dashboard', icon: 'dashboard' as const },
   { href: `${base}/roster`, label: 'Roster', icon: 'users' as const },
   { href: `${base}/war`, label: 'War', icon: 'targeting' as const },

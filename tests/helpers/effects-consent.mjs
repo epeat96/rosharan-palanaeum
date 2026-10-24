@@ -9,5 +9,5 @@ export async function dismissEffectsConsent(page) {
   const off = page.getByRole('button', { name: 'Keep effects off', exact: true });
   await off.waitFor();
   await off.click();
-  await page.getByRole('dialog', { name: 'Enable atmospheric effects?' }).waitFor({ state: 'hidden' });
+  await page.getByRole('dialog', { name: 'Turn on effects?' }).waitFor({ state: 'hidden' });
 }

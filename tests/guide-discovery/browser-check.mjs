@@ -36,7 +36,7 @@ try {
   assert.equal(new URL(page.url()).searchParams.get('tag'), ' war ');
   assert.equal(new URL(page.url()).searchParams.has('page'), false);
   assert.equal(await page.locator('article').count(), 1);
-  await page.getByRole('link', { name: 'Reset library', exact: true }).click();
+  await page.getByRole('link', { name: 'Reset filters', exact: true }).click();
   await page.waitForURL(origin + base);
 
   // The supported boundary matches; both oversized variants remain active no-match selections.
@@ -56,7 +56,7 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('tag'), tag);
     assert.equal(await page.locator('article').count(), 0);
   }
-  await page.getByRole('link', { name: 'Reset library', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Reset filters', exact: true }).first().click();
   await page.waitForURL(origin + base);
   assert.equal(await page.locator('article').count(), 12);
   await page.getByRole('link', { name: 'Next', exact: true }).click();

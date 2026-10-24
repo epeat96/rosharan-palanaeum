@@ -24,7 +24,7 @@ export async function fetchDashboard(base: string, fetcher: typeof fetch = fetch
     || !Array.isArray(l.guides) || l.guides.length > 3
     || !l.reports.every((x: any) => x && typeof x.id === 'string' && /^[a-f0-9-]{36}$/i.test(x.id) && typeof x.name === 'string' && (x.createdAt === null || timestamp(x.createdAt)) && (x.updatedAt === null || timestamp(x.updatedAt)))
     || !l.guides.every((x: any) => x && typeof x.slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(x.slug) && typeof x.title === 'string' && timestamp(x.updatedAt))) {
-    throw new Error('Invalid dashboard response. Please retry.');
+    throw new Error('Cannot load the dashboard. Please try again.');
   }
   return data;
 }

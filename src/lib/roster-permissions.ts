@@ -41,7 +41,7 @@ export class PermissionStore {
       const values = await this.read();
       const feedback = { ...this.snapshot.feedback };
       for (const id of Object.keys(this.snapshot.uncertain)) {
-        if (this.snapshot.uncertain[Number(id)]) feedback[Number(id)] = { kind: 'success', message: `Server permission confirmed: ${values[Number(id)] ? 'enabled' : 'disabled'}.` };
+        if (this.snapshot.uncertain[Number(id)]) feedback[Number(id)] = { kind: 'success', message: `Permission confirmed: ${values[Number(id)] ? 'enabled' : 'disabled'}.` };
       }
       confirmedWrite = [...this.uncertainWrites].some(([id, checked]) => (values[id] ?? false) === checked);
       // A successful authoritative read settles every uncertain attempt, even
@@ -71,14 +71,14 @@ export class PermissionStore {
       const confirmed = values[id] ?? false;
       confirmedWrite = confirmed === checked;
       const feedback: PermissionFeedback = writeError || confirmed !== checked
-        ? { kind: 'error', message: `${writeError || 'The server did not confirm the requested change.'} Server permission confirmed: ${confirmed ? 'enabled' : 'disabled'}. You can retry.` }
-        : { kind: 'success', message: `Permission saved and confirmed: ${confirmed ? 'enabled' : 'disabled'}.` };
+        ? { kind: 'error', message: `${writeError || 'The change was not confirmed.'} Permission confirmed: ${confirmed ? 'enabled' : 'disabled'}. You can retry.` }
+        : { kind: 'success', message: `Permission saved: ${confirmed ? 'enabled' : 'disabled'}.` };
       // A full read must not overwrite another member's pending optimistic value.
       this.patch({ values: { ...this.snapshot.values, [id]: confirmed }, uncertain: { ...this.snapshot.uncertain, [id]: false }, feedback: { ...this.snapshot.feedback, [id]: feedback } });
     } catch (error) {
       this.uncertainWrites.set(id, checked);
       this.patch({ values: { ...this.snapshot.values, [id]: previous }, uncertain: { ...this.snapshot.uncertain, [id]: true }, feedback: { ...this.snapshot.feedback, [id]: {
-        kind: 'error', message: `${writeError ? `${writeError} ` : ''}Unable to confirm server permission: ${message(error)} Last confirmed value shown; recheck permissions before editing again.`,
+        kind: 'error', message: `${writeError ? `${writeError} ` : ''}Cannot confirm permission: ${message(error)} The last checked value is shown. Recheck permissions before editing again.`,
       } } });
     } finally { this.patch({ pending: { ...this.snapshot.pending, [id]: false } }); }
     if (confirmedWrite) this.onConfirmedWrite();
@@ -90,15 +90,15 @@ async function permissionRequest(base: string, _legacyKey: string | null, option
   let response: Response;
   try {
     response = await fetcher(`${rosterBase(base)}/api/admin/users`, { ...options, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } });
-  } catch { throw new Error('Network error accessing permissions. Check your connection.'); }
-  if (response.status === 401) throw new Error('HTTP 401: Only Leaders and Co-leaders can manage permissions.');
+  } catch { throw new Error('Cannot load permissions. Check your connection.'); }
+  if (response.status === 401) throw new Error('Only Leaders and Co-leaders can manage permissions. Sign in again to check access.');
   return checkedRosterJson(response);
 }
 
 export async function readPermissions(base: string, key: string | null = null, fetcher: typeof fetch = fetch): Promise<Record<number, boolean>> {
   const data = await permissionRequest(base, key, { cache: 'no-store' }, fetcher);
   if (!Array.isArray(data) || !data.every(p => p && Number.isSafeInteger(p.id) && p.id > 0 && typeof p.can_edit_guides === 'boolean')) {
-    throw new Error('Invalid permission response. Please recheck permissions.');
+    throw new Error('Cannot read permissions. Please recheck them.');
   }
   return Object.fromEntries(data.map(p => [p.id, p.can_edit_guides]));
 }
@@ -106,6 +106,6 @@ export async function readPermissions(base: string, key: string | null = null, f
 export async function writePermission(member: PermissionMember, checked: boolean, base: string, key: string | null = null, fetcher: typeof fetch = fetch): Promise<void> {
   const data = await permissionRequest(base, key, { method: 'POST', body: JSON.stringify({ userId: member.id, can_edit_guides: checked }) }, fetcher);
   if (!data || typeof data !== 'object' || !('success' in data) || data.success !== true) {
-    throw new Error('The server did not acknowledge the permission update.');
+    throw new Error('The permission change was not confirmed. Recheck permissions.');
   }
 }

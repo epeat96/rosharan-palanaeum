@@ -60,7 +60,7 @@ test('AdminPanel publishes recovered permission writes exactly once after Rechec
         assert.equal(await check.isDisabled(), true);
         assert.equal(await page.evaluate(() => (window as any).permissionNotifications), 0);
         await page.getByRole('button', { name: 'Recheck permissions' }).click();
-        await page.getByRole('alert').filter({ hasText: /HTTP 503/ }).waitFor();
+        await page.getByRole('alert').filter({ hasText: /Cannot load this list right now/ }).waitFor();
         assert.equal(await page.evaluate(() => (window as any).permissionNotifications), 0);
         await page.evaluate(() => { (window as any).failRead = false; });
         await page.getByRole('button', { name: 'Recheck permissions' }).click();

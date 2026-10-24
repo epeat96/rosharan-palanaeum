@@ -26,7 +26,7 @@ function render(name:string,store:ReturnType<typeof createClientSessionStore>) {
   const tree=module.exports.default({});
   function find(node:any):any {
     if(!node || typeof node!=='object')return null;
-    if(node.type==='button' && (node.props.children==='Leave'||node.props.id==='api-key-clear-btn'))return node;
+    if(node.type==='button' && (node.props.children==='Sign out'||node.props.id==='api-key-clear-btn'))return node;
     for(const child of [node.props?.children].flat(Infinity)){const result=find(child);if(result)return result;}
     return null;
   }
@@ -45,9 +45,9 @@ for(const name of ['UserProfile','ApiKeyManager']) {
         assert.deepEqual(ui.navigations,[]);assert.equal(ui.updates.some(value=>typeof value==='string' && value.length>0),false);
         assert.equal(store.getSnapshot().user?.id,456);
       }else if(outcome==='current failure'){
-        assert.deepEqual(ui.navigations,[]);assert.ok(ui.updates.some(value=>typeof value==='string' && value.includes('server session may still be active')));
+        assert.deepEqual(ui.navigations,[]);assert.ok(ui.updates.some(value=>typeof value==='string' && value.includes('saved key may still be active')));
       }else if(name==='UserProfile')assert.deepEqual(ui.navigations,['/library/login']);
-      else assert.ok(ui.updates.includes('Server credential deleted and session revoked.'));
+      else assert.ok(ui.updates.includes('Key deleted. You are signed out.'));
     });
   }
 }
