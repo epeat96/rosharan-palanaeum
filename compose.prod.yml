@@ -42,9 +42,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK:-proxy}"
       - "traefik.http.routers.rosharan-palanaeum.rule=Host(`projects.epeat.com.py`) && PathPrefix(`/rosharan-palanaeum`)"
-      # Mount a fresh htpasswd secret in TRAEFIK; never embed a reusable hash here.
-      - "traefik.http.middlewares.rosharan-auth.basicauth.usersfile=${TRAEFIK_BASIC_AUTH_USERSFILE:?Provide the usersfile path mounted inside Traefik}"
-      - "traefik.http.routers.rosharan-palanaeum.middlewares=rosharan-auth"
+      # Private pages and APIs are gated by the app’s Torn sign-in.
       - "traefik.http.routers.rosharan-palanaeum.entrypoints=websecure"
       - "traefik.http.routers.rosharan-palanaeum.tls=true"
       - "traefik.http.services.rosharan-palanaeum.loadbalancer.server.port=4321"

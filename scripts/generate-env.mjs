@@ -41,9 +41,8 @@ SESSION_ENCRYPTION_KEY=${sessionEncryptionKey}
 # Comma-separated old base64 keys only during bounded operator rotation
 SESSION_ENCRYPTION_PREVIOUS_KEYS=
 
-# Create a fresh htpasswd file OUTSIDE the repository and mount it in Traefik.
-# This path is inside the Traefik container, not the application container.
-TRAEFIK_BASIC_AUTH_USERSFILE=/run/secrets/rosharan-basic-auth
+# Existing Docker network shared with the HTTPS Traefik proxy.
+TRAEFIK_NETWORK=proxy
 `;
 
 // Atomic replacement also restores mode 0600 when --force replaces a permissive

@@ -18,7 +18,7 @@ Browser → Astro SSR + React islands → private API/auth guards
                                     ├→ bounded Torn API client → api.torn.com
                                     └→ Drizzle + pg → PostgreSQL 16
 One-shot deployment migrator → committed drizzle/ SQL → same database
-Traefik (TLS + separate Basic Auth) → production Node standalone server
+Traefik (HTTPS) → production Node standalone server → app sign-in and role checks
 ```
 
 Pages live in `src/pages`, UI in `src/components`, and auth, imports, metrics and persistence in `src/lib`. PostgreSQL stores family guides/editor permissions, encrypted sessions, durable import jobs, raw events with faction ownership/legacy-retention ledgers, shared upstream reservations and faction-scoped versioned report snapshots. New snapshots freeze source/range/roster/scoring provenance; live and saved accolades use the same metrics. Stable report IDs distinguish identity from display names, and revision checks protect replacement/archive/restore. Legacy JSON remains explicitly unverified and cannot acquire payout trust by supplying a provenance field.
@@ -51,7 +51,7 @@ Run the generator **only for a new environment without an existing `.env`**. It 
 | `SESSION_ENCRYPTION_PREVIOUS_KEYS` | Rotation only: at most three comma-separated prior keys; remove within the seven-day session horizon. |
 | `CSP_MODE` | Runtime `enforce` default; exact `report-only` enables bounded canary observation. |
 | `BASE_PATH` | Astro build/dev base; defaults to `/` outside Docker. Docker builds `/rosharan-palanaeum`. |
-| `TRAEFIK_BASIC_AUTH_USERSFILE`, `TRAEFIK_NETWORK` | Production usersfile path **inside Traefik**, and its existing external network (default `proxy`). |
+| `TRAEFIK_NETWORK` | Existing Docker network shared with Traefik (default `proxy`). |
 
 Percent-encode the URL username and password **separately** with `encodeURIComponent`; keep `POSTGRES_*_PASSWORD` raw. Generated hexadecimal passwords already work without extra escaping. Migration validation requires matching raw/decoded URL passwords, distinct roles/passwords, a safe lowercase runtime role name, and owner/runtime URLs targeting the same database. URL query options are restricted to supported TLS settings; credentials/host overrides there are rejected.
 
@@ -144,18 +144,71 @@ For schema changes, edit `src/lib/schema.ts`, run `npm run db:generate`, review 
 
 ## Production Docker and Traefik
 
-Prepare a protected environment using the contracts above. Provision Traefik TLS on its external network and create a fresh htpasswd secret **outside the checkout**, mounted read-only inside Traefik at `TRAEFIK_BASIC_AUTH_USERSFILE`. Basic Auth is an additional proxy gate, separate from Torn login. The checked-in router targets `projects.epeat.com.py` and `/rosharan-palanaeum`; review the router and Astro `site` configuration for another host. Traefik must preserve this prefix rather than stripping it.
+Prepare a protected environment using the contracts above. Traefik provides HTTPS; the app’s Torn sign-in and server-side role checks protect private pages and APIs. No proxy password or htpasswd file is required. The checked-in router targets `projects.epeat.com.py` and `/rosharan-palanaeum`; review the router and Astro `site` configuration for another host. Traefik must preserve this prefix rather than stripping it. Its existing Docker network must match `TRAEFIK_NETWORK` (default `proxy`). Production sets `NODE_ENV=production`, so local role overrides and `/dev/roles` are disabled.
 
 Docker's builder fixes `BASE_PATH=/rosharan-palanaeum`; changing a runtime variable alone cannot relocate compiled URLs. A different prefix requires a matching reviewed build configuration, runtime healthcheck base, and Traefik rule. The runtime image runs the web service on port 4321 and the separate `import-worker` service from the same image, contains production dependencies/`dist`, and excludes source, secrets, migration tools and package managers. The separate `migration` image contains committed SQL and PostgreSQL client tooling.
 
-For a **new reviewed installation**, an operator runs:
+### Clean first production deployment
 
-```sh
-docker compose -f compose.prod.yml up -d --build
-docker compose -f compose.prod.yml logs migrate rosharan-palanaeum import-worker
-```
+This path is for an **intentional database reset**. Migration 0005 restores the five selected Rosharan Vanguard war reports, including four saved payout plans, as read-only history. It does not restore guides, sessions, raw attacks/revives, or anything created after that backup. The import is bundled into the migration image; no manual `backup.sql` import or `seed.ts` command is needed.
 
-The database must be healthy and `migrate` must exit 0 before the application starts. For an existing installation, first verify a recoverable backup, stop writes, build the new images, then apply migrations explicitly:
+Run from the checkout on the production server. Docker with Compose v2 and an existing HTTPS Traefik setup are required. The environment generator uses Node.js 22.12 or newer on the host.
+
+1. Stop the old stack using the same Compose file and project name used to start it. If that was the production file:
+
+   ```sh
+   docker compose -f compose.prod.yml down -v
+   ```
+
+   If the old stack used `compose.yml`, use `docker compose down -v` instead. Do this **before** replacing the old environment file. Allow at least 60 seconds without old web/worker Torn traffic before starting the new services. This is the one-time reset; later updates should keep their database volume.
+
+2. Pull the reviewed release:
+
+   ```sh
+   git switch main
+   git pull --ff-only
+   ```
+
+3. With the old database removed, generate a fresh production environment:
+
+   ```sh
+   node scripts/generate-env.mjs --force
+   printf '%s\n' 'COMPOSE_FILE=compose.prod.yml' >> .env
+   ```
+
+   This replaces `.env` with new database passwords and separate signing/encryption keys, with file permissions 0600. It is appropriate for this empty-database reset, not for rotating secrets on an existing installation. Keep both generated database hosts as `db`. If Traefik uses a network other than `proxy`, set `TRAEFIK_NETWORK` in `.env` to that existing network name. An old `TRAEFIK_BASIC_AUTH_USERSFILE` setting is no longer used. Reuse the old Compose project name if one was set explicitly. Run from a shell without old exported database or signing/encryption values overriding `.env`.
+
+4. Check the production setup and start:
+
+   ```sh
+   docker compose config -q
+   docker compose up -d --build
+   ```
+
+   `COMPOSE_FILE=compose.prod.yml` in the server’s `.env` makes plain `docker compose` commands use the production file, including in later shells. No host `npm install` or development server is required. Compose builds the production images, initializes the database, runs every committed migration, then starts the web app and import worker.
+
+5. Check the result:
+
+   ```sh
+   docker compose ps -a
+   docker compose logs --tail=100 migrate rosharan-palanaeum import-worker
+   docker compose exec -T db psql -U rosharan -d rosharan_db -c 'SELECT count(*) AS saved_reports FROM reports;'
+   ```
+
+   `migrate` should show **Exited (0)**; that is normal for a one-time job. The database, web app and worker should become healthy. The new database should have **5** restored reports before any new reports are saved. If migration fails, keep the app stopped and inspect the migration log; do not bypass it with `--no-deps`.
+
+6. Check HTTPS and sign-in:
+
+   ```sh
+   curl -fsS https://projects.epeat.com.py/rosharan-palanaeum/api/health
+   curl -sS -o /dev/null -w '%{http_code}\n' https://projects.epeat.com.py/rosharan-palanaeum/api/users/me
+   ```
+
+   Health should report `status: ok`; the signed-out user check should return **401**. Open `https://projects.epeat.com.py/rosharan-palanaeum/` in a private browser window: it should send you to the app sign-in, without a separate proxy password prompt. Sign in with your Torn key and check saved reports, accolades and the actions allowed for your real faction role. The restored reports belong to Rosharan Vanguard; the other factions’ saved report lists start empty. `/dev/roles` should return **404** in production. If Traefik separately attaches a shared basic-auth middleware to its entrypoint/router, remove that app-specific attachment in the Traefik configuration too; changing this Compose file does not edit a separate Traefik stack.
+
+### Later production updates
+
+Keep the database volume and existing `.env`; do not repeat the reset or regenerate its secrets. First verify a recoverable backup, stop writes, build the new images, then apply migrations explicitly:
 
 ```sh
 docker compose -f compose.prod.yml build
@@ -207,7 +260,6 @@ Rotate secrets individually, never by overwriting an existing environment with `
 
 - **JWT:** stop both web and worker, replace only `JWT_SECRET` with a new random secret in the secret store, observe the restart quiet period, and restart. Test fresh login and rejection of an old token; no old-key grace period exists.
 - **Database:** stop both web and worker, have an administrator change the intended role password, update its raw password and separately encoded URL together, then validate migration/runtime access before restarting. Environment changes do not modify existing DB roles.
-- **Basic Auth:** replace/reload Traefik's external htpasswd secret and verify new access plus rejection of the old credential.
 - **Session encryption:** deploy a new independent current key with the prior key(s) in `SESSION_ENCRYPTION_PREVIOUS_KEYS` on both web and worker. Reads reencrypt under the current key. Remove retired keys within seven days; removing a needed key invalidates that session. For emergency revocation, an authorized operator sets `revoked_at` and NULLs `credential` on affected sessions; preserve audit/backup policy.
 - **Torn key:** revoke/replace it in Torn, then log in again to replace the server session. Upstream revocation/membership checks fail closed; copied cookies are unusable after the app session is revoked.
 

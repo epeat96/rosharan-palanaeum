@@ -7,7 +7,7 @@ test('production Compose adopts independent session keys, strict CSP, separate a
   const env={...process.env,POSTGRES_PASSWORD:'ci-owner-only-disposable-2026',POSTGRES_RUNTIME_USER:'rosharan_runtime',POSTGRES_RUNTIME_PASSWORD:'ci-runtime-only-disposable-2026',
     DATABASE_URL:'postgresql://rosharan_runtime:ci-runtime-only-disposable-2026@db:5432/rosharan_db',MIGRATION_DATABASE_URL:'postgresql://rosharan:ci-owner-only-disposable-2026@db:5432/rosharan_db',
     JWT_SECRET:randomBytes(40).toString('hex'),SESSION_ENCRYPTION_KEY:randomBytes(32).toString('base64'),SESSION_ENCRYPTION_PREVIOUS_KEYS:'',
-    TRAEFIK_BASIC_AUTH_USERSFILE:'/run/secrets/ci-disposable',CSP_MODE:'enforce',WEB_SECURITY_AUDIT_DIR:'/private/web-audit',WORKER_SECURITY_AUDIT_DIR:'/private/worker-audit',SECURITY_ALERT_WEBHOOK_URL:''};
+    CSP_MODE:'enforce',WEB_SECURITY_AUDIT_DIR:'/private/web-audit',WORKER_SECURITY_AUDIT_DIR:'/private/worker-audit',SECURITY_ALERT_WEBHOOK_URL:''};
   const result=spawnSync('docker',['compose','--env-file','/dev/null','-f','compose.prod.yml','config','--format','json'],{encoding:'utf8',env});
   assert.equal(result.status,0,'Compose renders without reading ambient environment files');
   const config=JSON.parse(result.stdout);const web=config.services['rosharan-palanaeum'],worker=config.services['import-worker'];

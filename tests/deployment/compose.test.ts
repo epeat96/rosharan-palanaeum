@@ -11,7 +11,7 @@ test('production Compose requires secrets and preserves encoded URI-sensitive cr
   const empty = resolve(dir, 'empty.env');
   writeFileSync(empty, '');
   const env: NodeJS.ProcessEnv = { ...process.env };
-  for (const name of ['SESSION_ENCRYPTION_KEY','SESSION_ENCRYPTION_PREVIOUS_KEYS','JWT_SECRET', 'DATABASE_URL', 'POSTGRES_PASSWORD', 'MIGRATION_DATABASE_URL', 'POSTGRES_RUNTIME_USER', 'POSTGRES_RUNTIME_PASSWORD', 'TRAEFIK_BASIC_AUTH_USERSFILE']) delete env[name];
+  for (const name of ['SESSION_ENCRYPTION_KEY','SESSION_ENCRYPTION_PREVIOUS_KEYS','JWT_SECRET', 'DATABASE_URL', 'POSTGRES_PASSWORD', 'MIGRATION_DATABASE_URL', 'POSTGRES_RUNTIME_USER', 'POSTGRES_RUNTIME_PASSWORD', 'TRAEFIK_BASIC_AUTH_USERSFILE', 'COMPOSE_FILE']) delete env[name];
   const args = ['compose', '--env-file', empty, '-f', 'compose.prod.yml', 'config', '--format', 'json'];
   try {
     assert.notEqual(spawnSync('docker', args, { env, encoding: 'utf8' }).status, 0);
@@ -19,12 +19,26 @@ test('production Compose requires secrets and preserves encoded URI-sensitive cr
     const databaseUrl = `postgresql://rosharan_runtime:${encodeURIComponent(password)}@db:5432/rosharan_db`;
     Object.assign(env, { SESSION_ENCRYPTION_KEY: Buffer.from(Array.from({length:32},(_,i)=>i)).toString('base64'), JWT_SECRET: 'dummy-signing-key-with-more-than-32-characters', DATABASE_URL: databaseUrl,
       MIGRATION_DATABASE_URL: 'postgresql://rosharan:dummy-migration-secret@db:5432/rosharan_db', POSTGRES_PASSWORD: 'dummy-migration-secret',
-      POSTGRES_RUNTIME_USER: 'rosharan_runtime', POSTGRES_RUNTIME_PASSWORD: password, TRAEFIK_BASIC_AUTH_USERSFILE: '/run/secrets/disposable-htpasswd' });
+      POSTGRES_RUNTIME_USER: 'rosharan_runtime', POSTGRES_RUNTIME_PASSWORD: password });
     const result = spawnSync('docker', args, { env, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     const config = JSON.parse(result.stdout);
     const app = config.services['rosharan-palanaeum'];
     assert.equal(app.environment.DATABASE_URL, databaseUrl);
+    assert.equal(app.environment.NODE_ENV, 'production');
+    assert.equal(app.ports, undefined, 'web traffic goes through the TLS proxy');
+    assert.equal(app.labels['traefik.http.routers.rosharan-palanaeum.tls'], 'true');
+    assert.equal(app.labels['traefik.http.routers.rosharan-palanaeum.middlewares'], undefined);
+    assert.doesNotMatch(JSON.stringify(app.labels), /basicauth|rosharan-auth/i);
+    // The production runbook saves this choice in the server's env file so a
+    // later shell cannot accidentally start the default development stack.
+    writeFileSync(empty, 'COMPOSE_FILE=compose.prod.yml\n');
+    const selected = spawnSync('docker', ['compose', '--env-file', empty, 'config', '--format', 'json'], { env, encoding: 'utf8' });
+    assert.equal(selected.status, 0, selected.stderr);
+    const selectedApp = JSON.parse(selected.stdout).services['rosharan-palanaeum'];
+    assert.equal(selectedApp.environment.NODE_ENV, 'production');
+    assert.equal(selectedApp.labels['traefik.http.routers.rosharan-palanaeum.tls'], 'true');
+    assert.doesNotMatch(JSON.stringify(selectedApp.labels), /basicauth|rosharan-auth/i);
     // Compose's rendered config doubles literal dollars for round-trip escaping.
     assert.equal(config.services.db.environment.POSTGRES_RUNTIME_PASSWORD.replaceAll('$$', '$'), password);
     assert.equal(app.depends_on.db.condition, 'service_healthy');
