@@ -1,3 +1,5 @@
+import type { ReportFactionIdentity } from './report-faction';
+
 export interface DashboardCounts { members: number; online: number; hospitalized: number }
 export interface DashboardRoster {
   state: 'fresh' | 'stale' | 'permission' | 'reconnect' | 'unavailable';
@@ -7,7 +9,7 @@ export interface DashboardRoster {
   retryAt: number | null;
 }
 export interface DashboardLibrary {
-  reports: { id: string; name: string; createdAt: number | null; updatedAt: number | null }[];
+  reports: ({ id: string; name: string; createdAt: number | null; updatedAt: number | null } & ReportFactionIdentity)[];
   guides: { slug: string; title: string; updatedAt: number }[];
 }
 export interface DashboardData {

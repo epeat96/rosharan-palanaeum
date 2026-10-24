@@ -27,7 +27,7 @@ for (const width of [320, 390]) test(`usable dashboard at ${width}px with blocke
       roster: { source: 'Torn v2 faction/55523/members', state: phase === 'zero' ? 'fresh' : phase,
         counts: ['zero', 'stale'].includes(phase) ? { members: 0, online: 0, hospitalized: 0 } : null,
         updatedAt: ['zero', 'stale'].includes(phase) ? now - (phase === 'stale' ? 120000 : 0) : null, retryAt: 0 },
-      library: { state: 'ready', reports: [{ id, name: 'Long saved war report with useful faction context', createdAt: 1800000000, updatedAt: 1800000000000 }], guides: [{ slug: 'war-guide', title: 'War preparation and member handbook', updatedAt: 1800000000000 }] },
+      library: { state: 'ready', reports: [{ id, name: 'Long saved war report with useful faction context', ourFactionId: 53765, ourFactionName: 'Rosharan Vanguard', createdAt: 1800000000, updatedAt: 1800000000000 }], guides: [{ slug: 'war-guide', title: 'War preparation and member handbook', updatedAt: 1800000000000 }] },
     }});
   });
   try {
@@ -35,6 +35,8 @@ for (const width of [320, 390]) test(`usable dashboard at ${width}px with blocke
     release(); await page.getByText('Up to date', { exact: true }).waitFor();
     assert.equal(await page.locator('dd').allTextContents().then(x => x.join(',')), '0,0,0');
     assert.equal(calls, 1);
+    const reportEntry = page.locator('.dashboard-links li').filter({ has: page.getByRole('link', { name: /Long saved war report/ }) });
+    assert.equal(await reportEntry.getByText('Family faction: Rosharan Vanguard', { exact: true }).count(), 1);
     assert.equal(await page.getByRole('link', { name: /Long saved war report/ }).getAttribute('href'), `/palanaeum/war?reportId=${id}`);
     assert.equal(await page.getByRole('link', { name: /War preparation/ }).getAttribute('href'), '/palanaeum/guides/war-guide');
     const controls = await page.locator('[data-dashboard] a, [data-dashboard] button, [data-dashboard] summary').evaluateAll(elements => elements.filter(e => e.getClientRects().length).map(e => ({ text: e.textContent, height: e.getBoundingClientRect().height })));
