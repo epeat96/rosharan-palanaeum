@@ -61,5 +61,7 @@ test('generator force replacement restricts an existing file and separates DB ro
     const output = readFileSync(resolve(dir, '.env'), 'utf8');
     assert.match(output, /MIGRATION_DATABASE_URL=postgresql:\/\/rosharan:/);
     assert.match(output, /DATABASE_URL=postgresql:\/\/rosharan_runtime:/);
+    assert.doesNotMatch(output, /BASIC_AUTH|htpasswd/i);
+    assert.match(output, /^TRAEFIK_NETWORK=proxy$/m);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
