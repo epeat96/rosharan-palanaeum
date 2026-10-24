@@ -43,6 +43,13 @@
       "when": 1792700000000,
       "tag": "0005_legacy_war_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792818769107,
+      "tag": "0006_guide_incarnation",
+      "breakpoints": true
     }
   ]
 }

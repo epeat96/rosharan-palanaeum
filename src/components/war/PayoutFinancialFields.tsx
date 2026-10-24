@@ -24,16 +24,15 @@ export function PayoutFinancialFields({ idPrefix, values, onChange, factionId, d
     </label>
   );
   return <fieldset disabled={disabled} className="mb-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-    <legend className="mb-2 text-sm font-bold">Cache-sale finances</legend>
-    {field('gross', 'Gross cache-sale cash ($)')}
-    {factionId !== 55523 && field('raPercent', 'RA deduction (%)', true)}
-    {field('factionPercent', 'Faction deduction (%)', true)}
-    {field('expenses', 'War expenses and reimbursements ($)')}
-    <p className="text-xs theme-text-muted sm:col-span-2">Enter whole-dollar cash and percentages with up to two decimal places. Expenses are one reimbursement total. Default deductions and bonuses are zero.</p>
+    <legend className="mb-2 text-sm font-bold">War money</legend>
+    {field('gross', 'Cache sales ($)')}
+    {factionId !== 55523 && field('raPercent', 'RA cut (%)', true)}
+    {field('factionPercent', 'Faction cut (%)', true)}
+    {field('expenses', 'War costs ($)')}
   </fieldset>;
 }
 
-export function PayoutBonusField({ idPrefix, member, receivesBonus, bonusInput, onToggle, onChange, disabled = false }: {
+export function PayoutBonusField({ idPrefix, member, receivesBonus, bonusInput, onToggle, onChange, disabled = false, reserveSpace = false }: {
   idPrefix: string;
   member: string;
   receivesBonus: boolean;
@@ -41,18 +40,21 @@ export function PayoutBonusField({ idPrefix, member, receivesBonus, bonusInput, 
   onToggle: () => void;
   onChange: (value: string) => void;
   disabled?: boolean;
+  reserveSpace?: boolean;
 }) {
-  return <div className="flex min-w-0 flex-col gap-2 text-xs">
-    <label htmlFor={`${idPrefix}-bonus-enabled`} className="flex items-center gap-2">
+  return <div className="payout-bonus-control flex min-w-0 flex-col gap-2 text-xs">
+    <label htmlFor={`${idPrefix}-bonus-enabled`} className="payout-bonus-toggle flex items-center gap-2">
       <input id={`${idPrefix}-bonus-enabled`} type="checkbox" className="checkbox checkbox-primary checkbox-sm"
-        aria-label={`Receives bonus for ${member}`} checked={receivesBonus} disabled={disabled} onChange={onToggle} />
-      <span>Receives bonus</span>
+        aria-label={`Add bonus for ${member}`} checked={receivesBonus} disabled={disabled} onChange={onToggle} />
+      <span>Add bonus</span>
     </label>
+    <div className={reserveSpace ? 'payout-bonus-slot' : undefined}>
     {receivesBonus && <label htmlFor={`${idPrefix}-bonus-cash`} className="flex min-w-0 flex-col gap-1">
-      <span>Bonus cash ($)</span>
-      <PayoutNumberInput id={`${idPrefix}-bonus-cash`} aria-label={`Bonus cash for ${member}`}
+      <span className={reserveSpace ? 'sr-only' : undefined}>Bonus ($)</span>
+      <PayoutNumberInput id={`${idPrefix}-bonus-cash`} aria-label={`Bonus for ${member}`}
         aria-invalid={invalidInput(bonusInput) || undefined} className="input input-bordered input-sm w-full text-right"
         value={bonusInput} disabled={disabled} onChange={onChange} />
     </label>}
+    </div>
   </div>;
 }

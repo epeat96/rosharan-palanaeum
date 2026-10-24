@@ -14,21 +14,21 @@ const state = getDevRoleState(Astro.request, session.actualAuth)!;
     <div>
       <p class="text-sm font-bold uppercase tracking-widest text-warning">Local development only</p>
       <h1 id="dev-role-title" class="header-title text-3xl font-black mt-2">Role testing</h1>
-      <p class="mt-3">Test the interface and protected APIs using your real signed-in account. Your identity, faction, credential, and stored session role stay the same.</p>
+      <p class="mt-3">Try the site as another role. Your account, faction and saved key stay the same.</p>
     </div>
     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-base-content/20 bg-base-100 p-5">
-      <div><dt class="text-sm">Actual session role</dt><dd class="font-bold text-xl">{state.actualPosition}</dd></div>
-      <div><dt class="text-sm">Effective role</dt><dd class="font-bold text-xl">{state.effectivePosition}</dd></div>
+      <div><dt class="text-sm">Your real role</dt><dd class="font-bold text-xl">{state.actualPosition}</dd></div>
+      <div><dt class="text-sm">Test role</dt><dd class="font-bold text-xl">{state.effectivePosition}</dd></div>
     </dl>
     <form method="post" action={`${base}/api/dev/role`} class="rounded-lg border border-base-content/20 bg-base-100 p-5 space-y-4">
-      <label for="dev-role" class="block font-bold">Effective role for local testing</label>
+      <label for="dev-role" class="block font-bold">Role to test</label>
       <select id="dev-role" name="role" class="select select-bordered w-full" required>
         {DEV_ROLES.map(role => <option value={role} selected={state.selection === role}>{role === 'actual' ? `Use actual role (${state.actualPosition})` : role}</option>)}
       </select>
-      <p class="text-sm">The default is Leader. Your choice persists in this installation for 30 days, including after reload. Selecting your actual role preserves any existing guide-edit delegation.</p>
+      <p class="text-sm">The default is Leader. Your choice lasts 30 days. Choose your real role to keep your usual guide permissions.</p>
       <button type="submit" class="btn btn-primary w-full sm:w-auto">Apply role</button>
     </form>
-    <p class="text-sm">These controls are available only on localhost, 127.0.0.1, or ::1 in development. This page stays accessible when you select Member.</p>
+    <p class="text-sm">These tools only work on this computer in development mode. You can still open this page after choosing Member.</p>
     <a class="link inline-flex items-center min-h-11" href={`${base}/tools/dashboard`}>Return to dashboard</a>
   </section>
 </BaseLayout>

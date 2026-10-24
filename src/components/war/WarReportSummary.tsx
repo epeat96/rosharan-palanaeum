@@ -13,6 +13,7 @@ import { ReportFactions } from './ReportFactions';
 
 export interface WarReportSummaryProps {
   canManagePayouts?: boolean;
+  permissionsPending?: boolean;
   report: ReportData;
   reportName: string | null;
   reportIdentity?: string;
@@ -26,6 +27,7 @@ export interface WarReportSummaryProps {
 export function WarReportSummary({
   report,
   canManagePayouts,
+  permissionsPending,
   reportName,
   reportIdentity,
   savedReport,
@@ -70,6 +72,7 @@ export function WarReportSummary({
         <PayoutPanel
           key={reportIdentity ?? reportName ?? "live"}
           canManage={canManagePayouts}
+          permissionsPending={permissionsPending}
           readOnly={report.report?.trust === "legacy-unverified"}
           members={report.attacks.members}
           meta={report.meta}

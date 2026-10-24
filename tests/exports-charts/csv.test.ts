@@ -45,8 +45,8 @@ test('attack and revive exports share safe serialization and identify their repo
     assert.equal(record['Our Faction ID'], '42');
     assert.equal(record['Our Faction Name'], 'Unknown');
     assert.equal(record['Opposing Faction'], 'Kholin #50%');
-    assert.equal(record['Exported At (UTC)'], '2026-10-13T12:34:56.000Z');
-    assert.equal(record['Export Timezone'], 'UTC');
+    assert.equal(record['Exported At (TCT)'], '2026-10-13T12:34:56.000Z');
+    assert.equal(record['Export Timezone'], 'TCT');
     assert.equal(record['Member'], kind === 'attacks' ? 'Shallán, "Storm"\r\n#50%' : "'@SUM(1,2)");
     if (kind === 'attacks') {
       assert.equal(record['Rank'], "'=1+1");

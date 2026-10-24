@@ -64,7 +64,7 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
         : a.getAttribute('href')?.endsWith(`money=${amount}`));
     }, { amount, paid });
   }
-  async function toggle() { await button('Raw Data').click(); await page.getByText('Raw events are unavailable because this report has no verified source range.',{exact:true}).waitFor(); await button('Summary').click(); await page.getByText('Total Budget ($):', { exact: true }).waitFor(); }
+  async function toggle() { await button('Attack and revive details').click(); await page.getByText('Attack and revive details are not available for this report.',{exact:true}).waitFor(); await button('Summary').click(); await page.getByText('Payout fund ($)', { exact: true }).waitFor(); }
   async function observePaymentHrefs() {
     await page.evaluate(() => {
       const state = window as typeof window & { payoutRestoredLinks?: string[]; payoutObserver?: MutationObserver };
@@ -86,7 +86,7 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     heldAction = action;
     const started = new Promise<void>(resolve => { heldStarted = resolve; });
     if (action === 'correct') { await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Fixture transfer reversed'); }
-    await button(action === 'confirm' ? 'Confirm paid' : 'Record correction as unpaid').click(); await started;
+    await button(action === 'confirm' ? 'Confirm paid' : 'Mark as unpaid').click(); await started;
     await button('B').click(); await waitLinks(20);
     const completed = page.waitForResponse(response => response.url().endsWith('/api/war/payouts') && response.request().postDataJSON().action === action);
     heldAction = undefined; release?.(); await completed;
@@ -96,7 +96,7 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
   }
   try {
     await page.goto(base!); await button('A').click();
-    await page.getByPlaceholder('0', { exact: true }).fill('10'); await button('🔄 Recalculate').click(); await button('✅ Accept Payout').click();
+    await page.getByPlaceholder('0', { exact: true }).fill('10'); await button('🔄 Reset amounts').click(); await button('✅ Save payouts').click();
     await waitLinks(10); await toggle(); await waitLinks(10);
     heldAction = 'confirm'; holdAfterCommit = true;
     const committedStart = new Promise<void>(resolve => { heldStarted = resolve; });
@@ -116,7 +116,7 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.textContent === 'Correct status' && !b.disabled));
     await assertNoRestoredLinks();
     await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Reset held confirmation');
-    await button('Record correction as unpaid').click(); await waitLinks(10);
+    await button('Mark as unpaid').click(); await waitLinks(10);
     assert.equal(await page.getByPlaceholder('0', { exact: true }).isDisabled(), true);
     assert.equal(await links().first().getAttribute('target'), '_blank');
     // Each operation stays blocked throughout real React unmounts and saved-report
@@ -124,16 +124,16 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     for (const afterCommit of [false, true]) for (const action of ['accept', 'confirm', 'correct'] as const) {
       const origin = action === 'accept' ? (afterCommit ? 'PendingDraftAfter' : 'PendingDraftBefore') : 'A';
       await button(origin).click();
-      if (action === 'accept') { await page.getByPlaceholder('0', { exact: true }).fill('10'); await button('🔄 Recalculate').click(); }
+      if (action === 'accept') { await page.getByPlaceholder('0', { exact: true }).fill('10'); await button('🔄 Reset amounts').click(); }
       if (action === 'correct') { await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Held correction'); }
       heldAction = action; holdAfterCommit = afterCommit;
       const started = new Promise<void>(resolve => { heldStarted = resolve; });
-      await button(action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Record correction as unpaid').click(); await started;
+      await button(action === 'accept' ? '✅ Save payouts' : action === 'confirm' ? 'Confirm paid' : 'Mark as unpaid').click(); await started;
       if (afterCommit) assert.equal(reports[origin].payout.distribution[0].paid, action === 'confirm');
       const beforeRemount = requestCount;
       await toggle();
       assert.equal(await page.locator('a[href*="addMoneyTo="]').count(), 0, `${action}: no actionable href before ACK`);
-      const locked = action === 'accept' ? '✅ Accept Payout' : action === 'confirm' ? 'Confirm paid' : 'Correct status';
+      const locked = action === 'accept' ? '✅ Save payouts' : action === 'confirm' ? 'Confirm paid' : 'Correct status';
       assert.equal(await button(locked).isDisabled(), true, `${action}: remount keeps mutation disabled`);
       await button(origin).click();
       await page.getByRole('status').filter({ hasText: 'Saving payout change.' }).waitFor();
@@ -156,7 +156,7 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     await holdAcrossB('correct'); await toggle(); await waitLinks(10);
     await button('Confirm paid').click(); await waitLinks(null, true); await toggle(); await waitLinks(null, true);
     await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Fixture correction');
-    await button('Record correction as unpaid').click(); await waitLinks(10);
+    await button('Mark as unpaid').click(); await waitLinks(10);
     conflict = true; await button('Confirm paid').click(); await waitLinks(null);
     await toggle(); await waitLinks(null);
     await button('A').click(); await waitLinks(10);
@@ -172,7 +172,7 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
       assert.equal(await button('Correct status').isDisabled(), false);
       uncertainty = undefined;
       await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Fixture correction');
-      await button('Record correction as unpaid').click(); await waitLinks(10);
+      await button('Mark as unpaid').click(); await waitLinks(10);
 
       // Lost acknowledgement while Summary is unmounted in Raw.
       uncertainty = mode; heldAction = 'confirm'; holdAfterCommit = true;
@@ -186,7 +186,7 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
       await button('A').click(); await waitLinks(null, true);
       uncertainty = undefined;
       await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Fixture correction');
-      await button('Record correction as unpaid').click(); await waitLinks(10);
+      await button('Mark as unpaid').click(); await waitLinks(10);
 
       // A's failure completes in B; only A's retained parent entry is locked.
       uncertainty = mode; heldAction = 'confirm';
@@ -205,20 +205,20 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
 
       // No commit: preserve draft, reconcile by reload, then retry.
       const draftName = `Draft${mode}`; await button(draftName).click();
-      await page.getByPlaceholder('0', { exact: true }).fill('10'); await button('🔄 Recalculate').click();
-      committed = false; await button('✅ Accept Payout').click();
+      await page.getByPlaceholder('0', { exact: true }).fill('10'); await button('🔄 Reset amounts').click();
+      committed = false; await button('✅ Save payouts').click();
       await page.getByRole('alert').filter({ hasText: /Payment actions are disabled/ }).waitFor();
       assert.equal(await page.getByPlaceholder('0', { exact: true }).inputValue(), '10');
-      assert.equal(await button('Retry Accept Payout').isDisabled(), true);
+      assert.equal(await button('Retry Save payouts').isDisabled(), true);
       await waitLinks(null);
       const reloaded = page.waitForResponse(response => response.url().endsWith(`/api/war/reports/id/${draftName}`));
       await button(draftName).click(); await reloaded;
       await page.waitForFunction(() => document.querySelector('button') !== null && !document.querySelector('[role=alert]'));
       assert.equal(await page.getByPlaceholder('0', { exact: true }).inputValue(), '10', 'same-report reload preserves draft');
-      uncertainty = undefined; committed = true; await button('✅ Accept Payout').click(); await waitLinks(10);
+      uncertainty = undefined; committed = true; await button('✅ Save payouts').click(); await waitLinks(10);
       await button('A').click(); await waitLinks(null, true);
       await button('Correct status').click(); await page.getByLabel(/Correction reason/).fill('Fixture correction');
-      await button('Record correction as unpaid').click(); await waitLinks(10);
+      await button('Mark as unpaid').click(); await waitLinks(10);
     }
     // A committed ACK can arrive while capability lookup temporarily hides the
     // report identity. Recovery must reconcile that ACK before enabling links.
@@ -227,11 +227,11 @@ test('real React parent retains accepted/confirmed payouts and isolates held A m
     await button('Confirm paid').click();await outageStarted;
     permissionsUnavailable=true;
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent('rosharan_session_changed',{detail:{reason:'permissions'}})));
-    await button('Retry permissions').waitFor();
+    await button('Try again').waitFor();
     await observePaymentHrefs();
     const outageAcknowledged=page.waitForResponse(response=>response.url().endsWith('/api/war/payouts'));
     heldAction=undefined;holdAfterCommit=false;release?.();await outageAcknowledged;
-    permissionsUnavailable=false;await button('Retry permissions').click();
+    permissionsUnavailable=false;await button('Try again').click();
     await button('Correct status').waitFor();await waitLinks(null,true);
     await assertNoRestoredLinks();
     if (process.env.PAYOUT_BROWSER_SCREENSHOT) await page.screenshot({ path: process.env.PAYOUT_BROWSER_SCREENSHOT, fullPage: true });

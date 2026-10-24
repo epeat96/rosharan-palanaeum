@@ -11,5 +11,5 @@ test('status explicitly distinguishes permission/reconnect/unavailable/loading a
   const loading = renderToStaticMarkup(<DashboardStatus roster={null} now={1800000000000} />);
   assert.match(loading, /Loading roster/);
   const zero = renderToStaticMarkup(<DashboardStatus roster={{ ...common, state: 'fresh', updatedAt: 1800000000000, counts: { members: 0, online: 0, hospitalized: 0 } }} now={1800000000001} />);
-  assert.match(zero, /Fresh/); assert.equal((zero.match(/>0</g) || []).length, 3); assert.match(zero, /UTC/);
+  assert.match(zero, /Up to date/); assert.equal((zero.match(/>0</g) || []).length, 3); assert.match(zero, /TCT/);
 });

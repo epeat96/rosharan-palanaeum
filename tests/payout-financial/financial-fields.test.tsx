@@ -12,10 +12,10 @@ const render = (changes = {}) => {
 
 test('financial fields expose labeled cash and percentages and hide RA only for authoritative RA identity', () => {
   const other = render();
-  for (const label of ['Gross cache-sale cash', 'RA deduction (%)', 'Faction deduction (%)', 'War expenses and reimbursements']) assert.ok(other.includes(label));
+  for (const label of ['Cache sales', 'RA cut (%)', 'Faction cut (%)', 'War costs']) assert.ok(other.includes(label));
   const own = render({ factionId: 55523 });
-  assert.equal(own.includes('RA deduction (%)'), false);
-  assert.ok(own.includes('Faction deduction (%)'));
+  assert.equal(own.includes('RA cut (%)'), false);
+  assert.ok(own.includes('Faction cut (%)'));
 });
 
 test('invalid numeric drafts remain visible and all financial controls honor frozen state', () => {
@@ -42,8 +42,8 @@ test('bonus checkbox exposes cash only when enabled, with member-specific access
   const bonus = (changes = {}) => renderToStaticMarkup(createElement(ui.PayoutBonusField, {
     idPrefix: 'member', member: 'Lift', receivesBonus: false, bonusInput: '0', onToggle() {}, onChange() {}, ...changes,
   }));
-  assert.ok(bonus().includes('Receives bonus'));
-  assert.equal(bonus().includes('Bonus cash for Lift'), false);
-  assert.ok(bonus({ receivesBonus: true }).includes('Bonus cash for Lift'));
+  assert.ok(bonus().includes('Add bonus'));
+  assert.equal(bonus().includes('Bonus for Lift'), false);
+  assert.ok(bonus({ receivesBonus: true }).includes('Bonus for Lift'));
   assert.equal((bonus({ receivesBonus: true, disabled: true }).match(/disabled=""/g) ?? []).length, 2);
 });

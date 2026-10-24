@@ -15,7 +15,7 @@ test("a large fixture mounts one bounded responsive row tree with stable event I
   );
   assert.equal((html.match(/data-event-id=/g) || []).length, 50);
   assert.equal((html.match(/<table/g) || []).length, 1);
-  assert.match(html, /Time \(UTC\)/);
-  assert.match(html, /aria-label="Raw attacks/);
+  assert.match(html, /Time \(TCT\)/);
+  assert.match(html, /aria-label="Attacks/);
   assert.ok(!html.includes("Member 50"));
 });

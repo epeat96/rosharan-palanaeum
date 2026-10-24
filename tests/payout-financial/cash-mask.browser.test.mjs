@@ -27,7 +27,7 @@ test('payout cash masks preserve editing, replace default zeros, and submit exac
       });
       await page.goto(`${server.origin}/`);
       const field = label => page.getByRole('textbox', { name: label, exact: true }).filter({ visible: true });
-      const gross = field('Gross cache-sale cash ($)');
+      const gross = field('Cache sales ($)');
       await gross.waitFor();
       await gross.fill('1234567');
       assert.equal(await gross.inputValue(), '1,234,567');
@@ -51,7 +51,7 @@ test('payout cash masks preserve editing, replace default zeros, and submit exac
       assert.equal(await gross.inputValue(), '19,567');
       assert.equal(await gross.evaluate(input => input.selectionStart), 2);
 
-      const expenses = field('War expenses and reimbursements ($)');
+      const expenses = field('War costs ($)');
       assert.equal(await expenses.inputValue(), '0');
       await expenses.focus();
       await expenses.evaluate(input => input.setSelectionRange(0, 0));
@@ -64,18 +64,18 @@ test('payout cash masks preserve editing, replace default zeros, and submit exac
       await expenses.press('Home'); await expenses.pressSequentially('5');
       assert.equal(await expenses.inputValue(), '5');
       await expenses.fill('25000');
-      const ra = field('RA deduction (%)');
+      const ra = field('RA cut (%)');
       await ra.focus(); await ra.evaluate(input => input.setSelectionRange(0, 0));
       await page.keyboard.insertText('5');
       assert.equal(await ra.inputValue(), '5');
       await ra.fill('0');
       await ra.click(); await ra.press('End'); await ra.pressSequentially('10');
       assert.equal(await ra.inputValue(), '10');
-      const faction = field('Faction deduction (%)');
+      const faction = field('Faction cut (%)');
       await faction.click(); await faction.pressSequentially('20');
       assert.equal(await faction.inputValue(), '20');
-      await page.getByRole('checkbox', { name: 'Receives bonus for Lift', exact: true }).filter({ visible: true }).check();
-      const bonus = field('Bonus cash for Lift');
+      await page.getByRole('checkbox', { name: 'Add bonus for Lift', exact: true }).filter({ visible: true }).check();
+      const bonus = field('Bonus for Lift');
       await bonus.click(); await bonus.press('End'); await bonus.pressSequentially('5000');
       assert.equal(await bonus.inputValue(), '5,000');
 
@@ -125,13 +125,13 @@ test('payout cash masks preserve editing, replace default zeros, and submit exac
       assert.equal(await gross.inputValue(), '9,007,199,254,740,992');
       assert.equal(await gross.getAttribute('aria-invalid'), 'true');
       await gross.fill(''); assert.equal(await gross.inputValue(), '');
-      assert.equal(await page.getByRole('button', { name: 'Accept Payout', exact: true }).isDisabled(), true);
+      assert.equal(await page.getByRole('button', { name: 'Save payouts', exact: true }).isDisabled(), true);
       await gross.fill('1,250,000');
       assert.equal(await gross.inputValue(), '1,250,000');
-      const amount = field('Amount ($) for Adolin');
+      const amount = field('Base pay for Adolin');
       await amount.fill('12345');
       assert.equal(await amount.inputValue(), '12,345');
-      await page.getByRole('button', { name: 'Accept Payout', exact: true }).click();
+      await page.getByRole('button', { name: 'Save payouts', exact: true }).click();
       await page.getByRole('button', { name: 'Saved', exact: true }).waitFor();
       assert.equal(submitted.length, 1);
       assert.deepEqual(submitted[0].financial, { version: 1, grossCash: 1250000, expensesCash: 25000, raBasisPoints: 1000, factionBasisPoints: 2000 });

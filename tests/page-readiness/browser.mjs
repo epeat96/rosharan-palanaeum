@@ -69,7 +69,7 @@ try {
       if (process.env.READINESS_CHECKS === '1') assert.equal(await page.locator('[data-page-loading]').count(), 1, 'Actual shell registers the page gate');
       await page.waitForFunction(() => [...document.querySelectorAll('astro-island')].every(el => !el.hasAttribute('ssr')));
       // Explicit UI/data conditions, never network-idle or a capture delay.
-      if (kind === 'login') await page.waitForFunction(() => document.querySelector('#auth-verify-btn')?.textContent === 'Verify & Enter');
+      if (kind === 'login') await page.waitForFunction(() => document.querySelector('#auth-verify-btn')?.textContent === 'Sign in');
       else await page.getByText('Archive fixture', { exact: true }).first().waitFor();
       if (kind === 'dashboard') await page.getByRole('heading', { name: 'Rosharan Alliance', exact: true }).waitFor();
       if (kind === 'roster' || kind === 'admin') await page.getByText('Archive member 55523', { exact: false }).filter({ visible: true }).first().waitFor();
@@ -125,7 +125,7 @@ try {
         assert.equal(await page.locator('html').getAttribute('data-background-view'), 'on');
         assert.equal(await page.locator('[data-page-placeholder]').isVisible(), false);
         assert.equal(await page.locator('.app-content').evaluate(el => el.inert), true);
-        assert.equal(await page.getByRole('button', { name: 'Restore interface', exact: true }).isVisible(), true);
+        assert.equal(await page.getByRole('button', { name: 'Show page', exact: true }).isVisible(), true);
         release();
         await page.locator('[data-page-loading][data-state="ready"]').waitFor({ state: 'attached' });
         assert.equal(await page.locator('[data-page-content]').isVisible(), false);

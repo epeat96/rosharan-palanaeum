@@ -69,7 +69,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         currentPage = page;
         page.on('pageerror', error => errors.push(error.message));
         page.on('dialog', dialog => void dialog.accept());
-        const login = async (target: string, key = identities[0].key) => { await page.goto(`${origin}${base}/login?reauth=1&returnTo=${encodeURIComponent(base + target)}`); await page.getByLabel('Torn API key', { exact: true }).fill(key); await page.getByRole('button', { name: 'Verify & Enter', exact: true }).click(); await page.waitForURL(`${origin}${base}${target}`); };
+        const login = async (target: string, key = identities[0].key) => { await page.goto(`${origin}${base}/login?reauth=1&returnTo=${encodeURIComponent(base + target)}`); await page.getByLabel('Torn API key', { exact: true }).fill(key); await page.getByRole('button', { name: 'Sign in', exact: true }).click(); await page.waitForURL(`${origin}${base}${target}`); };
         const denied = async (client: any, path: string, status: number, extraHeaders: Record<string, string> = {}) => {
             const response = await client.post(`${origin}${base}${path}`, { headers: { ...extraHeaders, 'Content-Type': 'application/json' }, data: 'private-malformed-body' });
             assert.equal(response.status(), status);
@@ -116,7 +116,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         const persisted = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
         assert.ok(!persisted.includes(identities[0].key));
         await page.getByLabel('Title', { exact: true }).fill('Integration disposable guide');
-        await page.getByLabel('URL Slug', { exact: true }).fill('integration-disposable-guide');
+        await page.getByLabel('Guide address', { exact: true }).fill('integration-disposable-guide');
         await page.getByLabel('Description', { exact: true }).fill('Synthetic integrated preview and persistence');
         await page.getByLabel('Content (Markdown)').fill('## Safe integrated heading\n\n**Saved content**\n<script>window.integrationPwned=1</script><img src="x" onerror="window.integrationPwned=1">');
         await page.getByRole('button', { name: 'Preview', exact: true }).click();
@@ -127,7 +127,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         // Real persistence, then a stale concurrent edit must fail without replacing either editor's text.
         await page.getByRole('button', { name: 'Publish Guide', exact: true }).click();
         await page.waitForURL(`${origin}${base}/guides/integration-disposable-guide`);
-        const saved = (await pool.query("SELECT revision FROM guides WHERE slug='integration-disposable-guide'")).rows[0];
+        const saved = (await pool.query("SELECT id, revision FROM guides WHERE slug='integration-disposable-guide'")).rows[0];
         assert.equal(saved.revision, 1);
         const runWorker = async () => {
             const worker = spawn(process.execPath, ['--import', new URL('./upstream.mjs', import.meta.url).pathname, 'dist/import-worker/runner.mjs', '--once'], { env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: runtimeUrl, JWT_SECRET: secret, SESSION_ENCRYPTION_KEY: encryption, SESSION_ENCRYPTION_PREVIOUS_KEYS: '', TORN_LIMIT_MODE: 'single-instance', TORN_CLIENT_IP_MODE: 'shared', INTEGRATION_UPSTREAM_STATE: statePath, IMPORT_WORKER_HEALTH_FILE: `${temporary}/worker.json`, SECURITY_ALERT_WEBHOOK_URL: '', SECURITY_AUDIT_DIR: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -168,7 +168,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         assert.equal((await pool.query('SELECT id FROM attacks WHERE id IN(720100,720101)')).rows[0].id, '720101');
         await other.close();
         await page.goto(`${origin}${base}/guides/integration-disposable-guide`);
-        const guideFields = { slug: 'integration-disposable-guide', originalSlug: 'integration-disposable-guide', expectedRevision: 1, title: 'Integration edited guide', description: 'Synthetic integrated preview and persistence', content: 'Published safe content', tags: [], featured: false };
+        const guideFields = { guideId: saved.id, slug: 'integration-disposable-guide', originalSlug: 'integration-disposable-guide', expectedRevision: 1, title: 'Integration edited guide', description: 'Synthetic integrated preview and persistence', content: 'Published safe content', tags: [], featured: false };
         const changed = await page.request.patch(`${origin}${base}/api/guides`, { data: guideFields });
         assert.equal(changed.status(), 200);
         const stale = await page.request.patch(`${origin}${base}/api/guides`, { data: { ...guideFields, title: 'Must not overwrite' } });
@@ -287,7 +287,7 @@ test('combined production app: encrypted DB login, strict CSP, root/subpath layo
         for (const size of [{ width: 320, height: 780, name: '320' }, { width: 390, height: 844, name: '390' }, { width: 667, height: 320, name: 'landscape' }]) {
             await page.setViewportSize(size);
             await page.goto(`${origin}${base}/war`);
-            await page.getByRole('button', { name: 'Load Report', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'View report', exact: true }).waitFor();
             if (size.name === '390') {
                 await page.getByRole('button', { name: 'Open Integration disposable report', exact: true }).click();
                 await page.getByRole('button', { name: 'Show charts', exact: true }).click();

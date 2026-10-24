@@ -25,8 +25,8 @@ test('UTC range, presets and event timestamps are consistent across DST', () => 
   const from = parseWarControlsUTC('2026-03-08', '01:30')!;
   const to = parseWarControlsUTC('2026-03-08', '03:30')!;
   assert.equal(to - from, 7200);
-  assert.equal(formatWarControlsUTC(from), '2026-03-08 01:30:00 UTC');
-  assert.match(formatWarControlsUTC(NaN), /Invalid.*UTC/);
+  assert.equal(formatWarControlsUTC(from), '8 Mar 2026, 01:30:00 TCT');
+  assert.match(formatWarControlsUTC(NaN), /Invalid.*TCT/);
   assert.deepEqual(warControlsPreset(7, new Date('2026-03-09T00:30:00Z')), {
     startDate: '2026-03-03', startTime: '00:00:00', endDate: '2026-03-09', endTime: '23:59:59',
   });

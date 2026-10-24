@@ -26,17 +26,19 @@ export function parseWarControlsUTC(date: string, time: string): number | null {
 
 export function validateWarControlsRange(from: number | null, to: number | null, maxDays: number): string | null {
   if (from === null || to === null || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from <= 0 || to <= 0)
-    return 'Enter valid start and end dates and times in UTC.';
+    return 'Enter valid start and end dates and times in TCT.';
   if (!Number.isFinite(new Date(from * 1000).getTime()) || !Number.isFinite(new Date(to * 1000).getTime()))
-    return 'Enter valid start and end dates and times in UTC.';
-  if (from >= to) return 'End must be after start (UTC).';
-  if (to - from > maxDays * 86400) return `Choose a range of at most ${maxDays} days (UTC).`;
+    return 'Enter valid start and end dates and times in TCT.';
+  if (from >= to) return 'End must be after start (TCT).';
+  if (to - from > maxDays * 86400) return `Choose a range of at most ${maxDays} days (TCT).`;
   return null;
 }
 
 export function formatWarControlsUTC(timestamp: number): string {
   const date = new Date(timestamp * 1000);
-  return Number.isFinite(date.getTime()) ? `${date.toISOString().slice(0, 19).replace('T', ' ')} UTC` : 'Invalid timestamp (UTC)';
+  return Number.isFinite(date.getTime())
+    ? `${date.toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} TCT`
+    : 'Invalid time (TCT)';
 }
 
 export function warControlsPreset(days: number, now = new Date()) {

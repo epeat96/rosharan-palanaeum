@@ -78,7 +78,7 @@ function harness(base = '/') {
     return node.props;
   }
   const button = (label: string) => {
-    if (label === 'Fetch Data') { const props=find('ImportJobsPanel',()=>true); return {disabled:props.disabled,onClick:()=>props.resolveSource().catch(()=>{})}; }
+    if (label === 'Get war data') { const props=find('ImportJobsPanel',()=>true); return {disabled:props.disabled,onClick:()=>props.resolveSource().catch(()=>{})}; }
     if (label === 'Saved fixture') { const props=find('ReportHistory',()=>true); return {disabled:props.disabled,onClick:()=>props.onLoad({id:'saved-fixture',name:'Saved fixture'})}; }
     const text=(value:any):string=>Array.isArray(value)?value.map(text).join(''):React.isValidElement(value)?text((value.props as any).children):String(value??'');
     return find('button', props => text(props.children).includes(label));
@@ -109,14 +109,14 @@ async function adminHarness(base = '/') {
 test('invalid manual date is rejected before load/fetch requests', async () => {
   const h = await adminHarness();
   h.change('date', '');
-  await h.button('Load Report').onClick();
-  await h.button('Fetch Data').onClick();
+  await h.button('View report').onClick();
+  await h.button('Get war data').onClick();
   assert.equal(h.requests.length, 0);
 });
 
 test('load does not migrate and Accolades stays within normalized base and loaded range', async () => {
   const h = await adminHarness('/rosharan-palanaeum/');
-  await h.button('Load Report').onClick(); h.render();
+  await h.button('View report').onClick(); h.render();
   assert.ok(!h.requests.some(request => request.endpoint.includes('init-db')));
   const href = h.find('a', () => true).href;
   assert.ok(href.startsWith('/rosharan-palanaeum/war/accolades?'));
@@ -128,14 +128,14 @@ test('fetch-only outcome preserves snapshot; authoritative reload refreshes the 
   const h = await adminHarness();
   const warInput = h.find('input', props => props.placeholder === 'e.g. 46631');
   warInput.onChange({ target: { value: '46631' } }); h.render();
-  await h.button('Load Report').onClick(); h.render();
+  await h.button('View report').onClick(); h.render();
   h.find('input', props => props.placeholder === 'Report Name...').onChange({ target: { value: 'Fixture save' } }); h.render();
   h.setResult('defeat');
-  await h.button('Fetch Data').onClick(); h.render();
-  assert.ok(h.find('p', props=>String(props.children).includes('Report range:')).children.includes('Outcome: victory'));
-  await h.button('Load Report').onClick(); h.render();
+  await h.button('Get war data').onClick(); h.render();
+  assert.ok(h.find('p', props=>String(props.children).includes('TCT')).children.includes('· victory'));
+  await h.button('View report').onClick(); h.render();
   h.find('input', props=>props.placeholder==='Report Name...').onChange({target:{value:'Fixture save'}}); h.render();
-  await h.button('Save As').onClick();
+  await h.button('Save report').onClick();
   const saved = h.requests.find(request => request.options?.method === 'POST' && request.endpoint === '/api/war/reports');
   assert.ok(saved);
   assert.equal(JSON.parse(saved.options!.body as string).warResult, 'defeat');
@@ -153,9 +153,9 @@ test('empty time, reversed and excessive manual ranges block requests and show i
     (h: ReturnType<typeof harness>) => { h.change('date', '2026-01-01'); h.change('date', '2026-03-08', 1); },
   ]) {
     const h = await adminHarness(); configure(h);
-    assert.equal(h.button('Load Report').disabled, true);
+    assert.equal(h.button('View report').disabled, true);
     assert.ok(h.find('p', props => props.id === 'war-controls-range-error').children);
-    await h.button('Load Report').onClick(); await h.button('Fetch Data').onClick();
+    await h.button('View report').onClick(); await h.button('Get war data').onClick();
     assert.equal(h.requests.length, 0);
   }
 });
@@ -163,12 +163,12 @@ test('empty time, reversed and excessive manual ranges block requests and show i
 test('invalid War ID never makes a request and invalid resolved war ranges never import/load', async () => {
   for (const value of ['-1', '1.5', '123abc', '0', '9007199254740992']) {
     const h = await adminHarness(); h.find('input', props => props.placeholder === 'e.g. 46631').onChange({ target: { value } }); h.render();
-    await h.button('Load Report').onClick(); assert.equal(h.requests.length, 0);
+    await h.button('View report').onClick(); assert.equal(h.requests.length, 0);
   }
   for (const [start, end] of [[0, 200], [200, 100], [NaN, 200], [100, 100 + 32 * 86400]]) {
     const h = await adminHarness(); h.setWarTimes({ start, end });
     h.find('input', props => props.placeholder === 'e.g. 46631').onChange({ target: { value: '46631' } }); h.render();
-    await h.button('Fetch Data').onClick();
+    await h.button('Get war data').onClick();
     assert.equal(h.requests.length, 1); assert.match(h.requests[0].endpoint, /get-war-times/);
   }
 });
@@ -176,10 +176,10 @@ test('invalid War ID never makes a request and invalid resolved war ranges never
 test('fetching another source cannot replace loaded report outcome/navigation', async () => {
   const h = await adminHarness();
   h.find('input', props => props.placeholder === 'e.g. 46631').onChange({ target: { value: '46631' } }); h.render();
-  await h.button('Load Report').onClick(); h.render();
+  await h.button('View report').onClick(); h.render();
   const href = h.find('a', () => true).href;
   h.find('input', props => props.placeholder === 'e.g. 46631').onChange({ target: { value: '46632' } }); h.render();
-  h.setResult('defeat'); await h.button('Fetch Data').onClick(); h.render();
+  h.setResult('defeat'); await h.button('Get war data').onClick(); h.render();
   assert.equal(h.find('a', () => true).href, href);
 });
 
@@ -192,8 +192,8 @@ test('saved client context restores UTC inputs/outcome and preserves named navig
   assert.equal(h.find('input', props => props.id === 'war-controls-start-date').value, '2026-03-01');
   assert.equal(h.find('input', props => props.id === 'war-controls-war-id').value, '46631');
   assert.equal(h.find('a', () => true).href, '/rosharan-palanaeum/war/accolades?reportId=saved-fixture&revision=1');
-  assert.ok(h.find('p', props => String(props.children).includes('Report range:')).children.includes('Outcome: defeat'));
-  h.failLiveLoad(); await h.button('Load Report').onClick(); h.render();
+  assert.ok(h.find('p', props => String(props.children).includes('TCT')).children.includes('· defeat'));
+  h.failLiveLoad(); await h.button('View report').onClick(); h.render();
   assert.equal(h.find('a', () => true).href, '/rosharan-palanaeum/war/accolades?reportId=saved-fixture&revision=1');
 });
 
@@ -201,16 +201,16 @@ test('legacy saved reports clearly mark missing provenance and use named navigat
   const h = await adminHarness();
   await h.button('Saved fixture').onClick(); h.render();
   assert.equal(h.find('a', () => true).href, '/war/accolades?reportId=saved-fixture&revision=1');
-  assert.match(h.find('p', props => String(props.children).includes('legacy')).children, /unavailable/);
+  assert.match(h.find('p', props => String(props.children).includes('Dates were not saved')).children, /not saved/);
 });
 
 test('raw pages use the loaded range independently of later form edits', async () => {
-  const h = await adminHarness(); await h.button('Load Report').onClick(); h.render();
-  await h.button('Raw Data').onClick(); h.render();
+  const h = await adminHarness(); await h.button('View report').onClick(); h.render();
+  await h.button('Attack and revive details').onClick(); h.render();
   const source=h.find('RawEventsPanel',()=>true).source;
   h.change('date','2026-01-01');
   assert.deepEqual(h.find('RawEventsPanel',()=>true).source,source);
-  assert.equal(h.find('button',props=>props.children==='Raw Data')['aria-pressed'],true);
+  assert.equal(h.find('button',props=>props.children==='Attack and revive details')['aria-pressed'],true);
 });
 
 test('report mutation controls require verified capability and members use saved history', async () => {
@@ -219,38 +219,38 @@ test('report mutation controls require verified capability and members use saved
   h.setCanManageReports(false); await h.runEffects();
   assert.equal(h.exists('RawDataDangerZone', ''), false);
   assert.equal(h.exists('button', '✕'), false);
-  assert.equal(h.exists('button', 'Load Report'), false);
-  assert.equal(h.exists('button', 'Save As'), false);
+  assert.equal(h.exists('button', 'View report'), false);
+  assert.equal(h.exists('button', 'Save report'), false);
   assert.equal(h.exists('ImportJobsPanel', ''), false);
   assert.ok(h.find('ReportHistory',()=>true));
 });
 
 test('duplicate report name gives rename guidance without overwriting snapshot', async () => {
-  const h = await adminHarness(); await h.button('Load Report').onClick(); h.render();
+  const h = await adminHarness(); await h.button('View report').onClick(); h.render();
   h.find('input', props => props.placeholder === 'Report Name...').onChange({ target: { value: 'Duplicate name' } }); h.render();
-  h.conflictOnSave(); await h.button('Save As').onClick(); h.render();
-  assert.ok(h.find('div', props => props.role==='status' && String(props.children).includes('Save conflict')).children.includes('different name'));
+  h.conflictOnSave(); await h.button('Save report').onClick(); h.render();
+  assert.ok(h.find('div', props => props.role==='status' && String(props.children).includes('This report name is already in use')).children.includes('another name'));
   assert.ok(!h.requests.some(request => request.options?.body && JSON.parse(request.options.body as string).overwrite));
-  assert.ok(h.exists('button', 'Save As'));
+  assert.ok(h.exists('button', 'Save report'));
 });
 
 test('an in-flight save locks source-changing actions until completion', async () => {
-  const h = await adminHarness(); await h.button('Load Report').onClick(); h.render();
+  const h = await adminHarness(); await h.button('View report').onClick(); h.render();
   h.find('input', props => props.placeholder === 'Report Name...').onChange({ target: { value: 'Save race fixture' } }); h.render();
-  h.holdSave(); const pending = h.button('Save As').onClick(); h.render();
+  h.holdSave(); const pending = h.button('Save report').onClick(); h.render();
   try {
-    assert.equal(h.button('Load Report').disabled, true);
-    assert.equal(h.button('Fetch Data').disabled, true);
-    assert.equal(h.button('Today (UTC)').disabled, true);
+    assert.equal(h.button('View report').disabled, true);
+    assert.equal(h.button('Get war data').disabled, true);
+    assert.equal(h.button('Today (TCT)').disabled, true);
     assert.equal(h.find('input', props => props.id === 'war-controls-war-id').disabled, true);
   } finally { h.releaseSave(); await pending; }
 });
 
 
 test('redacted conflict responses resolve exact saved identity before offering revision-checked replacement',async()=>{
- const h=await adminHarness();await h.button('Load Report').onClick();h.render();
+ const h=await adminHarness();await h.button('View report').onClick();h.render();
  h.find('input',props=>props.placeholder==='Report Name...').onChange({target:{value:'Duplicate/name'}});h.render();
- h.conflictOnSave();await h.button('Save As').onClick();h.render();
- assert.equal(h.button('Replace revision 1').disabled,false);
+ h.conflictOnSave();await h.button('Save report').onClick();h.render();
+ assert.equal(h.button('Replace report').disabled,false);
  assert.ok(h.requests.some(request=>request.endpoint==='/api/war/reports/Duplicate%2Fname'));
 });

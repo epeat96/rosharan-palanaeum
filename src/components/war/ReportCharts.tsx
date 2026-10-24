@@ -19,8 +19,7 @@ class ChartBoundary extends Component<
   render() {
     return this.state.failed ? (
       <p role="status">
-        Charts could not be loaded. Member scores and losses remain available in
-        the tables below.
+        Could not load charts. Use the tables below.
       </p>
     ) : (
       this.props.children
@@ -39,8 +38,7 @@ export function ReportCharts({
   return (
     <section className="space-y-3" aria-label="Report charts">
       <p>
-        Member scores, deviations and losses are available in the report tables.
-        Charts load when requested.
+        See scores and hits taken in charts or tables.
       </p>
       <button
         className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
@@ -56,7 +54,7 @@ export function ReportCharts({
             <Suspense
               fallback={
                 <p role="status">
-                  Loading charts… Tables remain available below.
+                  Loading charts… You can still use the tables.
                 </p>
               }
             >

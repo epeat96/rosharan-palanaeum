@@ -35,7 +35,7 @@ test('shared theme computed contrast, readability, tokens, reduced motion and ke
       const page = await context.newPage();
       await page.goto(base.href);
       assert.match(await page.title(), /Mobile fixture/, 'Use the isolated mobile fixture, not an application server');
-      await page.getByText('Gross cache-sale cash ($)', { exact: true }).waitFor();
+      await page.getByText('Cache sales ($)', { exact: true }).waitFor();
       await page.locator('main').evaluate((main, html) => {
         main.innerHTML = html;
         for (const surface of ['base-100', 'base-200', 'base-300', 'neutral']) {

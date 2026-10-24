@@ -34,9 +34,9 @@ assert.equal(cards(none).length, 0);
 assert.match(none, /No guides match these filters/);
 assert.match(none, /Search “does-not-exist”/);
 assert.match(none, /Tag “family”/);
-assert.match(none, /Reset library/);
+assert.match(none, /Reset filters/);
 const empty = await render('?fixture-empty');
-assert.match(empty, /The Archives Await Your Wisdom/);
+assert.match(empty, /No guides yet/);
 assert.equal(cards(empty).length, 0);
 console.log('Rendered fixture: 6 scenarios passed (paging, ordering, content search, tag selection, no-results, empty state, escaping/edit links).');
 
@@ -45,7 +45,7 @@ assert.equal(cards(boundary).length, 3);
 assert.ok(boundary.includes('x'.repeat(81)), 'long stored tag stays visible');
 assert.match(boundary, /filter unavailable/i);
 assert.match(boundary, /value=" war "/);
-assert.match(boundary, /value=" "[^>]*>Whitespace tag/);
+assert.match(boundary, /value=" "[^>]*>Blank tag/);
 assert.match(boundary, /&lt;img src=x onerror=alert\(1\)&gt;/);
 assert.doesNotMatch(boundary, />\s*<img src=x/);
 assert.ok(boundary.includes('tag=+war+'), 'card URL retains whitespace');
@@ -54,7 +54,7 @@ for (const tag of ['x'.repeat(80) + 'different', 'x'.repeat(81)]) {
   assert.equal(cards(unavailable).length, 0);
   assert.ok(unavailable.includes(`value="${tag}" selected`));
   assert.match(unavailable, /filter unavailable/i);
-  assert.match(unavailable, /Reset library/);
+  assert.match(unavailable, /Reset filters/);
 }
 const spaced = await render('?fixture-boundary&tag=+war+');
 assert.deepEqual(cards(spaced), ['Legacy metadata']);

@@ -245,7 +245,7 @@ for (const status of [201, 401, 409]) {
       assert.equal(await page.getByLabel('Title', { exact:true }).isDisabled(), true);
       assert.equal(await page.getByRole('alert').filter({ hasText:'Late save failure' }).count(), 0);
       assert.equal(await page.getByRole('link', { name:'Sign in to continue', exact:true }).count(), 0);
-      assert.equal(await page.getByRole('alert').filter({ hasText:/request.*may have completed/i }).count(), 1, 'an already-sent write has an uncertain server outcome');
+      assert.equal(await page.getByRole('alert').filter({ hasText:/guide may have been saved/i }).count(), 1, 'an already-sent write has an uncertain server outcome');
       assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('rosharan-guide-draft:')).length), 0);
     } finally { await browser.close(); }
   });
@@ -336,16 +336,16 @@ test('real React editor: safe DOM preview, draft reload/navigation/reauth, ident
     id = 123;
     await page.goto(origin! + '/edit');
     await page.getByRole('heading', { name:'Edit Guide', exact:true }).waitFor();
-    assert.equal(await page.getByLabel('URL Slug').evaluate((input: HTMLInputElement) => input.readOnly),true);
-    await page.getByText(/permanent.*existing links/i).waitFor();
+    assert.equal(await page.getByLabel('Guide address').evaluate((input: HTMLInputElement) => input.readOnly),true);
+    await page.getByText(/address stays the same/i).waitFor();
     await page.getByLabel('Title', { exact:true }).fill('Changed title');
     saveStatus = 409;
     await page.getByRole('button', { name:'Save Changes', exact:true }).click();
     await page.getByRole('alert').filter({ hasText:/changed/i }).waitFor();
-    assert.deepEqual({ method:writes.at(-1)!.method, originalSlug:writes.at(-1)!.body.originalSlug, revision:writes.at(-1)!.body.expectedRevision, slug:writes.at(-1)!.body.slug },
-      { method:'PATCH', originalSlug:'stable', revision:3, slug:'stable' });
+    assert.deepEqual({ method:writes.at(-1)!.method, originalSlug:writes.at(-1)!.body.originalSlug, revision:writes.at(-1)!.body.expectedRevision, guideId:writes.at(-1)!.body.guideId, slug:writes.at(-1)!.body.slug },
+      { method:'PATCH', originalSlug:'stable', revision:3, guideId:'e168a609-c7ec-46ae-a7e4-f600717622b4', slug:'stable' });
     await page.goto(origin! + '/edit?revision=4');
-    await page.getByText(/recovery keeps the old revision/i).waitFor();
+    await page.getByText(/Check the latest guide before saving your draft/i).waitFor();
     await page.getByRole('button', { name:'Recover draft', exact:true }).click();
     assert.equal(await page.getByLabel('Title', { exact:true }).inputValue(),'Changed title');
     await page.getByRole('button', { name:'Save Changes', exact:true }).click();
@@ -374,7 +374,7 @@ test('editor keeps working with blocked storage and clears explicit logout in th
     await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage blocked'); } }); });
     await page.goto(origin!);
     await page.getByLabel('Title', { exact:true }).fill('Work stays in memory');
-    await page.getByRole('alert').filter({ hasText:/storage is unavailable/i }).waitFor();
+    await page.getByRole('alert').filter({ hasText:/Cannot save your draft in this browser/i }).waitFor();
     assert.equal(await page.getByLabel('Title', { exact:true }).inputValue(),'Work stays in memory');
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('rosharan_session_changed', { detail:{ reason:'logout' } })));
     assert.equal(await page.getByLabel('Title', { exact:true }).inputValue(),'');
@@ -398,3 +398,36 @@ test('successful cookie-only publication clears draft and navigates to server id
     assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('rosharan-guide-draft:')).length),0);
   } finally { await browser.close(); }
 });
+
+for (const legacy of [false, true]) {
+test(`recovered ${legacy ? 'legacy draft stays unbound' : 'draft sends original UUID'} after same-slug same-revision recreation`, { skip: !origin, timeout: 30000 }, async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => void dialog.accept());
+    await page.route('**/api/users/me', route => route.fulfill({ json: { id:123, factionId:55523, can_edit_guides:true } }));
+    let sent: any;
+    await page.route('**/api/guides', route => { sent = route.request().postDataJSON(); return route.fulfill({ status:409, json: { error:'Guide changed' } }); });
+    await page.goto(origin! + '/edit?revision=1');
+    await page.getByLabel('Content (Markdown)').fill('Old incarnation private draft');
+    await page.waitForFunction(() => Object.values(localStorage).some(raw => raw.includes('Old incarnation private draft')));
+    if (legacy) await page.addInitScript(() => {
+      for (const key of Object.keys(localStorage).filter(key => key.startsWith('rosharan-guide-draft:'))) {
+        const draft = JSON.parse(localStorage.getItem(key)!); delete draft.guideId;
+        localStorage.setItem(key, JSON.stringify(draft));
+      }
+    });
+    await page.goto(origin! + '/edit?revision=1&replacement=1');
+    await page.getByText(/Check the latest guide before saving your draft/i).waitFor();
+    await page.getByRole('button', { name:'Recover draft', exact:true }).click();
+    await page.getByRole('button', { name:'Save Changes', exact:true }).click();
+    await page.getByRole('alert').filter({ hasText:'Guide changed' }).waitFor();
+    assert.equal(sent.guideId, legacy ? null : 'e168a609-c7ec-46ae-a7e4-f600717622b4');
+    assert.equal(sent.expectedRevision, 1);
+    assert.equal(sent.content, 'Old incarnation private draft');
+    await page.getByRole('button', { name:'Delete guide', exact:true }).click();
+    await page.getByRole('alert').filter({ hasText:/guide may have been deleted/i }).waitFor();
+    assert.equal(sent.guideId, legacy ? null : 'e168a609-c7ec-46ae-a7e4-f600717622b4', 'recovered deletion must also retain the draft identity');
+  } finally { await browser.close(); }
+});
+}

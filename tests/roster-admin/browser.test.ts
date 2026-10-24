@@ -61,7 +61,7 @@ for (const viewport of [{ width: 1280, height: 1000 }, { width: 390, height: 844
       assert.equal(await page.getByText('Kaladin', { exact: true }).count(), 1);
       phase = 'retry';
       await page.getByRole('button', { name: 'Retry Rosharan Vanguard roster' }).click();
-      await page.getByText(/Counts reflect the last successful roster/).waitFor();
+      await page.getByText(/All factions loaded/).waitFor();
       assert.equal(calls.filter(id => id === 55523).length, 1);
       assert.equal(calls.filter(id => id === 53765).length, 2);
       assert.equal(calls.filter(id => id === 56416).length, 1);
@@ -75,10 +75,10 @@ for (const viewport of [{ width: 1280, height: 1000 }, { width: 390, height: 844
       assert.equal(await page.getByText('Adolin', { exact: true }).count(), 0);
       phase = 'refresh';
       await page.getByRole('button', { name: /Refresh$/ }).click();
-      await page.getByText(/Refreshing: counts show/).waitFor();
+      await page.getByText(/Refreshing… Older counts are shown/).waitFor();
       assert.equal(await page.getByText('Kaladin', { exact: true }).count(), 1);
       gate.resolve();
-      await page.getByText(/Counts include stale rosters/).waitFor();
+      await page.getByText(/Some factions could not refresh/).waitFor();
       assert.equal(await page.getByText('Kaladin', { exact: true }).count(), 1);
       assert.equal(await faction.inputValue(), '55523');
       assert.equal(await page.getByRole('textbox', { name: 'Search members' }).inputValue(), 'kal');
@@ -125,7 +125,7 @@ for (const viewport of [{ width: 1280, height: 1000 }, { width: 390, height: 844
         return route.fulfill({ json: { id: 999, name: 'Fixture leader', can_edit_guides: true } });
       });
       await page.goto(`${base}/admin`);
-      await page.getByText(/Torn error 5/).waitFor();
+      await page.getByText(/Torn is busy/).waitFor();
       const check = page.getByRole('checkbox', { name: 'Allow Kaladin to edit guides' });
       await check.waitFor({ state: 'visible' });
       await page.waitForFunction(() => [...document.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].some(input => !input.disabled));
@@ -143,7 +143,7 @@ for (const viewport of [{ width: 1280, height: 1000 }, { width: 390, height: 844
       assert.equal(await check.isChecked(), true);
       assert.equal(await page.getByRole('button', { name: 'Refresh rosters' }).isDisabled(), true);
       gate.resolve();
-      await page.getByText(/Server permission confirmed: enabled/).filter({ visible: true }).waitFor();
+      await page.getByText(/Permission confirmed: enabled/).filter({ visible: true }).waitFor();
       assert.equal(await check.isChecked(), true);
       assert.equal(await check.isDisabled(), false);
       await page.waitForFunction(() => (window as any).__permissionNotifications > 0, undefined, { timeout: 5000 });

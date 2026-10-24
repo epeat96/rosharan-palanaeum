@@ -2,4 +2,4 @@
 export const prerender = false;
 import GuideEditor from '../../../../../src/components/GuideEditor';
 ---
-<html lang="en"><head><title>Guide edit fixture</title></head><body><a href="/away">Leave editor</a><GuideEditor client:only="react" owner={{ id: 123, factionId: 55523 }} initialData={{ title:'Published title', slug:'stable', description:'Summary', content:'Original content', tags:['war'], featured:false, revision:Number(Astro.url.searchParams.get('revision') || 3) }} /></body></html>
+<html lang="en"><head><title>Guide edit fixture</title></head><body><a href="/away">Leave editor</a><GuideEditor client:only="react" owner={{ id: 123, factionId: 55523 }} initialData={{ id:Astro.url.searchParams.has('replacement') ? '22222222-2222-4222-8222-222222222222' : 'e168a609-c7ec-46ae-a7e4-f600717622b4', title:'Published title', slug:'stable', description:'Summary', content:'Original content', tags:['war'], featured:false, revision:Number(Astro.url.searchParams.get('revision') || 3) }} /></body></html>

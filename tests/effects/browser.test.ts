@@ -52,7 +52,7 @@ for (const base of ['/', '/palanaeum/']) test(`background controls and eligible 
       await eye.focus(); // Browser focus may scroll the trigger into view; capture afterward.
       await page.evaluate(() => scrollTo(0, 600));
       await page.keyboard.press('Enter');
-      const restore = page.getByRole('button', { name: 'Restore interface', exact: true });
+      const restore = page.getByRole('button', { name: 'Show page', exact: true });
       await restore.waitFor();
       assert.equal(await restore.evaluate(el => el === document.activeElement), true);
       assert.equal(await page.locator('.app-content').evaluate(el => (el as HTMLElement).inert), true);
@@ -138,7 +138,7 @@ for (const base of ['/', '/palanaeum/']) test(`background controls and eligible 
       await page.getByRole('button', { name: 'View background', exact: true }).click();
       assert.equal(await page.locator('main').isVisible(), false);
       assert.equal(await page.locator('main').evaluate(el => !!el.closest('[inert]')), true);
-      const restore = page.getByRole('button', { name: 'Restore interface', exact: true });
+      const restore = page.getByRole('button', { name: 'Show page', exact: true });
       const box = await restore.boundingBox(); assert.ok(box && box.width >= 44 && box.height >= 44);
       await restore.click();
       assert.equal(await page.getByLabel('Torn API key').inputValue(), 'disposable-test-value');
@@ -185,7 +185,7 @@ for (const base of ['/', '/palanaeum/']) test(`background controls and eligible 
         await visit.getByRole('button', { name: 'View background', exact: true }).click();
         assert.equal(await visit.evaluate(() => getComputedStyle(document.documentElement).cursor), 'auto');
         assert.equal(await visit.locator('.effects-atmosphere').isVisible(), false);
-        await visit.getByRole('button', { name: 'Restore interface', exact: true }).click();
+        await visit.getByRole('button', { name: 'Show page', exact: true }).click();
       } finally { release(); await delayed.close(); }
     });
 
@@ -211,10 +211,10 @@ for (const base of ['/', '/palanaeum/']) test(`background controls and eligible 
         await visit.goto(`${origin}${base}login`, { waitUntil: 'domcontentloaded' });
         await visit.getByRole('button', { name: 'Keep effects off', exact: true }).waitFor();
         await visit.locator('[data-background-open]').evaluate(el => (el as HTMLButtonElement).click());
-        assert.equal(await visit.getByRole('button', { name: 'Restore interface', exact: true }).isVisible(), false);
+        assert.equal(await visit.getByRole('button', { name: 'Show page', exact: true }).isVisible(), false);
         await visit.getByRole('button', { name: 'Keep effects off', exact: true }).click();
         await visit.getByRole('button', { name: 'View background', exact: true }).click();
-        await visit.getByRole('button', { name: 'Restore interface', exact: true }).click();
+        await visit.getByRole('button', { name: 'Show page', exact: true }).click();
         await visit.getByLabel('Torn API key').fill('still-actionable');
         assert.equal(await visit.getByLabel('Torn API key').inputValue(), 'still-actionable');
         assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -235,7 +235,7 @@ for (const base of ['/', '/palanaeum/']) test(`background controls and eligible 
     await t.test('native modal blocks entry and a new modal safely exits background mode', async () => {
       await page.evaluate(() => { const dialog = document.createElement('dialog'); dialog.innerHTML = '<button>Close fixture modal</button>'; document.body.append(dialog); dialog.showModal(); });
       await page.locator('[data-background-open]').evaluate(el => (el as HTMLButtonElement).click());
-      assert.equal(await page.getByRole('button', { name: 'Restore interface', exact: true }).isVisible(), false);
+      assert.equal(await page.getByRole('button', { name: 'Show page', exact: true }).isVisible(), false);
       await page.evaluate(() => document.querySelector('dialog[open]')?.remove());
       await page.getByRole('button', { name: 'View background', exact: true }).click();
       await page.evaluate(() => { const dialog = document.createElement('dialog'); dialog.innerHTML = '<button>New modal</button>'; document.body.append(dialog); dialog.showModal(); });

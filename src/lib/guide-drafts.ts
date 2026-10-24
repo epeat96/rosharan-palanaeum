@@ -12,6 +12,7 @@ export interface GuideDraft {
   owner: DraftOwner;
   originalSlug: string | null;
   expectedRevision: number | null;
+  guideId: string | null;
   fields: GuideFields;
   savedAt: number;
 }
@@ -26,8 +27,8 @@ export function sameGuideFields(a: GuideFields, b: GuideFields): boolean {
 
 // Deliberately construct the complete payload instead of serializing caller state.
 export function createGuideDraft(owner: DraftOwner, originalSlug: string | null, expectedRevision: number | null,
-  fields: GuideFields, savedAt = Date.now()): GuideDraft {
-  return { version: 1, owner: { id: owner.id, factionId: owner.factionId }, originalSlug, expectedRevision, savedAt,
+  fields: GuideFields, guideId: string | null, savedAt = Date.now()): GuideDraft {
+  return { version: 1, owner: { id: owner.id, factionId: owner.factionId }, originalSlug, expectedRevision, guideId, savedAt,
     fields: { title: fields.title, slug: fields.slug, description: fields.description, content: fields.content,
       tags: [...fields.tags], featured: fields.featured } };
 }
@@ -50,8 +51,13 @@ export function readGuideDraft(raw: string | null, owner: DraftOwner, originalSl
     if (!d || d.version !== 1 || d.owner?.id !== owner.id || d.owner?.factionId !== owner.factionId
       || d.originalSlug !== originalSlug || !Number.isSafeInteger(d.savedAt) || d.savedAt > now || now - d.savedAt >= LIFETIME_MS
       || (originalSlug === null ? d.expectedRevision !== null : !Number.isSafeInteger(d.expectedRevision) || d.expectedRevision! < 1)
+      || (originalSlug === null ? d.guideId != null : d.guideId != null && (typeof d.guideId !== 'string'
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(d.guideId)))
       || !validFields(d.fields) || (originalSlug !== null && d.fields.slug !== originalSlug)) return null;
-    return createGuideDraft(owner, originalSlug, d.expectedRevision, d.fields, d.savedAt);
+    // Legacy drafts stay readable, but never borrow a reopened guide's identity.
+    // Their null UUID is rejected by mutation validation until the user compares
+    // and deliberately applies the text in a freshly opened editor.
+    return createGuideDraft(owner, originalSlug, d.expectedRevision, d.fields, d.guideId ?? null, d.savedAt);
   } catch { return null; }
 }
 function basePrefix(base: string) { return `${PREFIX}${encodeURIComponent(base.replace(/\/+$/, '') || '/')}:`; }

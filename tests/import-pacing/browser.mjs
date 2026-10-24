@@ -41,7 +41,7 @@ try {
     return route.continue();
    });
    await page.goto(server.origin+base);
-   await page.getByRole('button',{name:'Cancel import',exact:true}).waitFor();
+   await page.getByRole('button',{name:'Stop loading',exact:true}).waitFor();
    const start=await page.evaluate(()=>Date.now());
    for(let i=0;i<360;i++) {
     await page.clock.runFor(1000);
@@ -67,7 +67,7 @@ try {
     await page.waitForFunction(()=>window.importPending===0,undefined,{polling:10});
    }
    assert.equal(await page.evaluate(()=>window.importRequests.length),beforeBackoff,'honor Retry-After without repeated authority proofs');
-   assert.equal(await page.getByRole('button',{name:'Cancel import',exact:true}).isEnabled(),true,'temporary quota rejection retains the current job');
+   assert.equal(await page.getByRole('button',{name:'Stop loading',exact:true}).isEnabled(),true,'temporary quota rejection retains the current job');
    rateLimited=false;
    await page.clock.runFor(10_000);
    await page.waitForFunction(()=>window.importPending===0,undefined,{polling:10});

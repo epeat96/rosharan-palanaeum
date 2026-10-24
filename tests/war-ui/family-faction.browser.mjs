@@ -39,13 +39,13 @@ try {
   });
   await page.goto(fixture.href);
   const history = page.getByRole('region', { name: 'Saved report history' });
-  await history.getByText(`${frozenName} [55523]`, { exact: true }).waitFor();
-  await history.getByText('Faction [53765]', { exact: true }).waitFor();
-  await history.getByText('Unknown faction', { exact: true }).waitFor();
+  await history.getByText(frozenName, { exact: true }).waitFor();
+  assert.equal(await history.getByText('Unknown faction', { exact: true }).count(), 2);
+  assert.doesNotMatch(await history.innerText(), /55523|53765|Report ID/);
   await history.getByText('Unknown opponent', { exact: true }).waitFor();
   await history.getByRole('button', { name: 'Open Frozen war', exact: true }).click();
   const overview = page.getByRole('region', { name: 'Report factions', exact: true });
-  await overview.getByText(`${frozenName} [55523]`, { exact: true }).waitFor();
+  await overview.getByText(frozenName, { exact: true }).waitFor();
   assert.ok((await overview.innerText()).includes('Historical Opponent'));
   assert.ok(!(await page.locator('body').innerText()).includes('Current renamed family'));
   mkdirSync('release-evidence/saved-report-family', { recursive: true });
@@ -56,7 +56,7 @@ try {
     await history.screenshot({ path: `release-evidence/saved-report-family/history-${width}.png` });
   }
   assert.deepEqual(errors, []);
-  console.log('Family faction overview/history: saved name + ID, legacy ID, unknowns, 320/1280px wrapping, no browser errors.');
+  console.log('Family faction overview/history: saved name, unknowns without IDs, 320/1280px wrapping, no browser errors.');
 } finally {
   await browser.close();
 }

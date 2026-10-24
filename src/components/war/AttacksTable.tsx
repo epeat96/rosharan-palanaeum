@@ -23,16 +23,16 @@ const TIER_COLORS: Record<string, string> = {
 
 const ALL_COLUMNS = [
   { key: 'member', label: 'Member', defaultVisible: true },
-  { key: 'rank', label: 'Rank (Min)', defaultVisible: true },
-  { key: 'inside', label: 'Inside', defaultVisible: true },
-  { key: 'validOutside', label: 'Valid Outside', defaultVisible: true },
-  { key: 'invalidOutside', label: 'Invalid Outside', defaultVisible: false },
-  { key: 'defensiveHosps', label: 'Defensive Hospitalizations', defaultVisible: true },
-  { key: 'defensiveRevives', label: 'Defensive Revives', defaultVisible: true },
-  { key: 'offensiveRevives', label: 'Offensive Revives', defaultVisible: true },
-  { key: 'validScore', label: 'Valid Score', defaultVisible: true },
+  { key: 'rank', label: 'Rank (minimum shares)', defaultVisible: true },
+  { key: 'inside', label: 'War hits', defaultVisible: true },
+  { key: 'validOutside', label: 'Outside hits', defaultVisible: true },
+  { key: 'invalidOutside', label: 'Other outside hits', defaultVisible: false },
+  { key: 'defensiveHosps', label: 'Hospitalized teammates', defaultVisible: true },
+  { key: 'defensiveRevives', label: 'Our faction revives', defaultVisible: true },
+  { key: 'offensiveRevives', label: 'Other faction revives', defaultVisible: true },
+  { key: 'validScore', label: 'Score', defaultVisible: true },
   { key: 'effectiveShares', label: 'Earned Shares', defaultVisible: true },
-  { key: 'losses', label: 'Hits Fed', defaultVisible: true },
+  { key: 'losses', label: 'Hits taken', defaultVisible: true },
 ] as const;
 
 export default function AttacksTable({ members, onExportCsv }: AttacksTableProps) {
@@ -105,7 +105,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
         onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
         className="bg-base-100 rounded border border-base-content/10 mb-3"
       >
-        <summary className={`cursor-pointer text-sm p-3 min-h-11 ${tableControlFocus}`}>Toggle columns</summary>
+        <summary className={`cursor-pointer text-sm p-3 min-h-11 ${tableControlFocus}`}>Choose columns</summary>
         <fieldset className="flex gap-2 text-xs flex-wrap p-3 pt-0">
           <legend className="sr-only">Visible columns</legend>
           {ALL_COLUMNS.map(col => (
@@ -127,14 +127,14 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
         onChange={(key, direction) => setSortConfig({ key: key as keyof MemberAttackMetrics, direction })} />
       <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-base-content/80 mb-3">
         {sortConfig ? `Sorted by ${ALL_COLUMNS.find(col => col.key === sortConfig.key)?.label}, ${sortConfig.direction === 'asc' ? 'ascending' : 'descending'}.` : 'Report order.'}
-        {' '}{members.length} members. {visibleCols.size} of {ALL_COLUMNS.length} columns shown.
+        {' '}{members.length} members.
       </p>
       <details className="mb-3 rounded border border-base-content/10 bg-base-100">
-        <summary className={`cursor-pointer min-h-11 p-3 text-sm ${tableControlFocus}`}>Attack metric definitions</summary>
+        <summary className={`cursor-pointer min-h-11 p-3 text-sm ${tableControlFocus}`}>How scores work</summary>
         <div className="p-3 pt-0 text-sm space-y-2">
-          <p>Inside counts war attacks. Valid Outside counts eligible outside attacks in a chain containing a war bonus hit; Invalid Outside counts other outside attacks. Rank (Min) shows the minimum share multiplier for that rank.</p>
-          <p>Defensive Hospitalizations counts hospitalizations of our own faction members. Defensive Revives counts successful revives within our faction; Offensive Revives counts successful revives of targets outside our faction.</p>
-          <p>Valid Score weights inside attacks × {WAR_CONFIG.weights.inside}, valid outside attacks × {WAR_CONFIG.weights.validOutside}, defensive revives × {WAR_CONFIG.weights.defensiveRevive}, offensive revives × {WAR_CONFIG.weights.offensiveRevive}, and defensive hospitalizations × {WAR_CONFIG.weights.defensiveHosp}. Earned Shares is the higher of the score-based tier multiplier and the rank minimum. Hits Fed counts incoming war attacks against the member.</p>
+          <p>War hits are attacks in this war. Outside hits count when their chain has a war bonus hit. Other outside hits do not count toward score.</p>
+          <p>Hospitalized teammates counts hits that put our own members in hospital. Our faction revives and Other faction revives count successful revives. Hits taken counts enemy war attacks against a member.</p>
+          <p>Score adds war hits × {WAR_CONFIG.weights.inside}, outside hits × {WAR_CONFIG.weights.validOutside}, our revives × {WAR_CONFIG.weights.defensiveRevive}, other revives × {WAR_CONFIG.weights.offensiveRevive}, and hospitalized teammates × {WAR_CONFIG.weights.defensiveHosp}. Earned Shares uses the higher of your score tier and your rank’s minimum shares.</p>
         </div>
       </details>
 
@@ -253,43 +253,43 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                 )}
                 {visibleCols.has('inside') && (
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                    <span className="text-base-content/70">Inside:</span>
+                    <span className="text-base-content/70">War hits:</span>
                     <span className="font-medium">{m.inside}</span>
                   </div>
                 )}
                 {visibleCols.has('validOutside') && (
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                    <span className="text-base-content/70">Valid Outside:</span>
+                    <span className="text-base-content/70">Outside hits:</span>
                     <span className="font-medium">{m.validOutside}</span>
                   </div>
                 )}
                 {visibleCols.has('invalidOutside') && (
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                    <span className="text-base-content/70">Invalid Outside:</span>
+                    <span className="text-base-content/70">Other outside hits:</span>
                     <span className="font-medium">{m.invalidOutside}</span>
                   </div>
                 )}
                 {visibleCols.has('defensiveHosps') && (
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                    <span className="text-base-content/70">Def. Hosps:</span>
+                    <span className="text-base-content/70">Hospitalized teammates:</span>
                     <span className="font-medium">{m.defensiveHosps}</span>
                   </div>
                 )}
                 {visibleCols.has('defensiveRevives') && (
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                    <span className="text-base-content/70">Def. Revives:</span>
+                    <span className="text-base-content/70">Our revives:</span>
                     <span className="font-medium">{m.defensiveRevives}</span>
                   </div>
                 )}
                 {visibleCols.has('offensiveRevives') && (
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                    <span className="text-base-content/70">Off. Revives:</span>
+                    <span className="text-base-content/70">Other revives:</span>
                     <span className="font-medium">{m.offensiveRevives}</span>
                   </div>
                 )}
                 {visibleCols.has('validScore') && (
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                    <span className="text-base-content/70">Valid Score:</span>
+                    <span className="text-base-content/70">Score:</span>
                     <span className="font-medium">{m.validScore.toFixed(1)}</span>
                   </div>
                 )}
@@ -303,7 +303,7 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                 )}
                 {visibleCols.has('losses') && (
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                    <span className="text-base-content/70">Hits Fed:</span>
+                    <span className="text-base-content/70">Hits taken:</span>
                     <span className="font-medium">
                       {m.losses === 0 ? '—' : <span className="text-error font-medium">{m.losses}</span>}
                     </span>

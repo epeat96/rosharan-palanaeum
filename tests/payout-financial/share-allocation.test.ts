@@ -42,7 +42,7 @@ test('manual base overrides preserve budget conservation and explicit bonuses', 
   assert.deepEqual(result.distribution.map((r: any) => [r.baseAmountCash, r.bonusCash, r.amount]), [[3, 2, 5], [5, 0, 5]]);
   assert.equal(result.remainderCash, 2);
   assert.equal(result.roundingRemainderCash, 0);
-  assert.throws(() => allocate(10, [row(1, 1, { baseAmountOverrideCash: 11 })]), /pool|allocation|exceed/i);
+  assert.throws(() => allocate(10, [row(1, 1, { baseAmountOverrideCash: 11 })]), /pay is higher than the cash for shares/i);
 });
 
 test('invalid cash, shares, flags, duplicate and unknown recipients are rejected', () => {
@@ -56,7 +56,7 @@ test('invalid cash, shares, flags, duplicate and unknown recipients are rejected
   ]) assert.throws(() => allocate(10, rows));
   for (const pool of [-1, NaN, Infinity, 1.1, Number.MAX_SAFE_INTEGER + 1]) assert.throws(() => allocate(pool, []));
   assert.throws(() => allocate(10, [row(1, 1, { receivesBonus: true, bonusCash: Number.MAX_SAFE_INTEGER }), row(2, 1, { receivesBonus: true, bonusCash: 1 })]));
-  assert.throws(() => allocate(10, [row(1)], [roster[0], roster[0]]), /roster/i);
+  assert.throws(() => allocate(10, [row(1)], [roster[0], roster[0]]), /member list/i);
 });
 
 test('displayed per-share rate is exact to cents and zero-share allocation has no rate', () => {

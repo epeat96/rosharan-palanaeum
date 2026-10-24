@@ -13,11 +13,11 @@ test('deviation chart exposes a semantic table with hospitalization points and z
   }));
   assert.match(html, /<table/);
   assert.match(html, /<caption[^>]*>[^<]*[Ss]core/);
-  assert.match(html, /<th scope="col">Defensive hospitalizations/);
+  assert.match(html, /<th scope="col">Hospitalized teammates/);
   assert.match(html, /<th scope="row">Zero scorer<\/th>/);
   assert.match(html, /-100\.0%/);
   assert.match(html, /-7\.0/);
-  assert.match(html, /including zero-score members/);
+  assert.match(html, /even members with zero points/);
 });
 
 test('all-zero reports retain the accessible table without NaN or Infinity', () => {
@@ -33,7 +33,7 @@ test('stored score adjustment is explained even for a member exactly at the mean
   const html = renderToStaticMarkup(React.createElement(DeviationChart, {
     members: [member({ inside: 5, validScore: 10 })], meta: { ...report().meta, factionMeanValidScore: 10 },
   }));
-  assert.match(html, /Stored score adjustment/);
+  assert.match(html, /Older score adjustment/);
   assert.match(html, /5\.0 \/ 0\.0/);
 });
 
@@ -42,7 +42,7 @@ test('losses table provides counts in descending order and names the unit', () =
     members: [member({ attackerId: 2, member: 'Low', losses: 2 }), member({ member: 'High', losses: 7 }), member({ member: 'No losses' })],
   }));
   assert.match(html, /<table/);
-  assert.match(html, /<th scope="col">Hits fed/);
+  assert.match(html, /<th scope="col">Hits taken/);
   assert.match(html, /<th scope="row">High<\/th><td[^>]*>7<\/td>/);
   assert.ok(html.indexOf('High</th>') < html.indexOf('Low</th>'));
   assert.doesNotMatch(html, /No losses/);

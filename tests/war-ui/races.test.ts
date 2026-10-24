@@ -8,9 +8,9 @@ for (const [label,id,faction] of [['same faction different user',67890,55523],['
     const staleBegin=h.summary().onPayoutBegin;
     const origin={reportIdentity:h.summary().reportIdentity,reportName:'A'};
     h.permissionsUnavailable(true);h.sessionChange('permissions');await h.flush();
-    h.actor(id,faction);h.permissionsUnavailable(false);await h.click('Retry permissions');
+    h.actor(id,faction);h.permissionsUnavailable(false);await h.click('Try again');
     assert.equal(staleBegin(origin),undefined,'old payout origin cannot begin after recovery');
-    assert.ok(!h.text().includes('Viewing: A'),'account-bound report must be reloaded');
+    assert.ok(!h.text().includes('Report: A'),'account-bound report must be reloaded');
     assert.equal(h.links().length,0,'old report never gains payment links for new identity');
     assert.equal(h.requests.length,0);
   });
@@ -21,9 +21,9 @@ test('saved-report JSON arriving after permission recovery cannot attach old dat
   const release=h.holdJSON('GET /api/war/reports/id/A');
   const loading=h.click('A');await h.flush();
   h.permissionsUnavailable(true);h.sessionChange('permissions');await h.flush();
-  h.actor(67890,53765);h.permissionsUnavailable(false);await h.click('Retry permissions');
+  h.actor(67890,53765);h.permissionsUnavailable(false);await h.click('Try again');
   release();await loading;
-  assert.ok(!h.text().includes('Viewing: A'));
+  assert.ok(!h.text().includes('Report: A'));
   assert.equal(h.links().length,0);
 });
 
@@ -41,20 +41,20 @@ test('late current payout ACK leaves historical revision immutable and preserves
 
 test('fetch-only source outcome preserves loaded report and accolade snapshot provenance',async()=>{
   const h=harness();await h.flush();
-  h.input('war-controls-war-id','46631');await h.click('Load Report');
+  h.input('war-controls-war-id','46631');await h.click('View report');
   const before=h.text();
-  assert.ok(before.includes('Outcome: victory'));
-  h.outcome('defeat');await h.click('Fetch Data');
-  assert.ok(h.text().includes('Outcome: victory'),'loaded outcome cannot change without a new report snapshot');
+  assert.ok(before.includes('· victory'));
+  h.outcome('defeat');await h.click('Get war data');
+  assert.ok(h.text().includes('· victory'),'loaded outcome cannot change without a new report snapshot');
   assert.equal(h.summary().report.snapshotId,'snapshot-victory');
-  assert.ok(h.text().includes('Load Report to refresh its outcome and Accolades snapshot.'));
+  assert.ok(h.text().includes('Choose View report to see its results.'));
   assert.equal(h.find('a',node=>node.props.href?.includes('snapshotId=')).href,'/war/accolades?snapshotId=snapshot-victory');
-  await h.click('Load Report');
-  assert.ok(h.text().includes('Outcome: defeat'));
+  await h.click('View report');
+  assert.ok(h.text().includes('· defeat'));
   assert.equal(h.summary().report.warResult,'defeat');
   assert.equal(h.summary().report.snapshotId,'snapshot-defeat');
   assert.equal(h.find('a',node=>node.props.href?.includes('snapshotId=')).href,'/war/accolades?snapshotId=snapshot-defeat');
-  h.name('Outcome reload');await h.click('Save As');
+  h.name('Outcome reload');await h.click('Save report');
   const saved=h.http.find(row=>row.endpoint==='/api/war/reports'&&row.options?.method==='POST');
   assert.ok(saved);const body=JSON.parse(saved.options.body);
   assert.equal(body.warResult,'defeat');assert.equal(body.snapshotToken,'token-defeat');
@@ -68,7 +68,7 @@ const posts=(h:ReturnType<typeof harness>)=>h.http.filter(row=>row.options?.meth
 
 test('unmounted import never sends after held source resolves under another account',async()=>{
   const held=deferred<typeof source>();const h=harness({importOnly:true,resolveSource:()=>held.promise});await h.flush();
-  const pending=h.click('Fetch Data');await h.flush();h.unmount();h.actor(67890,53765);
+  const pending=h.click('Get war data');await h.flush();h.unmount();h.actor(67890,53765);
   const busy=h.busy.length;held.resolve(source);await pending;
   assert.equal(posts(h).length,0,'unmount must fence the POST before dispatch');
   assert.equal(h.busy.length,busy,'stale operation cannot acknowledge busy state');
@@ -77,22 +77,22 @@ test('unmounted import never sends after held source resolves under another acco
 for(const [label,id,faction] of [['same faction different user',67890,55523],['different faction',12345,53765]] as const){
  test(`held import source is revoked on ${label}`,async()=>{
   const held=deferred<typeof source>();const h=harness({importOnly:true,resolveSource:()=>held.promise});await h.flush();
-  const pending=h.click('Fetch Data');await h.flush();h.actor(id,faction);h.render();held.resolve(source);await pending;
+  const pending=h.click('Get war data');await h.flush();h.actor(id,faction);h.render();held.resolve(source);await pending;
   assert.equal(posts(h).length,0);
  });
 }
 
 test('import response JSON after identity switch cannot publish previous job',async()=>{
  const h=harness({importOnly:true});await h.flush();h.job(job());
- const release=h.holdJSON('POST /api/war/import-jobs');const pending=h.click('Fetch Data');await h.flush();
+ const release=h.holdJSON('POST /api/war/import-jobs');const pending=h.click('Get war data');await h.flush();
  h.actor(67890,53765);h.render();await h.flush();release();await pending;
  assert.ok(!h.text().includes('Import job-A:'),'late ACK cannot attach old job to new actor');
  assert.equal(posts(h).length,1,'already-sent write is not rolled back or repeated');
 });
 
-for(const [status,label] of [['running','Cancel import'],['failed','Retry revives only']]){
+for(const [status,label] of [['running','Stop loading'],['failed','Retry revives']]){
  test(`captured ${label} handler cannot mutate another identity's job`,async()=>{
-  const h=harness({importOnly:true});h.job(job(status));await h.flush();await h.click('Reconnect import');const stale=h.button(label).onClick;
+  const h=harness({importOnly:true});h.job(job(status));await h.flush();await h.click('Check progress');const stale=h.button(label).onClick;
   h.actor(67890,53765);h.render();await h.flush();await stale();await h.flush();
   assert.equal(posts(h).length,0);
  });
@@ -107,7 +107,7 @@ test('unmounted history JSON cannot publish import state or busy ACK',async()=>{
 
 test('post-await import guard reads verified identity even before a replacement render',async()=>{
  const held=deferred<typeof source>();const h=harness({importOnly:true,resolveSource:()=>held.promise});await h.flush();
- const pending=h.button('Fetch Data').onClick();h.actor(67890,53765);held.resolve(source);await pending;await h.flush();
+ const pending=h.button('Get war data').onClick();h.actor(67890,53765);held.resolve(source);await pending;await h.flush();
  assert.equal(posts(h).length,0,'a stale prop cannot authorize the next cookie account');
 });
 
@@ -115,8 +115,8 @@ test('a same-faction permission outage retains pending and uncertainty across re
  const h=harness();await h.flush();await h.click('A');h.hold('confirm');h.fail('network');
  const pending=h.click('Confirm paid');await h.flush();
  h.permissionsUnavailable(true);h.sessionChange('permissions');await h.flush();
- h.permissionsUnavailable(false);await h.click('Retry permissions');
- assert.ok(!h.text().includes('Viewing: A'));await h.click('A');
+ h.permissionsUnavailable(false);await h.click('Try again');
+ assert.ok(!h.text().includes('Report: A'));await h.click('A');
  assert.equal(h.summary().payoutPending,true);assert.ok(h.links().every(link=>!link.href));
  h.release();await pending;
  assert.equal(h.summary().payoutRequiresReload,true,'unknown sent write remains a reload barrier');
@@ -129,7 +129,7 @@ test('late original-account payout uncertainty survives switching away and back 
  h.actor(67890,53765);h.sessionChange('login');await h.flush();
  h.release();await pending;
  h.actor(12345,55523);h.sessionChange('login');await h.flush();
- assert.ok(!h.text().includes('Viewing: A'));await h.click('A');
+ assert.ok(!h.text().includes('Report: A'));await h.click('A');
  assert.equal(h.summary().report.payout.distribution[0].paid,true,'only authoritative return load reconciles sent write');
  assert.equal(h.requests.length,1);
 });
@@ -145,14 +145,14 @@ test('current payout ACK while historical JSON waits cannot change the returned 
 
 
 test('stale import start handler cannot retry an already-sent unacknowledged write',async()=>{
- const h=harness({importOnly:true});await h.flush();h.failImport();const stale=h.button('Fetch Data').onClick;
- await stale();await h.flush();assert.equal(h.button('Fetch Data').disabled,true);
+ const h=harness({importOnly:true});await h.flush();h.failImport();const stale=h.button('Get war data').onClick;
+ await stale();await h.flush();assert.equal(h.button('Get war data').disabled,true);
  await stale();await h.flush();assert.equal(posts(h).length,1,'reconnect is required after an uncertain POST');
 });
 
 test('duplicate import clicks before render dispatch one POST',async()=>{
  const held=deferred<typeof source>();const h=harness({importOnly:true,resolveSource:()=>held.promise});await h.flush();
- const stale=h.button('Fetch Data').onClick;const first=stale();const second=stale();held.resolve(source);
+ const stale=h.button('Get war data').onClick;const first=stale();const second=stale();held.resolve(source);
  await Promise.all([first,second]);await h.flush();assert.equal(posts(h).length,1);
 });
 
@@ -160,7 +160,7 @@ test('WarReport delayed war-times JSON cannot mutate UTC inputs or start an impo
  const h=harness();await h.flush();h.input('war-controls-war-id','46631');
  const before=h.find('input',node=>node.props.id==='war-controls-start-date').value;
  const release=h.holdJSON('GET /api/war/get-war-times?warId=46631');
- const pending=h.click('Fetch Data');await h.flush();h.actor(67890,53765);h.sessionChange('login');await h.flush();
+ const pending=h.click('Get war data');await h.flush();h.actor(67890,53765);h.sessionChange('login');await h.flush();
  release();await pending;
  assert.equal(h.http.filter(row=>row.endpoint==='/api/war/import-jobs'&&row.options?.method==='POST').length,0);
  assert.equal(h.find('input',node=>node.props.id==='war-controls-start-date').value,before);
@@ -183,5 +183,5 @@ test('verified session-store account change revokes the old report without a DOM
  const origin={reportIdentity:h.summary().reportIdentity,reportName:'A'};const begin=h.summary().onPayoutBegin;
  h.actor(67890,53765);h.publishSession();
  assert.equal(begin(origin),undefined,'subscriber revokes old action synchronously');
- await h.flush();assert.ok(!h.text().includes('Viewing: A'));assert.equal(h.links().length,0);
+ await h.flush();assert.ok(!h.text().includes('Report: A'));assert.equal(h.links().length,0);
 });

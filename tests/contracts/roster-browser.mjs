@@ -47,7 +47,7 @@ try {
   await page.getByText('Adolin refreshed', { exact: true }).waitFor();
   patch = undefined;
   await page.getByRole('button', { name: 'Retry Rosharan Alliance roster' }).click();
-  await page.getByText(/Counts reflect the last successful roster/).waitFor();
+  await page.getByText(/All factions loaded/).waitFor();
   await faction.selectOption('55523');
   assert.equal(await page.getByText('Kaladin', { exact: true }).count(), 1);
   assert.deepEqual(errors, []);

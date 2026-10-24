@@ -49,6 +49,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
 
   <GuideEditor client:only="react" owner={{ id: auth.id, factionId: auth.factionId }} initialData={{
+    id: guide.id,
     title: guide.title,
     slug: guide.slug,
     description: guide.description,

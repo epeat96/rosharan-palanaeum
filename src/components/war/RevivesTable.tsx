@@ -12,10 +12,10 @@ const COLUMNS = [
   { key: 'member', label: 'Member', align: 'left' },
   { key: 'total', label: 'Total', align: 'right' },
   { key: 'successful', label: 'Successful', align: 'right' },
-  { key: 'offensive', label: 'Offensive', align: 'right' },
-  { key: 'defensive', label: 'Defensive', align: 'right' },
-  { key: 'failed', label: 'Failed (Unsuccessful)', align: 'right' },
-  { key: 'avgChancePct', label: 'Avg Chance %', align: 'right' },
+  { key: 'offensive', label: 'Other factions', align: 'right' },
+  { key: 'defensive', label: 'Our faction', align: 'right' },
+  { key: 'failed', label: 'Failed', align: 'right' },
+  { key: 'avgChancePct', label: 'Average chance %', align: 'right' },
 ] as const;
 
 export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv }) => {
@@ -61,8 +61,8 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
         {' '}{members.length} members.
       </p>
       <details className="mb-3 rounded border border-base-content/10 bg-base-100">
-        <summary className={`cursor-pointer min-h-11 p-3 text-sm ${tableControlFocus}`}>Revive metric definitions</summary>
-        <p className="p-3 pt-0 text-sm">Total counts all attempts. Successful and Failed describe outcomes. Offensive counts successful revives of targets outside our faction; Defensive counts successful revives within our faction. Avg Chance % is the average reported success chance across all attempts.</p>
+        <summary className={`cursor-pointer min-h-11 p-3 text-sm ${tableControlFocus}`}>About these counts</summary>
+        <p className="p-3 pt-0 text-sm">Total counts all tries. Our faction and Other factions count successful revives. Average chance is the reported chance of success across all tries.</p>
       </details>
 
       {/* Desktop view */}
@@ -129,11 +129,11 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
                 <span className="font-medium">{m.successful}</span>
               </div>
               <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                <span className="text-base-content/70">Offensive:</span>
+                <span className="text-base-content/70">Other factions:</span>
                 <span className="font-medium text-warning">{m.offensive}</span>
               </div>
               <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
-                <span className="text-base-content/70">Defensive:</span>
+                <span className="text-base-content/70">Our faction:</span>
                 <span className="font-medium text-info">{m.defensive}</span>
               </div>
               <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
@@ -141,7 +141,7 @@ export const RevivesTable: React.FC<RevivesTableProps> = ({ members, onExportCsv
                 <span className="font-medium text-error">{m.failed}</span>
               </div>
               <div className="flex justify-between items-center py-0.5 border-b border-base-content/5 col-span-2">
-                <span className="text-base-content/70">Avg Chance %:</span>
+                <span className="text-base-content/70">Average chance %:</span>
                 <span className="font-medium">{m.avgChancePct.toFixed(1)}%</span>
               </div>
             </div>

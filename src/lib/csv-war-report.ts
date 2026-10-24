@@ -8,11 +8,11 @@ export function buildWarCsvExport(
   kind: 'attacks' | 'revives',
   exportedAt = new Date(),
 ): { blob: Blob; filename: string } {
-  const metadataHeaders = ['Report Name', 'Our Faction ID', 'Our Faction Name', 'Opposing Faction', 'Exported At (UTC)', 'Export Timezone'];
+  const metadataHeaders = ['Report Name', 'Our Faction ID', 'Our Faction Name', 'Opposing Faction', 'Exported At (TCT)', 'Export Timezone'];
   const timestamp = exportedAt.toISOString();
   const metadata: CsvCell[] = [reportName ?? '', report.meta.ourFactionId,
     isFactionName(report.meta.ourFactionName) ? report.meta.ourFactionName : 'Unknown',
-    opponentFactionLabel(report.meta), timestamp, 'UTC'];
+    opponentFactionLabel(report.meta), timestamp, 'TCT'];
   // Keep one rectangular CSV with its regular header first, for easy reimport.
   const headers = kind === 'attacks'
     ? ['Member', 'Rank', 'Total', 'Inside', 'Valid Outside', 'Invalid Outside',

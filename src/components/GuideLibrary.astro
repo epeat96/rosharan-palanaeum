@@ -1,6 +1,6 @@
 ---
 import GuideLibraryCard from './GuideLibraryCard.astro';
-import { discoverGuides, guideDiscoveryUrl, GUIDE_PAGE_SIZE, GUIDE_QUERY_LIMIT, GUIDE_TAG_LIMIT, isGuideTagFilterable, parseGuideDiscoveryState, type DiscoverableGuide } from '../lib/guide-discovery-state';
+import { discoverGuides, guideDiscoveryUrl, GUIDE_PAGE_SIZE, GUIDE_QUERY_LIMIT, isGuideTagFilterable, parseGuideDiscoveryState, type DiscoverableGuide } from '../lib/guide-discovery-state';
 interface Props {
   guides: (DiscoverableGuide & { author: string })[];
   searchParams: URLSearchParams;
@@ -21,15 +21,15 @@ const end = start + result.items.length - 1;
     <div class="theme-panel-body flex flex-col gap-4">
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <div class="theme-field">
-          <label for="guide-query" class="text-sm font-semibold">Search the archives</label>
-          <input id="guide-query" name="q" type="search" value={state.query} maxlength={GUIDE_QUERY_LIMIT} placeholder="Title, description, or guide content" class="input input-bordered w-full" aria-describedby="guide-search-help" />
+          <label for="guide-query" class="text-sm font-semibold">Search guides</label>
+          <input id="guide-query" name="q" type="search" value={state.query} maxlength={GUIDE_QUERY_LIMIT} placeholder="Search words" class="input input-bordered w-full" aria-describedby="guide-search-help" />
         </div>
         <div class="theme-field">
           <label for="guide-tag" class="text-sm font-semibold">Filter by tag</label>
-          <select id="guide-tag" name="tag" class="select select-bordered w-full" aria-describedby="guide-tag-help">
+          <select id="guide-tag" name="tag" class="select select-bordered w-full">
             <option value="" selected={!state.tag}>All tags</option>
             {state.tag && (!isGuideTagFilterable(state.tag) || !result.tags.includes(state.tag)) && <option value={state.tag} selected>{state.tag} (filter unavailable)</option>}
-            {result.tags.filter(isGuideTagFilterable).map(tag => <option value={tag} selected={state.tag === tag}>{tag.trim() ? tag : `Whitespace tag “${tag}”`}</option>)}
+            {result.tags.filter(isGuideTagFilterable).map(tag => <option value={tag} selected={state.tag === tag}>{tag.trim() ? tag : `Blank tag “${tag}”`}</option>)}
           </select>
         </div>
         <div class="theme-field">
@@ -42,25 +42,24 @@ const end = start + result.items.length - 1;
           </select>
         </div>
       </div>
-      <p id="guide-search-help" class="text-xs text-base-content/70">Match all search words anywhere in a guide. Search accepts up to 8 words.</p>
-      <p id="guide-tag-help" class="text-xs text-base-content/70">Tags match exactly, including spaces. Filters accept up to {GUIDE_TAG_LIMIT} characters; longer tags remain visible on cards. Unavailable filters match no guides.</p>
+      <p id="guide-search-help" class="text-xs text-base-content/70">Use up to 8 search words.</p>
       <div class="flex flex-wrap gap-3 items-center">
         <button type="submit" class="btn btn-primary font-cinzel">Search guides</button>
-        {active && <a href={resetUrl} class="btn btn-ghost">Reset library</a>}
+        {active && <a href={resetUrl} class="btn btn-ghost">Reset filters</a>}
       </div>
     </div>
   </form>
 
   {(state.query || state.tag) && <p class="text-sm text-base-content/80 mb-4 [overflow-wrap:anywhere]">
-    Active filters: {state.query && <span>Search “{state.query}”</span>}{state.query && state.tag && ' · '}{state.tag && <span>Tag “{state.tag}”{(!isGuideTagFilterable(state.tag) || !result.tags.includes(state.tag)) && ' (filter unavailable)'}</span>}
+    Filters: {state.query && <span>Search “{state.query}”</span>}{state.query && state.tag && ' · '}{state.tag && <span>Tag “{state.tag}”{(!isGuideTagFilterable(state.tag) || !result.tags.includes(state.tag)) && ' (filter unavailable)'}</span>}
   </p>}
 
   {result.total === 0 ? <div class="theme-panel">
     <div class="theme-panel-body flex flex-col text-center items-center">
       <p class="text-4xl mb-2" aria-hidden="true">📜</p>
-      <h3 class="theme-section-title">{result.librarySize === 0 ? 'The Archives Await Your Wisdom' : 'No guides match these filters'}</h3>
-      <p class="text-sm text-base-content/70">{result.librarySize === 0 ? 'No guides have been written yet. Add some from the admin panel to begin.' : 'Try different search words or another tag, or reset to browse every guide.'}</p>
-      {active && <a href={resetUrl} class="btn btn-outline btn-primary mt-2">Reset library</a>}
+      <h3 class="theme-section-title">{result.librarySize === 0 ? 'No guides yet' : 'No guides match these filters'}</h3>
+      <p class="text-sm text-base-content/70">{result.librarySize === 0 ? 'New guides will appear here.' : 'Try other words or tags, or reset the filters.'}</p>
+      {active && <a href={resetUrl} class="btn btn-outline btn-primary mt-2">Reset filters</a>}
     </div>
   </div> : <>
     <p class="text-sm text-base-content/70 mb-4">Showing {start}–{end} of {result.total} {result.total === 1 ? 'guide' : 'guides'}</p>
@@ -69,7 +68,7 @@ const end = start + result.items.length - 1;
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">{featured.map(guide => <GuideLibraryCard guide={guide} base={base} state={state} />)}</div>
     </section>}
     {remaining.length > 0 && <section aria-labelledby="guide-results-heading">
-      <h3 id="guide-results-heading" class="theme-section-title mb-4">{state.sort === 'featured' ? 'More from the archives' : 'Guides'}</h3>
+      <h3 id="guide-results-heading" class="theme-section-title mb-4">{state.sort === 'featured' ? 'More guides' : 'Guides'}</h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">{remaining.map(guide => <GuideLibraryCard guide={guide} base={base} state={state} />)}</div>
     </section>}
     {result.pageCount > 1 && <nav aria-label="Guide library pages" class="flex flex-wrap justify-center items-center gap-4 mt-8">

@@ -67,7 +67,7 @@ test('excessive deductions, exhausted pools, malformed inputs and overflow rejec
     { grossCash: Number.MAX_SAFE_INTEGER + 1 }, { expensesCash: -1 }, { version: 2 },
   ]) assert.throws(() => calculate(change));
   assert.throws(() => calculate({}, [{ ...rows[0], receivesBonus: true, bonusCash: 1000 }]), /positive|deductions|bonus/i);
-  assert.throws(() => calculate({}, [{ ...rows[0], baseAmountOverrideCash: 1000 }]), /pool/i);
+  assert.throws(() => calculate({}, [{ ...rows[0], baseAmountOverrideCash: 1000 }]), /cash for shares/i);
   assert.throws(() => calculate({}, rows, 53765, 'unknown'));
 });
 

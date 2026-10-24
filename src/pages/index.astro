@@ -17,10 +17,10 @@ const skeletonShape = { library: { featured, regular: visibleGuides.items.length
 const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 ---
 
-<BaseLayout title="Info & Guides" description="Rosharan Alliance combat strategies and faction guides" activeNav="/" skeletonShape={skeletonShape}>
+<BaseLayout title="Guides" description="Rosharan Alliance combat strategies and faction guides" activeNav="/" skeletonShape={skeletonShape}>
   <div class="mb-6">
-    <div class="divider text-xs tracking-widest uppercase font-['Cinzel',serif] text-primary mb-4">Knowledge Archives</div>
-    <h1 class="header-title text-3xl font-black text-center mb-4">Info & Guides</h1>
+    <div class="divider text-xs tracking-widest uppercase font-['Cinzel',serif] text-primary mb-4">Rosharan Palanaeum</div>
+    <h1 class="header-title text-3xl font-black text-center mb-4">Guides</h1>
   </div>
 
   <GuideControls client:only="react" />

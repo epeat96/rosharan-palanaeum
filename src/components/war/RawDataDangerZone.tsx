@@ -13,18 +13,16 @@ export function DeleteScopePreview({ preview }: { preview: Preview }) {
   return (
     <div className="space-y-2" role="status">
       <p>
-        Faction {preview.scope.factionId} ·{" "}
+        Your faction ·{" "}
         {formatWarControlsUTC(preview.scope.from)} to{" "}
         {formatWarControlsUTC(preview.scope.to)}
       </p>
       <p>
         {preview.counts.attacks} attacks and {preview.counts.revives} revives
-        will be removed from this faction’s import ownership.
+        will be removed from your faction’s imported data.
       </p>
       <p>
-        Events shared with another faction and protected legacy data are
-        retained and may remain visible when your faction participated. Saved
-        reports and accepted payouts remain in report history.
+        Shared events and older data may stay visible. Saved reports and accepted payouts are kept.
       </p>
     </div>
   );
@@ -32,11 +30,13 @@ export function DeleteScopePreview({ preview }: { preview: Preview }) {
 export function RawDataDangerZone({
   resolveSource,
   scopeKey,
+  isOriginCurrent = () => true,
   disabled,
   onDeleted,
 }: {
   resolveSource: () => Promise<WarControlsSource>;
   scopeKey: string;
+  isOriginCurrent?: () => boolean;
   disabled: boolean;
   onDeleted: () => void;
 }) {
@@ -46,8 +46,15 @@ export function RawDataDangerZone({
   const [message, setMessage] = useState("");
   const generation = useRef(0);
   const inFlight = useRef(false);
+  const latestScope = useRef({key: scopeKey});
+  if (latestScope.current.key !== scopeKey) latestScope.current = {key: scopeKey};
+  const renderedScope = latestScope.current;
+  const currentPreview = useRef(preview);
+  currentPreview.current = preview;
   useEffect(() => {
     generation.current++;
+    inFlight.current = false;
+    setPending(false);
     setPreview(null);
     setConfirmation("");
   }, [scopeKey]);
@@ -58,15 +65,17 @@ export function RawDataDangerZone({
     [],
   );
   const run = async (action: "preview" | "clear") => {
-    if (inFlight.current || disabled) return;
-    if (action === "clear" && (!preview || confirmation !== "DELETE")) return;
+    if (inFlight.current || disabled || latestScope.current !== renderedScope || !isOriginCurrent()) return;
+    if (action === "clear" && (!preview || currentPreview.current !== preview || confirmation !== "DELETE")) return;
     inFlight.current = true;
     setPending(true);
     setMessage("");
     const attempt = generation.current;
+    const current = () => generation.current === attempt && latestScope.current === renderedScope && isOriginCurrent();
     try {
       const scope =
         action === "preview" ? await resolveSource() : preview!.scope;
+      if (!current()) return;
       const response = await apiFetch("/api/war/clear", {
         method: "POST",
         body: JSON.stringify({
@@ -81,10 +90,11 @@ export function RawDataDangerZone({
       const data = await response.json();
       if (!response.ok)
         throw new Error(
-          data.error ||
-            "Deletion scope changed. Preview again before confirming.",
+          response.status === 403
+            ? "You do not have permission to remove data."
+            : "Could not confirm removal. Preview again before trying again.",
         );
-      if (generation.current !== attempt) return;
+      if (!current()) return;
       if (action === "preview") {
         setPreview(data);
         setConfirmation("");
@@ -92,23 +102,25 @@ export function RawDataDangerZone({
         setPreview(null);
         setConfirmation("");
         setMessage(
-          `Removed ownership: ${data.removed.attacks} attacks, ${data.removed.revives} revives. Deleted unshared raw rows: ${data.deleted.attacks} attacks, ${data.deleted.revives} revives.`,
+          `Removed ${data.removed.attacks} attacks and ${data.removed.revives} revives from your faction’s imported data. Shared events may stay visible.`,
         );
         onDeleted();
       }
     } catch (error) {
-      if (generation.current === attempt) {
+      if (current()) {
         setPreview(null);
         setConfirmation("");
         setMessage(
-          error instanceof Error
+          error instanceof Error && error.message === "You do not have permission to remove data."
             ? error.message
-            : "Deletion outcome unavailable. Preview again to reconcile the current scope.",
+            : "Could not confirm removal. Preview again before trying again.",
         );
       }
     } finally {
-      inFlight.current = false;
-      setPending(false);
+      if (generation.current === attempt) {
+        inFlight.current = false;
+        setPending(false);
+      }
     }
   };
   return (
@@ -117,11 +129,10 @@ export function RawDataDangerZone({
       aria-label="Danger area"
     >
       <h2 className="font-cinzel text-error">
-        Danger area: remove imported data
+        Remove imported data
       </h2>
       <p>
-        Only your faction’s selected UTC range is affected. Preview counts
-        before confirming removal. This cannot be undone.
+        Remove data for your faction in the chosen TCT dates. Preview it first. This cannot be undone.
       </p>
       <button
         className="btn btn-outline min-h-11 h-auto whitespace-normal max-w-full min-w-0"
@@ -134,7 +145,7 @@ export function RawDataDangerZone({
         <>
           <DeleteScopePreview preview={preview} />
           <label className="flex flex-col gap-1">
-            Type DELETE to confirm this scope
+            Type DELETE to remove this data
             <input
               className="input input-bordered min-h-11 w-full"
               autoComplete="off"
@@ -153,7 +164,7 @@ export function RawDataDangerZone({
             </button>
             <button
               className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
-              disabled={pending}
+              disabled={disabled || pending}
               onClick={() => {
                 setPreview(null);
                 setConfirmation("");

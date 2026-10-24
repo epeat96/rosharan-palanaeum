@@ -119,7 +119,7 @@ test('full permission reload cannot overlap writes and failed reload retains kno
 
 test('malformed permissions cannot silently grant or revoke access, missing DB members default to false', async () => {
   for (const payload of [{}, [{ id: 100, can_edit_guides: 'false' }], [{ id: '100', can_edit_guides: true }]]) {
-    await assert.rejects(readPermissions('', 'dummy', async () => new Response(JSON.stringify(payload))), /Invalid permission response/);
+    await assert.rejects(readPermissions('', 'dummy', async () => new Response(JSON.stringify(payload))), /Cannot read permissions/);
   }
   const store = new PermissionStore(async () => ({}), async () => {});
   await store.reload();
@@ -140,7 +140,7 @@ test('permission API requests use the cookie and send only validated mutation fi
   };
   assert.deepEqual(await readPermissions('/palanaeum/', 'dummy', fetcher), { 100: true });
   await writePermission(member, true, '/palanaeum/', 'dummy', fetcher);
-  await assert.rejects(writePermission(member, true, '', 'dummy', async () => new Response('{"success":true}', { status: 500 })), /HTTP 500/);
+  await assert.rejects(writePermission(member, true, '', 'dummy', async () => new Response('{"success":true}', { status: 500 })), /Cannot load this list right now/);
 });
 
 
@@ -152,7 +152,7 @@ test('permission reads and writes work without a browser-readable credential', a
 
 test('unsafe numeric permission IDs cannot replace a confirmed permission snapshot', async () => {
   for (const id of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
-    await assert.rejects(readPermissions('', null, async () => new Response(JSON.stringify([{ id, can_edit_guides: true }]))), /Invalid permission response/);
+    await assert.rejects(readPermissions('', null, async () => new Response(JSON.stringify([{ id, can_edit_guides: true }]))), /Cannot read permissions/);
   }
 });
 

@@ -105,6 +105,7 @@ export const users = pgTable('users', {
 
 export const guides = pgTable('guides', {
   slug: text('slug').primaryKey(),
+  id: uuid('id').defaultRandom().notNull().unique(),
   title: text('title').notNull(),
   description: text('description').notNull(),
   author: text('author').notNull(),

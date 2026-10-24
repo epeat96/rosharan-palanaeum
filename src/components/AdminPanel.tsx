@@ -37,7 +37,7 @@ export default function AdminPanel() {
   };
   const feedback = (member: Member) => (
     <div className="mt-1 text-xs" role="status">
-      {permissionState.pending[member.id] ? <span className="text-base-content/70">Saving and confirming permission…</span>
+      {permissionState.pending[member.id] ? <span className="text-base-content/70">Saving permission…</span>
         : permissionState.feedback[member.id] && <span className={permissionState.feedback[member.id].kind === 'error' ? 'text-warning' : 'text-success'}>{permissionState.feedback[member.id].message}</span>}
     </div>
   );
@@ -56,18 +56,18 @@ export default function AdminPanel() {
   return (
     <div className="theme-panel theme-panel-body max-w-4xl mx-auto">
       <h3 className="theme-section-title mb-6">
-        Faction Member Permissions
+        Guide permissions
       </h3>
       
       <div className="theme-actions flex flex-wrap gap-2 items-center mb-4">
-        <span className="text-sm text-base-content/70">{members.length} known members</span>
+        <span className="text-sm text-base-content/70">{members.length} members</span>
         <button type="button" className="btn btn-sm btn-primary" disabled={loading || updating || permissionState.reading} onClick={() => refreshRoster()}>Refresh rosters</button>
         <button type="button" className="btn btn-sm btn-outline" disabled={updating || permissionState.reading} onClick={() => { void permissions.reload(); }}>{permissionState.reading ? 'Checking permissions…' : 'Recheck permissions'}</button>
       </div>
       <FactionRosterStatus factions={factions} retry={refreshRoster} disabled={updating || permissionState.reading} />
-      {permissionState.error && <p role="alert" className="theme-status alert alert-error mb-4">{permissionState.error} Last known permissions are shown; recheck permissions before editing.</p>}
-      {!permissionState.ready && !permissionState.error && <p role="status" className="text-sm text-base-content/70 mb-4">Loading permissions before editing…</p>}
-      {loading && members.length === 0 && <p role="status" className="text-center font-cinzel text-sm py-8">Loading archives…</p>}
+      {permissionState.error && <p role="alert" className="theme-status alert alert-error mb-4">{permissionState.error} Older permissions are shown. Recheck them before editing.</p>}
+      {!permissionState.ready && !permissionState.error && <p role="status" className="text-sm text-base-content/70 mb-4">Loading permissions…</p>}
+      {loading && members.length === 0 && <p role="status" className="text-center font-cinzel text-sm py-8">Loading members…</p>}
 
       {Object.entries(groupedMembers).map(([factionName, factionMembers]) => (
         <div key={factionName} className="mb-8 last:mb-0">
@@ -80,15 +80,15 @@ export default function AdminPanel() {
                 <tr className="font-['Cinzel',serif] text-primary">
                   <th>Name</th>
                   <th>Position</th>
-                  <th>Days</th>
-                  <th className="text-center">Edit Guides &amp; Info</th>
+                  <th>Days in faction</th>
+                  <th className="text-center">Can edit guides</th>
                 </tr>
               </thead>
               <tbody>
                 {factionMembers.map(member => (
                   <tr key={member.id} className="hover">
                     <td className="font-medium">
-                      {member.name} <span className="text-xs text-base-content/70 font-mono">[{member.id}]</span>
+                      {member.name}
                     </td>
                     <td className="text-base-content/70">{member.position}</td>
                     <td className="text-base-content/70">{member.days_in_faction}</td>
@@ -114,7 +114,7 @@ export default function AdminPanel() {
               <div key={member.id} className="theme-panel-raised p-3.5">
                 <div className="flex flex-wrap justify-between items-start gap-2 min-w-0 mb-1">
                   <span className="font-bold text-sm min-w-0 [overflow-wrap:anywhere]">
-                    {member.name} <span className="text-xs text-base-content/70 font-mono font-normal">[{member.id}]</span>
+                    {member.name}
                   </span>
                   <span className="badge badge-sm badge-neutral">{member.position}</span>
                 </div>
@@ -123,7 +123,7 @@ export default function AdminPanel() {
                 </div>
                 <div className="form-control border-t border-base-content/10 pt-2 mt-1">
                   <label className="label cursor-pointer py-2.5 min-h-[44px] justify-between">
-                    <span className="label-text font-['Cinzel',serif] text-xs text-primary">Edit Guides &amp; Info</span>
+                    <span className="label-text font-['Cinzel',serif] text-xs text-primary">Can edit guides</span>
                     <input 
                       type="checkbox" 
                       className="checkbox checkbox-primary checkbox-sm"

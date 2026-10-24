@@ -138,7 +138,7 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     assert.match(await page.title(), /Rosharan Palanaeum/);
     assert.equal(await page.locator('aside').count(), 0, 'Anonymous login does not render private navigation');
     assert.equal(await page.locator('main').count(),1,'Standalone login has a main landmark');
-    assert.equal(await page.getByRole('button',{name:'Load Report',exact:true}).count(),0,'Anonymous login does not render private report controls');
+    assert.equal(await page.getByRole('button',{name:'View report',exact:true}).count(),0,'Anonymous login does not render private report controls');
 
     await context.addCookies([{ name: 'rosharan_jwt', value: fixture.token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
     const me = await context.request.get(`${origin}${base}/api/users/me`);
@@ -167,7 +167,7 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     assert.ok(await page.locator('.recharts-bar-rectangle').count() > 0, 'Charts render actual bars');
     assert.equal(await page.locator('#auth-gate-overlay').count(), 0, 'Signed session dismisses gate');
     assert.equal(await page.getByLabel('War ID').count(),0,'Members have no live war controls');
-    for(const name of ['Load Report','Raw Data','Generate updated version'])assert.equal(await page.getByRole('button',{name,exact:true}).count(),0,`Members cannot ${name}`);
+    for(const name of ['View report','Attack and revive details','Update report'])assert.equal(await page.getByRole('button',{name,exact:true}).count(),0,`Members cannot ${name}`);
     assert.deepEqual(memberLiveRequests,[],'Member saved history and charts never request live sources');
     for(const endpoint of ['/api/war/report?from=1&to=100','/api/war/raw-events?kind=attacks&from=1&to=100','/api/war/get-war-times?warId=42','/api/war/import-jobs']){
       const denied=await context.request.get(`${origin}${base}${endpoint}`);
@@ -203,7 +203,7 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     assert.equal((await commanderPage.goto(`${origin}${base}/war`))?.status(),200);
     await openWarDisclosure(commanderPage,'war-report-history');
     await commanderPage.getByRole('button',{name:`Open ${reportName}`,exact:true}).click();
-    await commanderPage.getByRole('heading',{name:`Viewing: ${reportName}`,exact:true}).waitFor({state:'visible'});
+    await commanderPage.getByRole('heading',{name:`Report: ${reportName}`,exact:true}).waitFor({state:'visible'});
     const warId=commanderPage.getByLabel('War ID');
     assert.equal(await warId.inputValue(),'42','Commander restores saved source controls');
     await warId.fill('99');
@@ -211,7 +211,7 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     assert.equal(commanderAccoladesHref,accoladesHref,'Editing live controls preserves the saved accolade revision');
     await warId.fill('42');
     const liveResponse=commanderPage.waitForResponse(res=>new URL(res.url()).pathname===`${base}/api/war/report`);
-    await commanderPage.getByRole('button',{name:'Load Report',exact:true}).click();
+    await commanderPage.getByRole('button',{name:'View report',exact:true}).click();
     const live=await liveResponse;
     assert.equal(live.status(),200,'Commander can generate a live report through production authorization');
     assert.equal(live.headers()['cache-control'],'private, no-store');
@@ -223,9 +223,9 @@ test('production browser smoke: auth, base routes, icons, charts and malformed H
     assert.equal(liveReport.provenance.to,100);
     assert.equal(liveReport.warResult,'victory');
     assert.ok(liveReport.snapshotToken,'Live report includes a signed snapshot');
-    await commanderPage.getByRole('heading',{name:'Viewing Live Data',exact:true}).waitFor({state:'visible'});
+    await commanderPage.getByRole('heading',{name:'Current report',exact:true}).waitFor({state:'visible'});
     await openWarDisclosure(commanderPage,'war-report-advanced');
-    assert.equal(await commanderPage.getByRole('button',{name:'Raw Data',exact:true}).count(),1,'Commander retains raw data controls');
+    assert.equal(await commanderPage.getByRole('button',{name:'Attack and revive details',exact:true}).count(),1,'Commander retains raw data controls');
     await commanderContext.close();
     // Actual proxy session/owner limits; include the fresh authority proofs spent
     // above instead of resetting quota or assuming only one cold proof occurred.
