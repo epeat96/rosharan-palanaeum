@@ -2,10 +2,7 @@ import { IMPORT_POLL_INTERVAL_MS } from "../../lib/import-pacing";
 import { usePageReady } from '../../lib/use-page-ready';
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api-client";
-import {
-  formatWarControlsUTC,
-  type WarControlsSource,
-} from "../../lib/war-controls-state";
+import type { WarControlsSource } from "../../lib/war-controls-state";
 interface ImportStage {
   status: string;
   pages: number;
@@ -30,6 +27,23 @@ export interface ImportJob {
 }
 const active = (job: ImportJob | null) =>
   Boolean(job && ["queued", "running"].includes(job.status));
+const progressLabel = (status: string) => ({
+  pending: "Waiting",
+  queued: "Waiting",
+  running: "Loading…",
+  completed: "Ready",
+  failed: "Needs retry",
+  cancelled: "Stopped",
+}[status] ?? "Waiting");
+const importHelp = (error: string) => {
+  if (/session|credential|sign in|expired|revoked|authorized/i.test(error))
+    return "Sign in again before trying again.";
+  if (/permission|key/i.test(error))
+    return "Check your Torn key permissions before trying again.";
+  if (/rate limit|cooldown/i.test(error))
+    return "Torn is busy. Try again later.";
+  return "Try again when you are ready.";
+};
 export function ImportJobDetails({ job }: { job: ImportJob }) {
   return (
     <div
@@ -39,12 +53,17 @@ export function ImportJobDetails({ job }: { job: ImportJob }) {
       aria-atomic="true"
     >
       <p>
-        Import {job.id}: {job.status}
-        {job.cancelRequested ? " · Cancellation requested" : ""}
-      </p>
-      <p className="text-sm">
-        Faction {job.factionId} · {formatWarControlsUTC(job.from)} to{" "}
-        {formatWarControlsUTC(job.to)}
+        {job.cancelRequested && active(job)
+          ? "Stopping import…"
+          : job.status === "completed"
+            ? "Data ready. Load Report to see it."
+            : job.status === "failed"
+              ? "Import needs a retry."
+              : job.status === "cancelled"
+                ? "Import stopped. Saved data is still available."
+                : job.status === "running"
+                  ? "Loading war data…"
+                  : "Waiting to import…"}
       </p>
       {(["attacks", "revives"] as const).map((kind) => (
         <div
@@ -53,24 +72,11 @@ export function ImportJobDetails({ job }: { job: ImportJob }) {
           aria-label={`${kind === "attacks" ? "Attacks" : "Revives"} progress`}
         >
           {kind === "attacks" ? "Attacks" : "Revives"}:{" "}
-          {job.stages[kind].status} · {job.stages[kind].pages} pages ·{" "}
-          {job.stages[kind].rows} rows seen · {job.stages[kind].inserted}{" "}
-          persisted · {job.stages[kind].duplicates} duplicates
-          {job.stages[kind].error ? ` · ${job.stages[kind].error}` : ""}
+          {progressLabel(job.stages[kind].status)}
+          {job.stages[kind].error ? ` · ${importHelp(job.stages[kind].error!)}` : ""}
         </div>
       ))}
-      <p className="text-sm">
-        Last update: {new Date(job.updatedAt).toISOString()}{" "}
-        {job.partial
-          ? "· Partial data is retained. A report may contain incomplete stages."
-          : ""}
-      </p>
-      {job.status === "cancelled" && (
-        <p>
-          Cancellation stops future work; confirmed persisted rows remain
-          available.
-        </p>
-      )}
+      {job.partial && <p className="text-sm">Some data is saved. Retry to finish the import.</p>}
     </div>
   );
 }
@@ -135,11 +141,11 @@ export function ImportJobsPanel({
       .then(async (response) => {
         if (!response.ok)
           throw new Error(
-            "Import history unavailable. Reconnect before starting an import.",
+            "Could not check imports. Select Check import to try again.",
           );
         const data = await response.json();
         if (!Array.isArray(data.jobs))
-          throw new Error("Import history unavailable.");
+          throw new Error("Could not check imports. Select Check import to try again.");
         if (current()) {
           setJob(
             data.jobs.find((item: ImportJob) =>
@@ -152,8 +158,8 @@ export function ImportJobsPanel({
           setError("");
         }
       })
-      .catch((err) => {
-        if (current()) setError(err.message);
+      .catch(() => {
+        if (current()) setError("Could not check imports. Select Check import to try again.");
       })
       // Only the finite reconnect request participates; live polling below does not.
       .finally(() => { if (current()) setInitialSettled(true); });
@@ -191,7 +197,7 @@ export function ImportJobsPanel({
         nextPollMs = Math.max(nextPollMs, 60_000);
         if (current())
           setError(
-            "Progress connection interrupted. The server job may still be running; reconnect to check it.",
+            "Could not check progress. The import may still be running. Select Check import.",
           );
       }
       if (current()) timer = setTimeout(poll, nextPollMs);
@@ -240,8 +246,13 @@ export function ImportJobsPanel({
       const data = await response.json();
       if (!response.ok || !data.job)
         throw new Error(
-          data.error ||
-            "Import outcome is unconfirmed. Reconnect before retrying.",
+          response.status === 401
+            ? "Sign in again, then select Check import."
+            : response.status === 403
+              ? "You do not have permission to import data."
+              : response.status === 429
+                ? "Torn is busy. Wait a minute, then select Check import."
+                : "Could not confirm the import. Select Check import before trying again.",
         );
       if (current()) {
         setJob(data.job);
@@ -250,9 +261,13 @@ export function ImportJobsPanel({
     } catch (err) {
       if (current()) {
         setError(
-          err instanceof Error
+          err instanceof Error && [
+            "Sign in again, then select Check import.",
+            "You do not have permission to import data.",
+            "Torn is busy. Wait a minute, then select Check import.",
+          ].includes(err.message)
             ? err.message
-            : "Import outcome is unconfirmed. Reconnect to check it.",
+            : "Could not confirm the import. Select Check import before trying again.",
         );
         setConnected(false);
       }
@@ -271,17 +286,12 @@ export function ImportJobsPanel({
       <h2 id="war-import-heading" className="theme-section-title">
         2. Import data if needed
       </h2>
-      <p className="text-sm">
-        Import runs on the server. Reloading reconnects to your existing job; it
-        does not start another import.
-      </p>
       {!connected && !error && (
-        <p role="status">Reconnecting to import history…</p>
+        <p role="status">Checking imports…</p>
       )}
       {connected && !job && (
         <p role="status">
-          Connected to import history. No import job is listed. Load Report to
-          review confirmed imported data, or use Fetch Data for the selected range.
+          No recent import. Fetch Data to add war data, or Load Report to view saved data.
         </p>
       )}
       {job && <ImportJobDetails job={job} />}
@@ -299,7 +309,7 @@ export function ImportJobsPanel({
           disabled={pending}
           onClick={() => setReconnect((value) => value + 1)}
         >
-          Reconnect import
+          Check import
         </button>
         {active(job) && (
           <button
@@ -323,7 +333,7 @@ export function ImportJobsPanel({
                 disabled={pending || !connected || disabled}
                 onClick={() => mutate(kind)}
               >
-                Retry {kind} only
+                Retry {kind}
               </button>
             ))}
       </div>

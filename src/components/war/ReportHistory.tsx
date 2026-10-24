@@ -15,11 +15,11 @@ export interface SavedReportEntry extends ReportFactionIdentity {
 }
 const date = (value: number | null) =>
   value === null
-    ? "Unknown"
-    : new Date(value < 1e12 ? value * 1000 : value)
-        .toISOString()
-        .replace("T", " ")
-        .slice(0, 19) + " UTC";
+    ? "Date unknown"
+    : new Date(value < 1e12 ? value * 1000 : value).toLocaleString('en-GB', {
+        timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: false,
+      }) + " TCT";
 export function ReportHistoryRow({
   entry,
   onLoad,
@@ -43,13 +43,12 @@ export function ReportHistoryRow({
       </button>
       <ReportFactions identity={entry} />
       <p className="text-sm">
-        Revision {entry.revision} · Outcome: {entry.war_result ?? "unknown"}
+        {entry.war_result === "victory" ? "Victory" : entry.war_result === "defeat" ? "Defeat" : "Result unknown"}
         {entry.archived_at ? " · Archived" : ""}
       </p>
       <p className="text-sm">
-        Created {date(entry.created_at)} · Updated {date(entry.updated_at)}
+        Updated {date(entry.updated_at ?? entry.created_at)}
       </p>
-      <p className="text-sm break-words [overflow-wrap:anywhere]">Report ID: {entry.id}</p>
       {children}
     </li>
   );
@@ -176,17 +175,19 @@ export function ReportHistory({
       if (!current()) return;
       if (!response.ok)
         throw new Error(
-          data.error || "Report changed. Reload history before trying again.",
+          response.status === 403
+            ? "You do not have permission to change this report."
+            : "Report changed. Refresh reports before trying again.",
         );
       if (data?.ok !== true || data.id !== entry.id || !Number.isSafeInteger(data.revision))
-        throw new Error('Report update response could not be verified.');
+        throw new Error('Could not confirm the change. Refresh reports before trying again.');
       setConfirm(null);
       setRetry((value) => value + 1);
       if (!entry.archived_at) onArchived(entry.id);
       setMessage(
         entry.archived_at
           ? "Report restored."
-          : "Report archived; it remains available in archived history.",
+          : "Report archived. Find it under Archived.",
       );
     } catch (err) {
       if (!current()) return;
@@ -194,10 +195,10 @@ export function ReportHistory({
       setConfirm(null);
       setMessage(
         uncertain
-          ? 'Report update outcome is unconfirmed. Reload the saved report and history to reconcile before continuing.'
-          : err instanceof Error
-          ? err.message
-          : "Report update outcome unavailable. Reload history to reconcile.",
+          ? 'Could not confirm the change. Refresh reports and open the report again before continuing.'
+          : err instanceof Error && err.message === "You do not have permission to change this report."
+            ? err.message
+            : "Could not confirm the change. Refresh reports before continuing.",
       );
       setRetry((value) => value + 1);
     } finally {
@@ -206,7 +207,7 @@ export function ReportHistory({
   };
   const loadHistory = async (entry: SavedReportEntry, pageOffset = 0) => {
     const attempt = ++historyAttempt.current;
-    setHistoryStatus("Loading revisions…");
+    setHistoryStatus("Loading versions…");
     try {
       const response = await apiFetch(
         `/api/war/reports/id/${encodeURIComponent(entry.id)}/history?limit=10&offset=${pageOffset}`,
@@ -226,7 +227,7 @@ export function ReportHistory({
     } catch {
       if (historyAttempt.current === attempt)
         setHistoryStatus(
-          "Revision history could not be loaded. Select Revisions to retry.",
+          "Could not load older versions. Select Versions to try again.",
         );
     }
   };
@@ -272,12 +273,12 @@ export function ReportHistory({
               setOffset(0);
             }}
           >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
+            <option value="desc">Last to first</option>
+            <option value="asc">First to last</option>
           </select>
         </label>
         <label className="theme-field">
-          Report state
+          Show reports
           <select
             className="select select-bordered min-h-11 w-full"
             value={archived}
@@ -306,7 +307,7 @@ export function ReportHistory({
         onClick={() => setRetry((value) => value + 1)}
         disabled={status === "loading" || pending}
       >
-        Reload history
+        Refresh reports
       </button>
       {message && <p role="status">{message}</p>}
       {status === "ready" && (
@@ -322,17 +323,16 @@ export function ReportHistory({
                 <button
                   className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
                   disabled={pending}
-                  aria-label={`Revisions of ${entry.name}`}
+                  aria-label={`Versions of ${entry.name}`}
                   onClick={() => loadHistory(entry)}
                 >
-                  Revisions
+                  Versions
                 </button>
                 {canManage && entry.trust !== "legacy-unverified" &&
                   (confirm === entry.id ? (
                     <>
                       <span>
-                        {entry.archived_at ? "Restore" : "Archive"} this report
-                        at revision {entry.revision}?
+                        {entry.archived_at ? "Restore" : "Archive"} this report?
                       </span>
                       <button
                         className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
@@ -346,7 +346,7 @@ export function ReportHistory({
                         disabled={pending}
                         onClick={() => setConfirm(null)}
                       >
-                        Keep current state
+                        Keep report as is
                       </button>
                     </>
                   ) : (
@@ -370,7 +370,7 @@ export function ReportHistory({
                           disabled={disabled || pending}
                           onClick={() => onLoad(entry, row.revision)}
                         >
-                          View revision {row.revision} ·{" "}
+                          View version {row.revision} ·{" "}
                           {date(row.updated_at ?? row.created_at)}
                         </button>
                       </li>
@@ -384,19 +384,18 @@ export function ReportHistory({
                         loadHistory(entry, Math.max(0, history.offset - 10))
                       }
                     >
-                      Previous revisions
+                      Previous versions
                     </button>
                     <button
                       className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
                       disabled={!history.more}
                       onClick={() => loadHistory(entry, history.offset + 10)}
                     >
-                      Older revisions
+                      Older versions
                     </button>
                   </div>
                   <p>
-                    Historical revisions are read-only. Open the current report
-                    to manage payouts.
+                    Older versions cannot be changed. Open the latest report to manage payouts.
                   </p>
                 </div>
               )}

@@ -21,7 +21,7 @@ try {
   const p = Astro.url.searchParams;
   if (p.has('reportId')) {
     const id = p.get('reportId')!;
-    if (!/^[a-f\d-]{36}$/i.test(id)) throw new ReportError(400, 'Invalid report ID.');
+    if (!/^[a-f\d-]{36}$/i.test(id)) throw new ReportError(400, 'This report link is not valid.');
     const revision = p.has('revision') ? Number(p.get('revision')) : undefined;
     metricsResult = await reportStore.load(auth.factionId, id, revision);
   } else if (p.has('reportName')) {
@@ -29,12 +29,12 @@ try {
     if (!name || name.length > 200) throw new ReportError(400, 'Invalid report name.');
     metricsResult = await reportStore.load(auth.factionId, name, undefined, true);
   } else if (p.has('snapshotId')) {
-    if (!canManageReports(await requireFreshUserAuth(Astro.request))) throw new ReportError(403, 'Commander rank or above required for live accolades.');
+    if (!canManageReports(await requireFreshUserAuth(Astro.request))) throw new ReportError(403, 'A Commander or higher can load awards for a new report.');
     metricsResult = liveSnapshotCache.get(p.get('snapshotId')!, auth.factionId);
   } else {
     if (!canManageReports(await requireFreshUserAuth(Astro.request))) throw new ReportError(403, 'Open a saved report to view accolades.');
     const range = parseReportRange(p.get('from'), p.get('to'));
-    if (!range) throw new ReportError(400, 'Provide a report, live snapshot, or valid time range.');
+    if (!range) throw new ReportError(400, 'Open a report or choose valid dates.');
     metricsResult = await liveSnapshot(auth, await getRequestTornKey(Astro.request), range);
   }
   warResult = metricsResult!.warResult;
@@ -42,13 +42,21 @@ try {
   const safeFailure = failure instanceof ReportError || failure instanceof ImportError || failure instanceof RequestLimitError || failure instanceof UpstreamError;
   Astro.response.status = safeFailure ? failure.status : 500;
   if (safeFailure) {
-    error = failure.message;
+    error = failure.status === 401
+      ? 'Sign in again to view awards.'
+      : failure.status === 403
+        ? 'You do not have permission to view these awards. Open a saved report instead.'
+        : failure.status === 429
+          ? 'Torn is busy. Try again later.'
+          : failure.status === 404
+            ? 'This report was not found. Open another saved report.'
+            : 'Could not load awards. Open the report again and try again.';
     if (failure instanceof RequestLimitError) Astro.response.headers.set('Retry-After', String(failure.retryAfter));
   }
   else {
     const response = serverError('Load accolades');
     Astro.response.headers.set('X-Request-Id', response.headers.get('X-Request-Id')!);
-    error = 'Unable to load accolades. Reconnect your credential or retry.';
+    error = 'Could not load awards. Sign in again or try again.';
   }
 }
 // A known saved outcome cannot be changed by an unrelated query parameter.
@@ -66,6 +74,15 @@ if (metricsResult) {
   });
 }
 
+const awardReason = (metric: string) => metric
+  .replace('Valid Score', 'Score')
+  .replace('Defensive Hospitalizations', 'Hospitalized Teammates')
+  .replace('Defensive Revives', 'Our Faction Revives')
+  .replace('Offensive Revives', 'Other Faction Revives')
+  .replace('Target Share Deviation', 'Score Above Average')
+  .replace('Invalid Outside Attacks', 'Other Outside Hits')
+  .replace('(>0)', '(above zero)');
+
 const currentUrl = new URL(Astro.request.url);
 const victoryUrl = new URL(currentUrl.toString());
 victoryUrl.searchParams.set('isVictory', 'true');
@@ -73,7 +90,7 @@ const defeatUrl = new URL(currentUrl.toString());
 defeatUrl.searchParams.set('isVictory', 'false');
 ---
 
-<BaseLayout title="War Accolades" description="Rosharan Alliance — War Accolades" activeNav="/war" background="accolades">
+<BaseLayout title="War Awards" description="Rosharan Alliance — War Awards" activeNav="/war" background="accolades">
   <div class="max-w-6xl mx-auto">
     
     <div class="theme-actions mb-8 justify-between">
@@ -82,7 +99,7 @@ defeatUrl.searchParams.set('isVictory', 'false');
         Back to War Report
       </a>
       <h1 class="header-title text-2xl md:text-3xl font-black uppercase tracking-wider text-center">
-        War Accolades
+        War Awards
       </h1>
       
       {warResult === 'unknown' ? (
@@ -99,12 +116,16 @@ defeatUrl.searchParams.set('isVictory', 'false');
       )}
     </div>
 
-    {metricsResult && (
+    {metricsResult && (metricsResult.provenance.trust === 'legacy-unverified' || metricsResult.provenance.coverage.status !== 'complete' || warResult === 'unknown') && (
       <p class="theme-status text-sm mb-6">
-        {metricsResult.provenance.trust === 'server-generated'
-          ? `Snapshot generated ${new Date(metricsResult.provenance.generatedAt * 1000).toLocaleString('en-GB', {timeZone:'UTC'})} UTC. Coverage: ${metricsResult.provenance.coverage.status}. Scoring: ${metricsResult.provenance.scoring.version}.`
-          : 'Legacy report: unverified provenance; regenerate before creating a new payout.'}
-        {warResult === 'unknown' && ' Outcome unknown; victory/defeat buttons preview frozen variants.'}
+        {metricsResult.provenance.trust === 'legacy-unverified'
+          ? 'Older report. Create a fresh report before making a new payout.'
+          : metricsResult.provenance.coverage.status === 'partial'
+            ? 'Some war data is missing.'
+            : metricsResult.provenance.coverage.status === 'unknown'
+              ? 'Some war data may be missing.'
+              : ''}
+        {warResult === 'unknown' && ' Choose Victory or Defeat to preview the awards.'}
       </p>
     )}
     {error && (
@@ -117,8 +138,8 @@ defeatUrl.searchParams.set('isVictory', 'false');
     {!error && assignedData.length === 0 && (
       <div class="text-center py-16 theme-muted">
         <Icon name="game-icons:empty-chessboard" class="size-16 mx-auto mb-4 " />
-        <p>No accolades awarded for this report.</p>
-        <p class="text-sm mt-2">Make sure there is enough valid data to compute accolades.</p>
+        <p>No awards for this report yet.</p>
+        <p class="text-sm mt-2">Load more war data and try again.</p>
       </div>
     )}
 
@@ -141,10 +162,9 @@ defeatUrl.searchParams.set('isVictory', 'false');
                     <div class="flex-1 flex flex-col justify-between">
                       <div>
                         <h4 class="font-bold text-sm tracking-wide">{accolade.title}</h4>
-                        <p class="text-xs theme-muted mt-1 leading-relaxed">{accolade.description}</p>
                       </div>
                       <div class="mt-2 text-xs font-mono theme-muted uppercase tracking-wider bg-base-200/50 inline-block px-1.5 py-0.5 rounded w-fit border border-base-content/5">
-                        Awarded for: {accolade.metric}
+                        For: {awardReason(accolade.metric)}
                       </div>
                     </div>
                   </div>
@@ -156,7 +176,7 @@ defeatUrl.searchParams.set('isVictory', 'false');
                   <input type="checkbox" /> 
                   <div class="collapse-title text-sm font-medium flex items-center gap-2">
                     <Icon name="game-icons:tied-scroll" class="size-4 " />
-                    Other Applicable Accolades ({member.applicable.length})
+                    Other awards
                   </div>
                   <div class="collapse-content"> 
                     <ul class="space-y-3 pt-2">
@@ -165,9 +185,8 @@ defeatUrl.searchParams.set('isVictory', 'false');
                           <Icon name={accolade.icon || 'game-icons:stars-stack'} class="size-4 theme-muted shrink-0 mt-0.5" />
                           <div class="flex-1">
                             <strong class="text-base-content/90 block">{accolade.title}</strong>
-                            <span class="theme-muted block">{accolade.description}</span>
                             <span class="text-xs font-mono theme-muted uppercase mt-1 block">
-                              Awarded for: {accolade.metric}
+                              For: {awardReason(accolade.metric)}
                             </span>
                           </div>
                         </li>

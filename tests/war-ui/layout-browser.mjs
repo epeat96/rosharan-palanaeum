@@ -282,29 +282,16 @@ try {
   );
   showJob = true;
   await page
-    .getByRole("button", { name: "Reconnect import", exact: true })
+    .getByRole("button", { name: "Check import", exact: true })
     .click();
   await page.getByLabel("Revives progress", { exact: true }).waitFor();
-  for (const value of [
-    "3 pages",
-    "60 rows seen",
-    "50 persisted",
-    "10 duplicates",
-    "Retry later",
-    "Partial data is retained",
-    "fixture-job-with-full-id",
-  ])
-    assert.ok(
-      (
-        await page
-          .getByRole("region", { name: "Import progress", exact: true })
-          .innerText()
-      ).includes(value),
-      value,
-    );
+  const progressText = await page.getByRole("region", { name: "Import progress", exact: true }).innerText();
+  for (const value of ["Attacks: Ready", "Revives: Needs retry", "Some data is saved"])
+    assert.ok(progressText.includes(value), value);
+  assert.doesNotMatch(progressText, /pages|rows|persisted|duplicates|fixture-job-with-full-id|Last update/);
   assert.equal(
     await page
-      .getByRole("button", { name: "Retry revives only", exact: true })
+      .getByRole("button", { name: "Retry revives", exact: true })
       .isEnabled(),
     true,
   );

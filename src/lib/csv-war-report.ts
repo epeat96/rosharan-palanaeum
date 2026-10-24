@@ -8,7 +8,7 @@ export function buildWarCsvExport(
   kind: 'attacks' | 'revives',
   exportedAt = new Date(),
 ): { blob: Blob; filename: string } {
-  const metadataHeaders = ['Report Name', 'Our Faction ID', 'Our Faction Name', 'Opposing Faction', 'Exported At (UTC)', 'Export Timezone'];
+  const metadataHeaders = ['Report Name', 'Our Faction ID', 'Our Faction Name', 'Opposing Faction', 'Exported At (TCT)', 'Export Timezone'];
   const timestamp = exportedAt.toISOString();
   const metadata: CsvCell[] = [reportName ?? '', report.meta.ourFactionId,
     isFactionName(report.meta.ourFactionName) ? report.meta.ourFactionName : 'Unknown',

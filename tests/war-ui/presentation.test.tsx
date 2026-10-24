@@ -69,13 +69,13 @@ test("connected no-job guidance makes no cache claim and preserves action hierar
   await h.flush();
   assert.match(
     h.text(),
-    /Connected to import history\. No import job is listed/,
+    /No recent import/,
   );
   assert.match(h.button("Fetch Data").className, /btn-primary/);
-  assert.doesNotMatch(h.button("Reconnect import").className, /btn-primary/);
+  assert.doesNotMatch(h.button("Check import").className, /btn-primary/);
 });
 
-test("labelled progress preserves full job metadata, failures and partial results", () => {
+test("labelled progress shows failures and partial results without internal details", () => {
   const stage = {
     status: "completed",
     pages: 4,
@@ -108,19 +108,14 @@ test("labelled progress preserves full job metadata, failures and partial result
   for (const label of ["Attacks progress", "Revives progress"])
     assert.ok(html.includes(`aria-label="${label}"`));
   for (const value of [
-    "full-job-id",
-    "55523",
-    "Cancellation requested",
-    "4 pages",
-    "100 rows seen",
-    "90 persisted",
-    "10 duplicates",
-    "Retry later",
-    "Partial data",
-    "Last update",
-    "confirmed persisted rows remain",
+    "Import stopped",
+    "Attacks: Ready",
+    "Revives: Needs retry",
+    "Some data is saved",
+    "Saved data is still available",
   ])
     assert.ok(html.includes(value), value);
+  assert.doesNotMatch(html, /full-job-id|55523|pages|rows|persisted|duplicates|Retry later|Last update/);
 });
 
 test("history leads with a naturally wrapping report name and readable separate metadata", () => {
@@ -139,19 +134,9 @@ test("history leads with a naturally wrapping report name and readable separate 
       onLoad={() => {}}
     />,
   );
-  assert.ok(html.indexOf(name) < html.indexOf("Revision 3"));
+  assert.ok(html.indexOf(name) < html.indexOf("Victory"));
   assert.doesNotMatch(html.match(/<button[^>]+>/)?.[0] ?? "", /break-all/);
-  assert.match(
-    html,
-    /<p class="[^"]*text-sm[^"]*">Report ID: full-report-id<\/p>/,
-  );
-  for (const value of [
-    "Created 2026-03-01",
-    "Updated 2026-03-01",
-    "UTC",
-    "Revision 3",
-    "victory",
-    "Archived",
-  ])
+  assert.doesNotMatch(html, /Report ID|full-report-id|Revision 3|UTC/);
+  for (const value of ["Updated 1 Mar 2026", "TCT", "Victory", "Archived"])
     assert.ok(html.includes(value), value);
 });

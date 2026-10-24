@@ -10,7 +10,7 @@ test('late archive JSON from a previous account cannot archive or lock the new a
   assert.equal(h.summary().payoutRequiresReload,false);
   release();await pending;
   assert.equal(h.summary().payoutRequiresReload,false);
-  assert.doesNotMatch(h.text(),/Archived, read-only|Report archived;/);
+  assert.doesNotMatch(h.text(),/Archived, read-only|Report archived\./);
 });
 
 test('late archive ACK cannot retarget another report in the same account', async () => {
@@ -29,8 +29,8 @@ test('current archive success locks the matching report; an uncertain response r
     if(unknown) h.failArchiveJSON();
     await h.click('Confirm archive');
     assert.equal(h.summary().payoutRequiresReload,true);
-    if(unknown){assert.match(h.text(),/outcome.*(unconfirmed|unknown|unavailable)|could not be verified/i);assert.doesNotMatch(h.text(),/Report archived;|not saved|not archived/i);}
-    else assert.match(h.text(),/Report archived;/);
+    if(unknown){assert.match(h.text(),/Could not confirm the change.*Refresh reports.*open the report again/i);assert.doesNotMatch(h.text(),/Report archived\.|not saved|not archived/i);}
+    else assert.match(h.text(),/Report archived\./);
   }
 });
 

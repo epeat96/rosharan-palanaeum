@@ -13,7 +13,7 @@ export function familyFactionLabel(identity: ReportFactionIdentity): string {
   const id = identity.ourFactionId;
   if (!Number.isSafeInteger(id) || !id || id < 1) return 'Unknown faction';
   return isFactionName(identity.ourFactionName)
-    ? `${identity.ourFactionName} [${id}]` : `Faction [${id}]`;
+    ? identity.ourFactionName : 'Unknown faction';
 }
 
 export function opponentFactionLabel(identity: ReportFactionIdentity): string {

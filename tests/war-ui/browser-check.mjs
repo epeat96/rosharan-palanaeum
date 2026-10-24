@@ -281,11 +281,11 @@ try {
   );
   await page.getByRole("button", { name: "Fetch Data", exact: true }).focus();
   await page.keyboard.press("Enter");
-  await page.getByRole('alert').filter({hasText:'Import outcome is unconfirmed.'}).waitFor();
+  await page.getByRole('alert').filter({hasText:'Could not confirm the import.'}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Fetch Data',exact:true}).isDisabled(),true);
-  await page.getByRole('button',{name:'Reconnect import',exact:true}).click();
+  await page.getByRole('button',{name:'Check import',exact:true}).click();
   await page
-    .getByText("Attacks: completed", { exact: false })
+    .getByText("Attacks: Ready", { exact: false })
     .waitFor({ timeout: 5000 })
     .catch(async (error) => {
       console.error({ starts, text: await page.locator("body").innerText() });
@@ -293,7 +293,7 @@ try {
     });
   assert.equal(starts, 1);
   await page.reload();
-  await page.getByText("Import job-1: running", { exact: false }).waitFor();
+  await page.getByText("Loading war data…", { exact: false }).waitFor();
   assert.equal(starts, 1, "reload must not create duplicate job");
   job = {
     ...job,
@@ -304,17 +304,17 @@ try {
     },
   };
   await page
-    .getByRole("button", { name: "Reconnect import", exact: true })
+    .getByRole("button", { name: "Check import", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Retry revives only", exact: true })
+    .getByRole("button", { name: "Retry revives", exact: true })
     .click();
   assert.deepEqual(retries, ["revives"]);
   await page
     .getByRole("button", { name: "Cancel import", exact: true })
     .click();
   await page
-    .getByText("Cancellation stops future work", { exact: false })
+    .getByText("Import stopped.", { exact: false })
     .waitFor();
   await page.getByRole("button", { name: "Load Report", exact: true }).click();
   await openWarDisclosure(page, "war-report-advanced");
@@ -335,29 +335,29 @@ try {
     .getByRole("button", { name: "Previous events", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Retry raw events", exact: true })
+    .getByRole("button", { name: "Retry events", exact: true })
     .waitFor();
   failRaw = false;
   await page
-    .getByRole("button", { name: "Retry raw events", exact: true })
+    .getByRole("button", { name: "Retry events", exact: true })
     .click();
   await page.locator('[data-event-id="1"]').waitFor();
   await page
-    .getByRole("searchbox", { name: "Search raw events", exact: true })
+    .getByRole("searchbox", { name: "Search events", exact: true })
     .fill("Member");
   await page.waitForTimeout(450);
   assert.ok(rawRequests.at(-1).includes("q=Member"));
   await openWarDisclosure(page, "war-report-history");
   failHistory = true;
   await page
-    .getByRole("button", { name: "Reload history", exact: true })
+    .getByRole("button", { name: "Refresh reports", exact: true })
     .click();
   await page
     .getByText("Saved reports could not be loaded.", { exact: true })
     .waitFor();
   failHistory = false;
   await page
-    .getByRole("button", { name: "Reload history", exact: true })
+    .getByRole("button", { name: "Refresh reports", exact: true })
     .click();
   await page.getByRole("button", { name: "Next reports", exact: true }).click();
   await page
@@ -379,13 +379,13 @@ try {
     .getByRole("button", { name: "Confirm archive", exact: true })
     .click();
   assert.equal(archiveRequests[0].expectedRevision, 2);
-  await page.getByText('Report archived; it remains available in archived history.', { exact: true }).waitFor();
-  await page.getByRole('combobox', { name: 'Report state', exact: true }).selectOption('archived');
+  await page.getByText('Report archived. Find it under Archived.', { exact: true }).waitFor();
+  await page.getByRole('combobox', { name: 'Show reports', exact: true }).selectOption('archived');
   await page.getByRole('button', { name: 'Restore Fixture war', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm restore', exact: true }).click();
   await page.getByText('Report restored.', { exact: true }).waitFor();
   assert.equal(archiveRequests[1].expectedRevision, 3);
-  await page.getByRole('combobox', { name: 'Report state', exact: true }).selectOption('active');
+  await page.getByRole('combobox', { name: 'Show reports', exact: true }).selectOption('active');
   await openWarDisclosure(page, 'war-report-history');
   await page.getByRole('button', { name: 'Open Fixture war', exact: true }).click();
   await page.getByText('Viewing: Fixture war', { exact: false }).waitFor();
@@ -439,7 +439,7 @@ try {
   assert.equal(clears.filter((c) => c.action === "clear").length, 0);
   await page
     .getByRole("textbox", {
-      name: "Type DELETE to confirm this scope",
+      name: "Type DELETE to remove this data",
       exact: true,
     })
     .fill("DELETE");
@@ -447,11 +447,11 @@ try {
     .getByRole("button", { name: "Remove previewed data", exact: true })
     .click();
   assert.equal(clears.at(-1).confirmation, "scope-token");
-  failJobs=true;await page.getByRole('button',{name:'Reconnect import',exact:true}).click();
-  await page.getByRole('alert').filter({hasText:'Import history unavailable.'}).waitFor();
+  failJobs=true;await page.getByRole('button',{name:'Check import',exact:true}).click();
+  await page.getByRole('alert').filter({hasText:'Could not check imports.'}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Fetch Data',exact:true}).isDisabled(),true);
-  failJobs=false;await page.getByRole('button',{name:'Reconnect import',exact:true}).click();
-  await page.getByText('Import job-1: cancelled',{exact:false}).waitFor();assert.equal(starts,1);
+  failJobs=false;await page.getByRole('button',{name:'Check import',exact:true}).click();
+  await page.getByText('Import stopped.',{exact:false}).waitFor();assert.equal(starts,1);
   assert.deepEqual(errors, []);
   mkdirSync("docs/superpowers/progress/war-ui-evidence", { recursive: true });
   writeFileSync(

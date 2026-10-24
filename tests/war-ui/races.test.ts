@@ -90,9 +90,9 @@ test('import response JSON after identity switch cannot publish previous job',as
  assert.equal(posts(h).length,1,'already-sent write is not rolled back or repeated');
 });
 
-for(const [status,label] of [['running','Cancel import'],['failed','Retry revives only']]){
+for(const [status,label] of [['running','Cancel import'],['failed','Retry revives']]){
  test(`captured ${label} handler cannot mutate another identity's job`,async()=>{
-  const h=harness({importOnly:true});h.job(job(status));await h.flush();await h.click('Reconnect import');const stale=h.button(label).onClick;
+  const h=harness({importOnly:true});h.job(job(status));await h.flush();await h.click('Check import');const stale=h.button(label).onClick;
   h.actor(67890,53765);h.render();await h.flush();await stale();await h.flush();
   assert.equal(posts(h).length,0);
  });

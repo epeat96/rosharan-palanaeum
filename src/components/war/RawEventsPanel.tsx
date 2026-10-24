@@ -9,7 +9,7 @@ type Kind = "attacks" | "revives";
 type Row = Record<string, unknown>;
 const columns: Record<Kind, { key: string; label: string }[]> = {
   attacks: [
-    { key: "started", label: "Time (UTC)" },
+    { key: "started", label: "Time (TCT)" },
     { key: "attacker_name", label: "Attacker" },
     { key: "defender_name", label: "Defender" },
     { key: "result", label: "Result" },
@@ -17,7 +17,7 @@ const columns: Record<Kind, { key: string; label: string }[]> = {
     { key: "respect_gain", label: "Respect" },
   ],
   revives: [
-    { key: "timestamp", label: "Time (UTC)" },
+    { key: "timestamp", label: "Time (TCT)" },
     { key: "reviver_name", label: "Reviver" },
     { key: "target_name", label: "Target" },
     { key: "target_faction_name", label: "Target faction" },
@@ -30,12 +30,12 @@ export function RawEventRows({ kind, rows }: { kind: Kind; rows: Row[] }) {
     <div
       className="overflow-x-auto max-w-full"
       role="region"
-      aria-label={`Raw ${kind}, scroll horizontally for all columns`}
+      aria-label={`${kind === "attacks" ? "Attacks" : "Revives"}, scroll to see all columns`}
       tabIndex={0}
     >
       <table className="table table-sm">
         <caption className="sr-only">
-          Raw {kind}, oldest first, maximum 50 events per page
+          {kind === "attacks" ? "Attacks" : "Revives"}, oldest first
         </caption>
         <thead>
           <tr>
@@ -123,19 +123,17 @@ export function RawEventsPanel({
   if (!source)
     return (
       <p role="status">
-        Raw events are unavailable because this report has no verified source
-        range.
+        Attack and revive details are not available for this report.
       </p>
     );
   return (
     <section
       className="card bg-base-300 border border-base-content/10 p-4 min-w-0 space-y-4"
-      aria-label="Raw events"
+      aria-label="Attack and revive details"
     >
-      <h3 className="font-cinzel text-primary">Raw events</h3>
+      <h3 className="font-cinzel text-primary">Attack and revive details</h3>
       <p className="text-sm">
-        Current faction cache for this report’s UTC range. Saved metrics remain
-        a snapshot; raw events can change after imports or deletion.
+        Details for the report’s dates. Imports and removals can change these details. Saved reports stay the same.
       </p>
       <div
         role="group"
@@ -158,7 +156,7 @@ export function RawEventsPanel({
         ))}
       </div>
       <label className="flex flex-col gap-1">
-        Search raw events
+        Search events
         <input
           type="search"
           value={search}
@@ -169,22 +167,21 @@ export function RawEventsPanel({
         />
       </label>
       <p id="raw-search-help" className="text-sm">
-        Search names, faction names (revives) or result across this range.
-        Results are ordered by UTC time and event ID.
+        Search by name, faction or result. Oldest events appear first.
       </p>
       <div role="status" aria-live="polite">
         {status === "loading"
-          ? "Loading raw events…"
+          ? "Loading events…"
           : status === "error"
-            ? "Raw events could not be loaded."
-            : `${page?.rows.length ?? 0} events on page ${cursors.length}`}
+            ? "Could not load events."
+            : `${page?.rows.length ?? 0} events shown`}
       </div>
       {status === "error" && (
         <button
           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
           onClick={() => setRetry((value) => value + 1)}
         >
-          Retry raw events
+          Retry events
         </button>
       )}
       {status === "ready" &&
@@ -193,7 +190,7 @@ export function RawEventsPanel({
         ) : (
           <p>No events match these filters.</p>
         ))}
-      <nav aria-label="Raw event pages" className="flex flex-wrap gap-2">
+      <nav aria-label="Event pages" className="flex flex-wrap gap-2">
         <button
           className="btn min-h-11 h-auto whitespace-normal max-w-full min-w-0"
           disabled={status === "loading" || cursors.length === 1}

@@ -47,8 +47,9 @@ test('KPI values have semantic labels and understandable visible definitions', (
   }}));
   assert.equal((html.match(/<dt\b/g) ?? []).length, 4);
   assert.equal((html.match(/<dd\b/g) ?? []).length, 4);
-  assert.match(html, /all faction members in the report, including members with zero points/);
+  assert.match(html, /all faction members in the report, even those with zero points/);
   assert.match(html, /own faction/);
   assert.match(html, /successful revives/i);
-  assert.match(html, /offensive revives × 3/);
+  const scoreHelp = renderToStaticMarkup(React.createElement(AttacksTable, { members: [], onExportCsv() {} }));
+  assert.match(scoreHelp, /other revives × 3/);
 });

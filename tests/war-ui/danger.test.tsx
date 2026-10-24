@@ -13,9 +13,11 @@ test("deletion preview discloses faction range and association counts without pr
       }}
     />,
   );
-  assert.match(html, /Faction 55523/);
+  assert.match(html, /Your faction/);
   assert.match(html, /12 attacks/);
   assert.match(html, /3 revives/);
-  assert.match(html, /1970-01-01/);
-  assert.match(html, /shared/);
+  assert.match(html, /1 Jan 1970/);
+  assert.match(html, /Shared/);
+  assert.match(html, /Saved reports and accepted payouts are kept/);
+  assert.doesNotMatch(html, /55523|ownership|legacy|raw rows/);
 });
