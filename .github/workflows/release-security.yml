@@ -53,6 +53,11 @@ jobs:
         env:
           RELEASE_TARGET: ${{ matrix.target }}
         run: node scripts/release-image.mjs
+      - name: Smoke-test production route dependencies
+        if: matrix.target == 'runtime'
+        run: |
+          docker buildx build --platform linux/amd64 --target runtime --load --tag palanaeum:runtime-probe .
+          DEPLOYMENT_RUNTIME_IMAGE=palanaeum:runtime-probe node --test tests/deployment/runtime-image.test.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
