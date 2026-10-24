@@ -151,3 +151,96 @@ test('a late deletion response cannot navigate after the signed-in account chang
     assert.equal(await page.getByLabel('Title', { exact: true }).isDisabled(), true);
   } finally { await release?.().catch(() => {}); await browser.close(); }
 });
+
+for (const status of [401, 503]) {
+  test(`delete retry preserves unresolved warning when verification returns ${status}`, { skip: !origin, timeout: 30000 }, async () => {
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      let verificationStatus = 200, deletes = 0;
+      await page.route('**/api/users/me', route => route.fulfill({ status: verificationStatus,
+        json: verificationStatus === 200 ? { id: 123, factionId: 55523, can_edit_guides: true } : { error: 'Verification failed' } }));
+      await page.route('**/api/guides', route => { deletes++; return route.fulfill({ status: 500, json: { error: 'Unconfirmed deletion' } }); });
+      await page.goto(origin! + '/edit');
+      await page.getByLabel('Content (Markdown)').fill('Keep retry draft');
+      page.once('dialog', dialog => void dialog.accept());
+      const button = page.getByRole('button', { name: 'Delete guide', exact: true });
+      await button.click();
+      const warning = page.getByRole('alert').filter({ hasText: /guide may have been deleted/i });
+      await warning.waitFor();
+      verificationStatus = status;
+      page.once('dialog', dialog => void dialog.accept());
+      await button.click();
+      await page.getByRole('alert').filter({ hasText: status === 401 ? /Sign in again with the same account/ : /Cannot check your sign-in/ }).waitFor();
+      assert.equal(deletes, 1, 'failed verification must not send another DELETE');
+      assert.equal(await warning.count(), 1, 'preflight failure cannot resolve the earlier uncertain deletion');
+      assert.equal(await page.getByLabel('Content (Markdown)').inputValue(), 'Keep retry draft');
+      assert.ok(await page.evaluate(() => Object.values(localStorage).some(value => value.includes('Keep retry draft'))));
+    } finally { await browser.close(); }
+  });
+}
+
+for (const status of [200, 404]) {
+  test(`confirmed retry result (${status}) resolves earlier deletion uncertainty`, { skip: !origin, timeout: 30000 }, async () => {
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.route('**/api/users/me', route => route.fulfill({ json: { id:123, factionId:55523, can_edit_guides:true } }));
+      let deletes = 0;
+      await page.route('**/api/guides', route => {
+        deletes++;
+        return deletes === 1 ? route.fulfill({ status:500, json: { error:'Unconfirmed deletion' } })
+          : status === 200 ? route.fulfill({ json: { success:true } })
+          : route.fulfill({ status, json: { error:'Known rejection', deletionRejected:true } });
+      });
+      await page.goto(origin! + '/edit');
+      await page.getByLabel('Content (Markdown)').fill('Retry draft');
+      const button = page.getByRole('button', { name:'Delete guide', exact:true });
+      page.once('dialog', dialog => void dialog.accept());
+      await button.click();
+      await page.getByRole('alert').filter({ hasText:/guide may have been deleted/i }).waitFor();
+      page.once('dialog', dialog => void dialog.accept());
+      await button.click();
+      if (status === 200) {
+        await page.waitForURL(origin! + '/');
+        assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('rosharan-guide-draft:')).length), 0);
+      } else {
+        await page.getByRole('alert').filter({ hasText:'Known rejection' }).waitFor();
+        assert.equal(await page.getByRole('alert').filter({ hasText:/guide may have been deleted/i }).count(), 0);
+        assert.equal(await page.getByLabel('Content (Markdown)').inputValue(), 'Retry draft');
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('[data-delete-guide]')?.disabled);
+        assert.equal(await page.getByRole('alert').filter({ hasText:/guide may have been deleted/i }).count(), 0);
+      }
+      assert.equal(deletes, 2);
+    } finally { await browser.close(); }
+  });
+}
+
+for (const status of [400, 401, 403, 409]) {
+  test(`a proven retry rejection (${status}) cannot settle an earlier unknown deletion`, { skip: !origin, timeout: 30000 }, async () => {
+    const browser = await chromium.launch({ headless:true });
+    try {
+      const page = await browser.newPage();
+      await page.route('**/api/users/me', route => route.fulfill({ json: { id:123, factionId:55523, can_edit_guides:true } }));
+      let deletes = 0;
+      await page.route('**/api/guides', route => {
+        deletes++;
+        return deletes === 1 ? route.fulfill({ status:500, json: { error:'Unconfirmed deletion' } })
+          : route.fulfill({ status, json: { error:'Retry rejected', deletionRejected:true } });
+      });
+      await page.goto(origin! + '/edit');
+      const button = page.getByRole('button', { name:'Delete guide', exact:true });
+      page.once('dialog', dialog => void dialog.accept()); await button.click();
+      const warning = page.getByRole('alert').filter({ hasText:/guide may have been deleted/i });
+      await warning.waitFor();
+      page.once('dialog', dialog => void dialog.accept()); await button.click();
+      await page.getByRole('alert').filter({ hasText:'Retry rejected' }).waitFor();
+      assert.equal(deletes, 2);
+      assert.equal(await warning.count(), 1, 'rejecting this retry does not prove the earlier request failed');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('[data-delete-guide]')?.disabled);
+      assert.equal(await warning.count(), 1);
+    } finally { await browser.close(); }
+  });
+}

@@ -19,8 +19,8 @@ test('real PostgreSQL: duplicate creates, immutable identity, stale edits and me
     assert.equal(created?.revision, 1);
     assert.equal(await createGuide(db, { ...original, title: 'Accidental overwrite' }, editor, 2000), null);
     const outcomes = await Promise.all([
-      updateGuide(db, 'stable', 1, { ...original, title: 'Title A' }, editor, 3000),
-      updateGuide(db, 'stable', 1, { ...original, title: 'Title B' }, { id: 789, name: 'Concurrent editor' }, 4000),
+      updateGuide(db, 'stable', 1, { ...original, title: 'Title A' }, editor, created!.id, 3000),
+      updateGuide(db, 'stable', 1, { ...original, title: 'Title B' }, { id: 789, name: 'Concurrent editor' }, created!.id, 4000),
     ]);
     assert.equal(outcomes.filter(o => o.kind === 'saved').length, 1);
     assert.equal(outcomes.filter(o => o.kind === 'conflict').length, 1);
@@ -33,10 +33,10 @@ test('real PostgreSQL: duplicate creates, immutable identity, stale edits and me
     assert.equal(row.updatedByName, row.title === 'Title A' ? 'Later editor' : 'Concurrent editor');
     assert.equal(row.updatedAt, row.title === 'Title A' ? 3000 : 4000);
     const fields = { ...original, title: row.title };
-    assert.equal((await updateGuide(db, 'stable', 2, fields, editor, 5000)).kind, 'unchanged');
+    assert.equal((await updateGuide(db, 'stable', 2, fields, editor, created!.id, 5000)).kind, 'unchanged');
     assert.deepEqual((await db.select().from(schema.guides))[0], row, 'no-op saves preserve revision and update time');
-    assert.equal((await updateGuide(db, 'stable', 2, { ...fields, slug: 'copy' }, editor, 6000)).kind, 'invalid-identity');
-    assert.equal((await updateGuide(db, 'stable', 1, fields, editor, 6000)).kind, 'conflict');
+    assert.equal((await updateGuide(db, 'stable', 2, { ...fields, slug: 'copy' }, editor, created!.id, 6000)).kind, 'invalid-identity');
+    assert.equal((await updateGuide(db, 'stable', 1, fields, editor, created!.id, 6000)).kind, 'conflict');
     assert.equal((await db.select().from(schema.guides)).length, 1, 'rename cannot copy or upsert');
   } finally { await fixture.close(); }
 });
@@ -71,5 +71,35 @@ test('real PostgreSQL: incarnation migration preserves existing guides and stale
     assert.equal((await deleteGuide(db, fields.slug, original.revision, original.id)).kind, 'conflict');
     assert.equal((await pool.query('SELECT title FROM guides WHERE slug=$1', [fields.slug])).rows[0].title, 'Replacement');
     assert.equal((await deleteGuide(db, fields.slug, replacement.revision, replacement.id)).kind, 'deleted');
+  } finally { await fixture.close(); }
+});
+
+test('real PostgreSQL: stale PATCH cannot edit or no-op a replacement, including recreation between read and write', { skip: enabled ? false : 'Set RUN_GUIDES_POSTGRES=1 to create a fresh Docker/Postgres fixture', timeout: 60000 }, async () => {
+  const fixture = await disposablePostgres();
+  try {
+    const db = drizzle(fixture.admin, { schema });
+    const fields = { slug: 'reused', title: 'Original', description: 'Summary', content: 'Original', tags: [], featured: false };
+    const actor = { id: 123, name: 'Editor' };
+    const original = (await createGuide(db, fields, actor))!;
+    await deleteGuide(db, fields.slug, 1, original.id);
+    const replacement = (await createGuide(db, { ...fields, title: 'Replacement' }, actor))!;
+    assert.equal(replacement.revision, 1);
+    assert.notEqual(replacement.id, original.id);
+    assert.equal((await updateGuide(db, fields.slug, 1, { ...fields, title: 'Stale overwrite' }, actor, original.id)).kind, 'conflict');
+    assert.equal((await updateGuide(db, fields.slug, 1, { ...fields, title: 'Replacement' }, actor, original.id)).kind, 'conflict');
+    assert.deepEqual((await db.select().from(schema.guides))[0], replacement);
+    let racedReplacement: typeof replacement | undefined;
+    // Intercept only the write boundary: both reads and writes use real PG.
+    const racingDb = new Proxy(db, { get(target, property, receiver) {
+      if (property !== 'update') return Reflect.get(target, property, receiver);
+      return (table: typeof schema.guides) => ({ set: (changes: any) => ({ where: (condition: any) => ({ returning: async () => {
+        await deleteGuide(db, fields.slug, 1, replacement.id);
+        racedReplacement = (await createGuide(db, { ...fields, title: 'Raced replacement' }, actor))!;
+        return target.update(table).set(changes).where(condition).returning();
+      } }) }) });
+    } }) as typeof db;
+    assert.equal((await updateGuide(racingDb, fields.slug, 1, { ...fields, title: 'Stale race overwrite' }, actor, replacement.id)).kind, 'conflict');
+    assert.ok(racedReplacement);
+    assert.deepEqual((await db.select().from(schema.guides))[0], racedReplacement);
   } finally { await fixture.close(); }
 });

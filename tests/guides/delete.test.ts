@@ -10,7 +10,7 @@ import * as store from '../../src/lib/guide-store';
 import * as validation from '../../src/lib/api-validation';
 import * as bodyReader from '../../src/lib/request-body';
 
-function handler(options: { authenticated?: boolean; allowed?: boolean; result?: string; fail?: boolean } = {}) {
+function handler(options: { authenticated?: boolean; allowed?: boolean; result?: string; fail?: boolean; method?: 'DELETE' | 'PATCH' } = {}) {
   const calls: unknown[][] = [], events: any[] = [];
   const actor = { id: 123, name: 'Editor', factionId: 55523 };
   const module = { exports: {} as any }, localRequire = createRequire(import.meta.url);
@@ -25,13 +25,14 @@ function handler(options: { authenticated?: boolean; allowed?: boolean; result?:
       apiError: (error: string, status: number, id: string) => response({ error }, status, id),
       jsonResponse: response, serverError: (_operation: string, id: string) => response({ error: 'Please try again.' }, 500, id),
     } : path === '../../lib/request-body' ? bodyReader : path === '../../lib/api-validation' ? validation : path === '../../lib/guide-store' ? {
+      updateGuide: async (...args: unknown[]) => { calls.push(args); return { kind: options.result ?? 'saved', guide: { slug: 'shared-guide', revision: 4 } }; },
       deleteGuide: async (...args: unknown[]) => { calls.push(args); if (options.fail) throw new Error('private database details'); return { kind: options.result ?? 'deleted' }; },
     } : path === '../../lib/security-events' ? { recordSecurityEvent: async (event: unknown) => { events.push(event); } } : localRequire(path),
   });
   const run = async (payload: unknown, headers: Record<string, string> = {}) => {
     assert.equal(typeof module.exports.DELETE, 'function', 'guides must expose DELETE');
-    return module.exports.DELETE({ request: new Request('https://fixture.test/api/guides', {
-      method: 'DELETE', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof payload === 'string' ? payload : JSON.stringify(payload),
+    return module.exports[options.method ?? 'DELETE']({ request: new Request('https://fixture.test/api/guides', {
+      method: options.method ?? 'DELETE', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof payload === 'string' ? payload : JSON.stringify(payload),
     }) });
   };
   return { run, calls, events };
@@ -115,3 +116,40 @@ test('a stale deletion cannot remove a replacement created at the same slug and 
   assert.equal(row.title, 'Replacement');
   assert.equal((await remove(db, fields.slug, replacement.revision, replacement.id)).kind, 'deleted');
 });
+
+const editFields = { slug: 'shared-guide', title: 'Original', description: 'Summary', content: 'Original', tags: [], featured: false };
+test('PATCH requires a valid guide incarnation and forwards it to the store', async () => {
+  for (const guideId of [undefined, null, '', 123, 'not-a-uuid']) {
+    const h = handler({ method: 'PATCH' });
+    assert.equal((await h.run({ ...payload, ...editFields, guideId })).status, 400);
+    assert.equal(h.calls.length, 0);
+  }
+  const h = handler({ method: 'PATCH' });
+  assert.equal((await h.run({ ...payload, ...editFields })).status, 200);
+  assert.equal(h.calls[0][5], payload.guideId);
+});
+
+for (const boundary of ['initial read', 'no-op read', 'atomic write'] as const) {
+  test(`stale PATCH cannot overwrite a replacement at the ${boundary} boundary`, async () => {
+    const oldId = payload.guideId, newId = randomUUID();
+    let row = { ...editFields, title: boundary === 'initial read' ? 'Replacement' : 'Original', id: boundary === 'atomic write' ? oldId : newId, revision: 3 };
+    const dialect = new PgDialect();
+    const replacement = { ...editFields, title: boundary === 'no-op read' ? 'Original' : 'Replacement', id: newId, revision: 3 };
+    const db = {
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => [row] }) }) }),
+      update: () => ({ set: (changes: any) => ({ where: (condition: any) => ({ returning: async () => {
+        row = replacement;
+        const { sql, params } = dialect.sqlToQuery(condition);
+        const clauses = [...sql.matchAll(/"guides"\."(\w+)" = \$(\d+)/g)];
+        assert.ok(clauses.length >= 2);
+        if (!clauses.every(([, column, parameter]) => (row as any)[column] === params[Number(parameter) - 1])) return [];
+        row = { ...row, ...changes, revision: 4 }; return [row];
+      } }) }) }),
+    } as any;
+    const fields = { ...editFields, title: boundary === 'no-op read' ? 'Original' : 'Stale overwrite' };
+    assert.equal((await (store.updateGuide as any)(db, 'shared-guide', 3, fields, { id: 123, name: 'Editor' }, oldId)).kind, 'conflict');
+    assert.equal(row.id, newId);
+    assert.equal(row.title, replacement.title);
+    assert.equal(row.revision, 3);
+  });
+}

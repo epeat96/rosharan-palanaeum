@@ -37,7 +37,11 @@ async function save(request: Request, editing: boolean): Promise<Response> {
     }
     if (!Number.isSafeInteger(envelope.expectedRevision) || Number(envelope.expectedRevision) < 1
       || Number(envelope.expectedRevision) >= 2147483647) return error('A valid original guide revision is required', 400);
-    const result = await updateGuide(db, envelope.originalSlug, Number(envelope.expectedRevision), fields, actor);
+    if (typeof envelope.guideId !== 'string'
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(envelope.guideId)) {
+      return error('Open the latest guide before saving changes.', 400);
+    }
+    const result = await updateGuide(db, envelope.originalSlug, Number(envelope.expectedRevision), fields, actor, envelope.guideId);
     if (result.kind === 'missing') return error('Guide not found', 404);
     if (result.kind === 'conflict') return error('This guide changed since you opened it. Your draft is kept. Open the latest guide and compare before applying your changes.', 409);
     if (result.kind === 'invalid-identity') return error('Published URL slugs are permanent', 400);

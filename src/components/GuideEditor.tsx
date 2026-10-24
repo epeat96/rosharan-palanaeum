@@ -14,6 +14,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
     content: initialData?.content ?? '' };
   const [fields, setFields] = useState(baseline);
   const [tagsText, setTagsText] = useState(baseline.tags.join(', '));
+  const [guideId, setGuideId] = useState(initialData?.id ?? null);
   const [expectedRevision, setExpectedRevision] = useState(initialData?.revision ?? null);
   const [recovery, setRecovery] = useState<GuideDraft | null>(null);
   const [identity, setIdentity] = useState<'checking' | 'ready' | 'expired' | 'changed' | 'denied' | 'unavailable'>('checking');
@@ -31,8 +32,8 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
   const key = guideDraftKey(base, owner, originalSlug);
   const data = { ...fields, tags: tagsText.split(',').map(t => t.trim()).filter(Boolean) };
   const dirty = !sameGuideFields(data, baseline);
-  const current = useRef({ data, dirty, expectedRevision });
-  current.current = { data, dirty, expectedRevision };
+  const current = useRef({ data, dirty, expectedRevision, guideId });
+  current.current = { data, dirty, expectedRevision, guideId };
   const saved = useRef(false);
   const lastEditedAt = useRef(Date.now());
   const switched = useRef(false);
@@ -62,7 +63,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
     // Discard invalidates captured form work, while a current identity check
     // may still unlock the clean form. Logout/switch remain terminal below.
     invalidateOperations(); recoveryPending.current = false;
-    setFields(baseline); setTagsText(baseline.tags.join(', ')); setExpectedRevision(initialData?.revision ?? null);
+    setFields(baseline); setTagsText(baseline.tags.join(', ')); setExpectedRevision(initialData?.revision ?? null); setGuideId(initialData?.id ?? null);
     setPreview(null); setRecovery(null); setError('');
   };
   const persist = () => {
@@ -70,7 +71,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
     if (!draftCheckedRef.current || recoveryPending.current || saved.current || switched.current) return;
     try {
       if (current.current.dirty) localStorage.setItem(key, JSON.stringify(createGuideDraft(owner, originalSlug,
-        current.current.expectedRevision, current.current.data, lastEditedAt.current)));
+        current.current.expectedRevision, current.current.data, current.current.guideId, lastEditedAt.current)));
       else localStorage.removeItem(key);
       setStorageError('');
     } catch { setStorageError('Cannot save your draft in this browser. Keep this page open or copy your work before leaving.'); }
@@ -136,7 +137,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
       channel?.close(); window.removeEventListener('storage', storage); window.removeEventListener('beforeunload', unload);
       window.removeEventListener('focus', focus); window.removeEventListener('rosharan_session_changed', changed); };
   }, []);
-  useEffect(() => { if (draftChecked && !recovery) persist(); }, [fields, tagsText, expectedRevision, draftChecked, recovery]);
+  useEffect(() => { if (draftChecked && !recovery) persist(); }, [fields, tagsText, expectedRevision, guideId, draftChecked, recovery]);
   const change = (patch: Partial<GuideFields>) => {
     lastEditedAt.current = Date.now(); previewGeneration.current++; setPreviewing(false); setPreview(null); setError(''); setFields(f => ({ ...f, ...patch }));
   };
@@ -175,7 +176,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
       pendingMutation.current = mutation;
       const response = await fetch(warControlsUrl(base, '/api/guides'), {
         method: editing ? 'PATCH' : 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, ...(editing ? { originalSlug, expectedRevision } : {}) }),
+        body: JSON.stringify({ ...data, ...(editing ? { originalSlug, expectedRevision, guideId } : {}) }),
       });
       if (!currentSubmit()) return;
       const result = await response.json();
@@ -200,17 +201,18 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
   const remove = async () => {
     if (!editing || identity !== 'ready' || loading || recovery
       || !window.confirm('Delete this guide for everyone? This cannot be undone. Any unsaved changes will be lost.')) return;
+    const previousDelete = pendingMutation.current?.kind === 'delete' ? pendingMutation.current : null;
     const verification = verify();
     const verifiedIdentity = identityGeneration.current, operation = operationGeneration.current;
     const currentDelete = () => operationCurrent(verifiedIdentity, operation);
     const mutation = { kind: 'delete' as const };
-    setError(''); setSaveUncertainty(''); setLoading(true); setDeleting(true);
+    setError(''); setLoading(true); setDeleting(true);
     try {
       if (!await verification || !currentDelete()) return;
       pendingMutation.current = mutation;
       const response = await fetch(warControlsUrl(base, '/api/guides'), {
         method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ originalSlug, expectedRevision, guideId: initialData?.id }),
+        body: JSON.stringify({ originalSlug, expectedRevision, guideId }),
       });
       if (!currentDelete()) return;
       const result = await response.json();
@@ -221,7 +223,10 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
         // the database did not commit, even when their JSON is well formed.
         if ([400, 401, 403, 404, 408, 409, 413, 499].includes(response.status)
           && result?.deletionRejected === true && typeof result.error === 'string') {
-          pendingMutation.current = null;
+          // Rejection proves only this attempt did not mutate. Preserve an
+          // earlier unknown delete unless the target is confirmed gone.
+          pendingMutation.current = response.status === 404 ? null : previousDelete;
+          if (!pendingMutation.current) setSaveUncertainty('');
         }
         if (response.status === 401) setIdentity('expired');
         if (response.status === 403) setIdentity('denied');
@@ -229,7 +234,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
       }
       if (result.success !== true) throw new Error('Deletion was not confirmed. Check the guide library before trying again.');
       pendingMutation.current = null;
-      saved.current = true; clearStored();
+      setSaveUncertainty(''); saved.current = true; clearStored();
       window.location.assign(warControlsUrl(base, '/'));
     } catch (err) {
       if (!currentDelete()) return;
@@ -257,9 +262,9 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
       {success && <p role="status">{success}</p>}
       {recovery && <section aria-label="Draft recovery" className="my-4">
         <p>Unfinished draft from {new Date(recovery.savedAt).toLocaleString()}. Recover it or discard it before editing.
-          {editing && recovery.expectedRevision !== initialData?.revision && ' The published guide has changed. Check the latest guide before saving your draft.'}</p>
+          {editing && (recovery.expectedRevision !== initialData?.revision || recovery.guideId !== initialData?.id) && ' The published guide has changed. Check the latest guide before saving your draft.'}</p>
         <div className="theme-actions flex flex-wrap gap-3 my-3">
-          <button className="btn min-h-11" onClick={() => { recoveryPending.current = false; lastEditedAt.current = recovery.savedAt; setFields(recovery.fields); setTagsText(recovery.fields.tags.join(', ')); setExpectedRevision(recovery.expectedRevision); setRecovery(null); }}>Recover draft</button>
+          <button className="btn min-h-11" onClick={() => { recoveryPending.current = false; lastEditedAt.current = recovery.savedAt; setFields(recovery.fields); setTagsText(recovery.fields.tags.join(', ')); setExpectedRevision(recovery.expectedRevision); setGuideId(recovery.guideId); setRecovery(null); }}>Recover draft</button>
           <button className="btn min-h-11" onClick={discard}>Discard draft</button>
         </div>
       </section>}
