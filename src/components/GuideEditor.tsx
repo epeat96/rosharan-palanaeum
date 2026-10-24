@@ -5,7 +5,7 @@ import { createGuideDraft, guideDraftKey, pruneGuideDrafts, readGuideDraft, same
   type DraftOwner, type GuideDraft, type GuideFields } from '../lib/guide-drafts';
 import '../styles/guide-content.css';
 
-export interface GuideData extends Partial<GuideFields> { revision?: number }
+export interface GuideData extends Partial<GuideFields> { revision?: number; id?: string }
 export default function GuideEditor({ initialData, owner }: { initialData?: GuideData; owner: DraftOwner }) {
   const originalSlug = initialData?.slug ?? null;
   const editing = originalSlug !== null;
@@ -54,7 +54,7 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
       setSaveUncertainty(pendingMutation.current.kind === 'delete'
         ? 'Your guide may have been deleted. Check the guide library before trying again.'
         : 'Your guide may have been saved. Check the published guide before trying again.');
-      pendingMutation.current = null;
+      if (pendingMutation.current.kind !== 'delete') pendingMutation.current = null;
     }
   };
 
@@ -210,16 +210,22 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
       pendingMutation.current = mutation;
       const response = await fetch(warControlsUrl(base, '/api/guides'), {
         method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ originalSlug, expectedRevision }),
+        body: JSON.stringify({ originalSlug, expectedRevision, guideId: initialData?.id }),
       });
       if (!currentDelete()) return;
       const result = await response.json();
       if (!currentDelete()) return;
       if (!response.ok) {
-        pendingMutation.current = null;
+        // These JSON errors are emitted before DELETE or after its atomic
+        // predicate matched nothing. Server/gateway failures cannot prove that
+        // the database did not commit, even when their JSON is well formed.
+        if ([400, 401, 403, 404, 408, 409, 413, 499].includes(response.status)
+          && result?.deletionRejected === true && typeof result.error === 'string') {
+          pendingMutation.current = null;
+        }
         if (response.status === 401) setIdentity('expired');
         if (response.status === 403) setIdentity('denied');
-        throw new Error(result.error || 'Cannot delete this guide. Please try again.');
+        throw new Error(result?.error || 'Cannot delete this guide. Please try again.');
       }
       if (result.success !== true) throw new Error('Deletion was not confirmed. Check the guide library before trying again.');
       pendingMutation.current = null;
@@ -228,7 +234,6 @@ export default function GuideEditor({ initialData, owner }: { initialData?: Guid
     } catch (err) {
       if (!currentDelete()) return;
       if (pendingMutation.current === mutation) {
-        pendingMutation.current = null;
         setSaveUncertainty('Your guide may have been deleted. Check the guide library before trying again.');
       }
       setError(err instanceof Error ? err.message : 'Cannot delete this guide. Please try again.');

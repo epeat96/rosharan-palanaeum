@@ -13,10 +13,10 @@ test('guide deletion is editor-only, confirms before sending, preserves conflict
     let deletes = 0, conflict = true;
     await page.route('**/api/guides', route => {
       assert.equal(route.request().method(), 'DELETE');
-      assert.deepEqual(route.request().postDataJSON(), { originalSlug: 'stable', expectedRevision: 3 });
+      assert.deepEqual(route.request().postDataJSON(), { originalSlug: 'stable', expectedRevision: 3, guideId: 'e168a609-c7ec-46ae-a7e4-f600717622b4' });
       assert.equal(route.request().headers()['x-torn-apikey'], undefined);
       deletes++;
-      return conflict ? route.fulfill({ status: 409, json: { error: 'This guide changed. Open the latest guide before deleting it.' } }) : route.fulfill({ json: { success: true } });
+      return conflict ? route.fulfill({ status: 409, json: { error: 'This guide changed. Open the latest guide before deleting it.', deletionRejected: true } }) : route.fulfill({ json: { success: true } });
     });
     await page.goto(origin!);
     assert.equal(await page.getByRole('button', { name: 'Delete guide', exact: true }).count(), 0);
@@ -32,6 +32,7 @@ test('guide deletion is editor-only, confirms before sending, preserves conflict
     await page.getByRole('alert').filter({ hasText: /guide changed/i }).waitFor();
     assert.equal(await page.getByLabel('Content (Markdown)').inputValue(), 'Unsaved private draft');
     assert.equal(deletes, 1); assert.ok(page.url().endsWith('/edit'));
+    assert.equal(await page.getByRole('alert').filter({ hasText: /guide may have been deleted/i }).count(), 0, 'a conflict proves rejection');
     conflict = false;
     page.once('dialog', dialog => void dialog.accept());
     await button.click();
@@ -41,6 +42,69 @@ test('guide deletion is editor-only, confirms before sending, preserves conflict
     await context.close();
   } finally { await browser.close(); }
 });
+
+for (const failure of ['fetch rejection', 'malformed JSON', 'unconfirmed success', 'JSON 500', 'JSON 502', 'unexpected rejection', 'unmarked conflict'] as const) {
+  test(`uncertain deletion retains warning and draft after ${failure}`, { skip: !origin, timeout: 30000 }, async () => {
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const context = await browser.newContext();
+      await context.route('**/*', route => new URL(route.request().url()).origin === new URL(origin!).origin ? route.continue() : route.abort());
+      const page = await context.newPage();
+      await page.route('**/api/users/me', route => route.fulfill({ json: { id: 123, factionId: 55523, can_edit_guides: true } }));
+      await page.route('**/api/guides', route => {
+        if (failure === 'fetch rejection') return route.abort('connectionreset');
+        if (failure === 'malformed JSON') return route.fulfill({ status: 200, contentType: 'application/json', body: '{' });
+        if (failure === 'unconfirmed success') return route.fulfill({ json: { success: false } });
+        return route.fulfill({ status: failure === 'JSON 500' ? 500 : failure === 'JSON 502' ? 502 : failure === 'unmarked conflict' ? 409 : 418, json: { error: 'Unable to complete request' } });
+      });
+      await page.goto(origin! + '/edit');
+      const content = page.getByLabel('Content (Markdown)');
+      await content.fill('Draft retained after uncertain deletion');
+      await page.waitForFunction(() => Object.values(localStorage).some(value => value.includes('Draft retained after uncertain deletion')));
+      const sent = page.waitForRequest('**/api/guides');
+      page.once('dialog', dialog => void dialog.accept());
+      await page.getByRole('button', { name: 'Delete guide', exact: true }).click();
+      await sent;
+      await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('[data-delete-guide]')?.disabled);
+      const warning = page.getByRole('alert').filter({ hasText: /guide may have been deleted/i });
+      assert.equal(await warning.count(), 1, 'an unconfirmed deletion must show the uncertainty warning');
+      assert.match(await warning.innerText(), /check the guide library before trying again/i);
+      assert.equal(await content.inputValue(), 'Draft retained after uncertain deletion');
+      assert.ok(page.url().endsWith('/edit'));
+      assert.ok(await page.evaluate(() => Object.values(localStorage).some(value => value.includes('Draft retained after uncertain deletion'))));
+      // A subsequent verifier must not erase an unresolved outcome notice.
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('[data-delete-guide]')?.disabled);
+      assert.equal(await warning.count(), 1);
+      await context.close();
+    } finally { await browser.close(); }
+  });
+}
+
+for (const status of [400, 401, 403, 404, 408, 409, 413, 499]) {
+  test(`a proven deletion rejection (${status}) retains the draft without an uncertain outcome`, { skip: !origin, timeout: 30000 }, async () => {
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.route('**/api/users/me', route => route.fulfill({ json: { id: 123, factionId: 55523, can_edit_guides: true } }));
+      await page.route('**/api/guides', route => route.fulfill({ status, json: { error: 'Deletion rejected before mutation', deletionRejected: true } }));
+      await page.goto(origin! + '/edit');
+      await page.getByLabel('Content (Markdown)').fill('Kept draft after rejection');
+      await page.waitForFunction(() => Object.values(localStorage).some(value => value.includes('Kept draft after rejection')));
+      page.once('dialog', dialog => void dialog.accept());
+      await page.getByRole('button', { name: 'Delete guide', exact: true }).click();
+      await page.getByRole('alert').filter({ hasText: 'Deletion rejected before mutation' }).waitFor();
+      assert.equal(await page.getByRole('alert').filter({ hasText: /guide may have been deleted/i }).count(), 0);
+      assert.equal(await page.getByLabel('Content (Markdown)').inputValue(), 'Kept draft after rejection');
+      assert.ok(await page.evaluate(() => Object.values(localStorage).some(value => value.includes('Kept draft after rejection'))));
+      assert.ok(page.url().endsWith('/edit'));
+      // A focus verification would expose a wrongly retained pending delete.
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('[data-delete-guide]')?.disabled);
+      assert.equal(await page.getByRole('alert').filter({ hasText: /guide may have been deleted/i }).count(), 0);
+    } finally { await browser.close(); }
+  });
+}
 
 test('read-only and changed accounts cannot send guide deletion', { skip: !origin, timeout: 30000 }, async () => {
   const browser = await chromium.launch({ headless: true });

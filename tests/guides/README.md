@@ -16,10 +16,13 @@ Use an **absolute** fixture root with Astro's background lifecycle (relative roo
 ```sh
 npx astro dev --root "$PWD/tests/guides/fixture" --port 4605 --host 127.0.0.1 --background
 GUIDES_BROWSER_ORIGIN=http://127.0.0.1:4605 npm test -- tests/guides/browser.test.ts
+GUIDES_BROWSER_ORIGIN=http://127.0.0.1:4605 npm test -- tests/guides/delete-browser.test.ts
 npx astro dev stop --root "$PWD/tests/guides/fixture"
 ```
 
 The browser fixture hydrates the real GuideEditor and calls the real shared Markdown renderer through a fixture-only preview endpoint. Identity and mutation responses are intercepted deliberately to exercise expiry, account changes, conflicts and successful navigation; these are DOM/editor checks, not evidence of a deployed server or live Torn. Published rendering imports the same renderer and CSS. The route/PostgreSQL checks exercise actual server capabilities, sessions, body bounds, collisions, stale writes, attribution and audit correlation separately.
+
+Deletion compares the immutable guide UUID, slug and revision in one database predicate. Migration `0006_guide_incarnation.sql` adds a generated, non-null unique UUID to existing and future guide rows without changing their content or revisions; it uses PostgreSQL's built-in `gen_random_uuid()` and needs no extension. Apply it before running the updated app. Old editors without a UUID receive a validation rejection and must reopen the guide. The opt-in PostgreSQL suite checks the upgrade with existing synthetic rows and stale deletion after same-slug recreation. Delete browser cases retain drafts and a check-library warning for fetch rejection, malformed/unconfirmed replies and JSON server errors; only explicit API rejection proof or confirmed success settles the outcome.
 
 The regression cases cover native beforeunload warnings, cancelled discard, recovery after reload/navigation/401, preserving the old draft revision when publication advances, no API key header/storage dependency, blocked storage, logout cleanup, immutable slugs, external-link protections and script/event-handler removal from the real preview DOM. Full application CSP/subpath/browser and physical-device verification belongs to coordinator integration.
 

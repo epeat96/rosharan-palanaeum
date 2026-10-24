@@ -31,12 +31,12 @@ export async function updateGuide(db: Database, originalSlug: string, expectedRe
   return updated ? { kind: 'saved', guide: updated } : { kind: 'conflict' };
 }
 
-/** Compare the revision in the delete itself so a newer edit cannot be removed. */
-export async function deleteGuide(db: Database, originalSlug: string, expectedRevision: number): Promise<
+/** Compare incarnation and revision atomically: slugs can be reused after deletion. */
+export async function deleteGuide(db: Database, originalSlug: string, expectedRevision: number, guideId: string): Promise<
   { kind: 'deleted' | 'conflict' | 'missing' }
 > {
   const [deleted] = await db.delete(guides)
-    .where(and(eq(guides.slug, originalSlug), eq(guides.revision, expectedRevision))).returning({ slug: guides.slug });
+    .where(and(eq(guides.slug, originalSlug), eq(guides.revision, expectedRevision), eq(guides.id, guideId))).returning({ slug: guides.slug });
   if (deleted) return { kind: 'deleted' };
   const [current] = await db.select({ revision: guides.revision }).from(guides).where(eq(guides.slug, originalSlug)).limit(1);
   return { kind: current ? 'conflict' : 'missing' };

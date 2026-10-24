@@ -59,20 +59,23 @@ export const DELETE: APIRoute = async ({ request }) => {
       ...(actor ? { actorId: actor.id, factionId: actor.factionId } : {}), scope: { type: 'family' } });
     return response;
   };
-  const error = (message: string, status: number) => finish(apiError(message, status, requestId));
+  // Only these branches can prove the mutation never matched a guide. A generic
+  // server failure (including a lost commit acknowledgement) carries no proof.
+  const error = (message: string, status: number) => finish(jsonResponse({ error: message, requestId, deletionRejected: true }, status, requestId));
   try {
     actor = await requireFreshUserAuth(request);
     if (!actor) return error('Sign in again to delete this guide.', 401);
     if (!await getCanEditGuides(actor)) return error('You do not have permission to delete guides.', 403);
     const body = await readJsonBody(request, { maxBytes: SMALL_MUTATION_MAX_BYTES, timeoutMs: 10000 });
     if (!body || typeof body !== 'object' || Array.isArray(body)) return error('Choose a guide to delete.', 400);
-    const { originalSlug, expectedRevision } = body as Record<string, unknown>;
+    const { originalSlug, expectedRevision, guideId } = body as Record<string, unknown>;
     if (typeof originalSlug !== 'string' || originalSlug.length > 200
       || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(originalSlug)
+      || typeof guideId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(guideId)
       || !Number.isSafeInteger(expectedRevision) || Number(expectedRevision) < 1 || Number(expectedRevision) > 2147483647) {
       return error('Open the latest guide before deleting it.', 400);
     }
-    const result = await deleteGuide(db, originalSlug, Number(expectedRevision));
+    const result = await deleteGuide(db, originalSlug, Number(expectedRevision), guideId);
     if (result.kind === 'missing') return error('This guide was already deleted. Return to guides.', 404);
     if (result.kind === 'conflict') return error('This guide changed. Open the latest guide before deleting it.', 409);
     return finish(jsonResponse({ success: true }, 200, requestId));
