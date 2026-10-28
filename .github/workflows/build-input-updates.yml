@@ -24,4 +24,4 @@ jobs:
             release-evidence/build-input-update.patch
             release-evidence/build-input-update.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
