@@ -63,7 +63,13 @@ export async function runImportJob(store:ImportJobStore,job:ClaimedImportJob,opt
           if(nextCursor!==null&&nextCursor<=cursor)throw new ImportError('Torn pagination did not advance; retry without skipping rows');
           if(nextCursor!==null&&nextCursor>job.to)nextCursor=null;
         }
-        const rows=stage==='attacks'?items.map(flattenAttackToDrizzle):items.map(flattenReviveToDrizzle);
+        const timeKey=stage==='attacks'?'started':'timestamp';
+        if(items.some(item=>!Number.isSafeInteger(item[timeKey])||item[timeKey]<=0))throw new ImportError('Invalid Torn import timestamps');
+        // Torn can return a fight that ended inside the range but started before
+        // it. Reports score by start time. Filter those boundary rows without
+        // changing the upstream page size or cursor used for pagination above.
+        const inRange=items.filter(item=>item[timeKey]>=job.from&&item[timeKey]<=job.to);
+        const rows=stage==='attacks'?inRange.map(flattenAttackToDrizzle):inRange.map(flattenReviveToDrizzle);
         // Recheck revocation/expiry and upstream owner/faction immediately before the write.
         // If key rotated during the page, replay with the new verified key instead of committing old work.
         await verifyWarImportCredential(apiKey,{id:job.userId,factionId:job.factionId},fetchApi);

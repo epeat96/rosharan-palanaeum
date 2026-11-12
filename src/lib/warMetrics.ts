@@ -13,6 +13,7 @@ export interface RawAttack {
   defender_name: string | null;
   defender_faction_id: number | null;
   defender_faction_name: string | null;
+  is_ranked_war?: boolean | null;
   mod_war: number | null;
   chain: number | null;
   result: string | null;
@@ -46,6 +47,8 @@ export interface MemberAttackMetrics {
   totalValid: number;
   totalInvalid: number;
   inside: number;
+  lostWarAttacks?: number;
+  lostWarScore?: number;
   validOutside: number;
   invalidOutside: number;
   defensiveHosps: number;
@@ -125,7 +128,8 @@ const INVALID_RESULTS = new Set(['Stalemate', 'Lost', 'Escape']);
 
 /**
  * Classifies outgoing attacks (attacker is in our faction).
- * Copies the exact chain group detection and bonus detection logic from report.ts.
+ * Every ranked-war attempt counts, regardless of result. Keep the war multiplier
+ * fallback for existing war hits and use chain rules only for outside attacks.
  */
 export function classifyOutgoingAttacks(attacks: RawAttack[], ourFactionId: number): ClassifiedAttack[] {
   const outgoing = attacks.filter(a => a.attacker_faction_id === ourFactionId);
@@ -158,7 +162,7 @@ export function classifyOutgoingAttacks(attacks: RawAttack[], ourFactionId: numb
 
   // Classify each attack
   return sorted.map((attack, i) => {
-    const isWar = (attack.mod_war ?? 0) === 2;
+    const isWar = attack.is_ranked_war === true || attack.mod_war === 2;
     const isOutside = (attack.mod_war ?? 0) === 1;
     const isValidResult = !INVALID_RESULTS.has(attack.result ?? '');
     const inChain = chainGroups[i] > 0;
@@ -297,7 +301,7 @@ export function buildWarMetrics(
   const classifiedRevives = classifyRevives(allRevives, ourFactionId);
 
   // Opposing faction name lookup from attacks
-  const warAttack = classifiedAttacks.find(a => a.mod_war === 2);
+  const warAttack = classifiedAttacks.find(a => a.category === 'inside');
   const opposingFactionName = warAttack?.defender_faction_name ?? 'Opposing Faction';
 
   // Aggregate revives per member
@@ -382,6 +386,7 @@ export function buildWarMetrics(
   // Per-member attack metrics preparation
   const attackBreakdownMap = new Map<number, {
     inside: number;
+    lostWarAttacks: number;
     validOutside: number;
     invalidOutside: number;
     ffSum: number;
@@ -400,14 +405,17 @@ export function buildWarMetrics(
     if (!id) continue;
     if (!attackBreakdownMap.has(id)) {
       attackBreakdownMap.set(id, { 
-        inside: 0, validOutside: 0, invalidOutside: 0,
+        inside: 0, lostWarAttacks: 0, validOutside: 0, invalidOutside: 0,
         ffSum: 0, ffCount: 0, ffSumLosses: 0,
         retaliationHits: 0, groupAttacks: 0, overseasAttacks: 0,
         chainBonusHits: 0, mugs: 0, stalemates: 0
       });
     }
     const entry = attackBreakdownMap.get(id)!;
-    if (a.category === 'inside') entry.inside++;
+    if (a.category === 'inside') {
+      entry.inside++;
+      if (a.result === 'Lost') entry.lostWarAttacks++;
+    }
     else if (a.category === 'valid_outside') entry.validOutside++;
     else if (a.category === 'invalid_outside') entry.invalidOutside++;
 
@@ -451,7 +459,7 @@ export function buildWarMetrics(
   // Build final MemberAttackMetrics[]
   const memberAttacks: MemberAttackMetrics[] = memberScores.map(({ id, metrics: p, score }) => {
     const breakdown = attackBreakdownMap.get(id) ?? { 
-      inside: 0, validOutside: 0, invalidOutside: 0,
+      inside: 0, lostWarAttacks: 0, validOutside: 0, invalidOutside: 0,
       ffSum: 0, ffCount: 0, ffSumLosses: 0,
       retaliationHits: 0, groupAttacks: 0, overseasAttacks: 0,
       chainBonusHits: 0, mugs: 0, stalemates: 0
@@ -474,6 +482,8 @@ export function buildWarMetrics(
       totalValid: breakdown.inside + breakdown.validOutside,
       totalInvalid: breakdown.invalidOutside,
       inside: breakdown.inside,
+      lostWarAttacks: breakdown.lostWarAttacks,
+      lostWarScore: breakdown.lostWarAttacks * WAR_CONFIG.weights.inside,
       validOutside: breakdown.validOutside,
       invalidOutside: breakdown.invalidOutside,
       defensiveHosps: p.defensiveHosps ?? 0,

@@ -67,6 +67,20 @@ test('both report exports include the frozen family name and safely serialize it
     assert.equal(record['Opposing Faction'], 'Kholin #50%');
   }
 });
+test('attack CSV separates points from lost war attacks from enemy hits taken and leaves old breakdowns unknown',async()=>{
+ const saved=report();
+ Object.assign(saved.attacks.members[0],{lostWarAttacks:3,lostWarScore:3,losses:8});
+ const record=async()=>{
+  const [headers,row]=parseCsv(await buildWarCsvExport(saved,'War','attacks').blob.text());
+  return Object.fromEntries(headers.map((key,i)=>[key,row[i]]));
+ };
+ assert.equal((await record())['Lost War Attacks'],'3');
+ assert.equal((await record())['Lost War Points'],'3');
+ assert.equal((await record())['Losses'],'8');
+ delete (saved.attacks.members[0] as any).lostWarAttacks;
+ delete (saved.attacks.members[0] as any).lostWarScore;
+ assert.equal((await record())['Lost War Points'],'');
+});
 
 test('download activates a Blob URL then removes the link and revokes the URL after activation', (t) => {
   const events: string[] = [];

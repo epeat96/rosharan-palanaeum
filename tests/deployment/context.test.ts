@@ -9,7 +9,7 @@ test('Docker excludes synthetic secrets and local artifacts before COPY', { skip
   const dir = mkdtempSync(resolve(tmpdir(), 'deployment-context-'));
   try {
     copyFileSync('.dockerignore', resolve(dir, '.dockerignore'));
-    const excluded = ['.env', '.envBU', '.env.backup', '.env.local', '.env.example.backup', '.env.production', '.npmrc', 'nested/.npmrc', 'nested/.env', 'nested/.envBU', 'nested/.env.backup', 'nested/deeper/.env.local', 'nested/tls.key', 'nested/auth.htpasswd', '.git/config', 'node_modules/cache', 'backups/example.dump'];
+    const excluded = ['.env', '.envBU', '.env.backup', '.env.local', '.env.example.backup', '.env.production', '.npmrc', 'nested/.npmrc', 'nested/.env', 'nested/.envBU', 'nested/.env.backup', 'nested/deeper/.env.local', 'nested/tls.key', 'nested/auth.htpasswd', '.git/config', 'node_modules/cache', 'backups/example.dump', 'release-evidence/runtime/image.tar', 'release-evidence/runtime/vulnerabilities.json'];
     for (const name of excluded) {
       mkdirSync(resolve(dir, name, '..'), { recursive: true });
       writeFileSync(resolve(dir, name), 'SYNTHETIC_SECRET_MUST_BE_EXCLUDED');

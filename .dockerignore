@@ -21,6 +21,7 @@ dist
 .cache
 .vite
 coverage
+release-evidence
 tests
 docs
 backups

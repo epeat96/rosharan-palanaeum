@@ -44,7 +44,7 @@ export function generateSnapshot(attacks: RawAttack[], revives: RawRevive[], sou
   const config = JSON.parse(JSON.stringify(WAR_CONFIG));
   const result: Snapshot = { ...metrics, warResult: source.outcome,
     provenance: { ...structuredClone(source), version: 1, trust: 'server-generated',
-      scoring: { version: 'war-metrics-v2', hash: createHash('sha256').update(canonical(config)).digest('hex'), config } },
+      scoring: { version: 'war-metrics-v3', hash: createHash('sha256').update(canonical(config)).digest('hex'), config } },
     accolades: { victory: frozenAccolades(metrics, true), defeat: frozenAccolades(metrics, false) } };
   return readSnapshot(JSON.parse(JSON.stringify(result)), source.factionId);
 }
@@ -67,6 +67,11 @@ export function readSnapshot(value: unknown, factionId: number, trusted?: boolea
       const required = key === 'attacks' ? ['total', 'totalValid', 'totalInvalid', 'inside', 'validOutside', 'invalidOutside', 'validScore', 'effectiveShares', 'deviationPct', 'losses'] : ['total', 'successful', 'failed', 'offensive', 'defensive', 'avgChancePct'];
       if (required.some(field => !finite(member[field]))) return fail();
       if (key === 'attacks' && (typeof member.rank !== 'string' || typeof member.shareTier !== 'string')) return fail();
+      // Missing loss breakdowns in older snapshots are unknown, not zero.
+      if (key === 'attacks' && (member.lostWarAttacks !== undefined || member.lostWarScore !== undefined)) {
+        if (!integer(member.lostWarAttacks) || member.lostWarAttacks > member.inside
+          || !finite(member.lostWarScore) || member.lostWarScore < 0 || member.lostWarScore > member.validScore) return fail();
+      }
       // Older legitimate snapshots predate accolade aggregations.
       for (const field of ['defensiveHosps', 'defensiveRevives', 'offensiveRevives', 'avgFairFight', 'avgFairFightLosses', 'retaliationHits', 'groupAttacks', 'overseasAttacks', 'chainBonusHits', 'mugs', 'stalemates']) {
         if (key === 'attacks') {

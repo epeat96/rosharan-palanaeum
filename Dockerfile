@@ -1,7 +1,7 @@
 FROM node:22-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc AS patched-base
 # Refresh supported Alpine security packages in every final stage;
 # a locally cached Node tag must not retain known patched SSL vulnerabilities.
-RUN apk upgrade --no-cache libcrypto3 libssl3 zlib
+RUN apk upgrade --no-cache musl musl-utils libcrypto3 libssl3 zlib
 
 FROM patched-base AS dependencies
 WORKDIR /app
