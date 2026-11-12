@@ -133,6 +133,21 @@ export class ImportJobStore {
         inserted=fresh.rowCount??0;
         const freshIds=new Set(fresh.rows.map(r=>Number(r.id)));
         const duplicates=items.filter(item=>!freshIds.has(item.id)).map(item=>item.id);
+        // Torn can confirm ranked-war status after an attack was first cached.
+        // Preserve positive evidence and historical fields; refresh only the flag
+        // for the same fight involving the importing faction, in this fenced page.
+        const confirmed=stage==='attacks'?items.filter(item=>item.is_ranked_war===true &&
+          [item.attacker_id,item.defender_id,item.attacker_faction_id,item.defender_faction_id]
+            .every(value=>Number.isSafeInteger(value)&&value>0)):[];
+        if(confirmed.length)await tx.query(`UPDATE attacks AS stored SET is_ranked_war=true
+          FROM jsonb_populate_recordset(NULL::attacks,$1::jsonb) AS incoming
+          WHERE stored.id=incoming.id AND stored.started=incoming.started
+            AND stored.ended IS NOT DISTINCT FROM incoming.ended
+            AND stored.attacker_id=incoming.attacker_id AND stored.defender_id=incoming.defender_id
+            AND stored.attacker_faction_id=incoming.attacker_faction_id
+            AND stored.defender_faction_id=incoming.defender_faction_id
+            AND (incoming.attacker_faction_id=$2 OR incoming.defender_faction_id=$2)
+            AND stored.is_ranked_war IS DISTINCT FROM true`,[JSON.stringify(confirmed),row.faction_id]);
         // Unknown preexisting raw rows are conservatively retained even when adopted after migration.
         if(duplicates.length)await tx.query(`INSERT INTO import_legacy_retention(kind,event_id)
           SELECT $1,r.id FROM ${stage} r WHERE r.id=ANY($2::bigint[]) AND NOT EXISTS
