@@ -5,9 +5,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import AttacksTable from '../../src/components/war/AttacksTable';
 import { RevivesTable } from '../../src/components/war/RevivesTable';
 import { KpiTile } from '../../src/components/war/KpiTile';
+import { member } from '../exports-charts/fixtures';
 
 for (const [name, render, count] of [
-  ['attacks', () => React.createElement(AttacksTable, { members: [], onExportCsv() {} }), 10],
+  ['attacks', () => React.createElement(AttacksTable, { members: [], onExportCsv() {} }), 11],
   ['revives', () => React.createElement(RevivesTable, { members: [], onExportCsv() {} }), 7],
 ] as const) {
   test(`${name} exposes named tables and native scoped sort buttons`, () => {
@@ -32,6 +33,15 @@ for (const [name, render, count] of [
     assert.match(html, /aria-pressed="false"/);
   });
 }
+test('attack table shows points already earned from outgoing war losses on desktop and mobile',()=>{
+ const html=renderToStaticMarkup(React.createElement(AttacksTable,{members:[member({lostWarAttacks:3,lostWarScore:3,losses:8})],onExportCsv(){}}));
+ assert.match(html,/Lost war points/);
+ assert.match(html,/<td[^>]*title="3 lost war attacks"[^>]*>3<small[^>]*>3 attacks<\/small><\/td>/);
+ assert.match(html,/Lost war points:<\/span><span[^>]*title="3 lost war attacks"[^>]*>3<small[^>]*>3 attacks<\/small><\/span>/);
+ assert.equal((html.match(/>3 attacks<\/small>/g)??[]).length,2,'attack counts are visible in both layouts');
+ const old=renderToStaticMarkup(React.createElement(AttacksTable,{members:[member()],onExportCsv(){}}));
+ assert.match(old,/title="Not recorded in this saved report; regenerate to see loss points">—/);
+});
 
 test('attack columns keep member identity available and disclosure named on desktop', () => {
   const html = renderToStaticMarkup(React.createElement(AttacksTable, { members: [], onExportCsv() {} }));

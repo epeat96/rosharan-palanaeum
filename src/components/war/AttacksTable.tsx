@@ -25,6 +25,7 @@ const ALL_COLUMNS = [
   { key: 'member', label: 'Member', defaultVisible: true },
   { key: 'rank', label: 'Rank (minimum shares)', defaultVisible: true },
   { key: 'inside', label: 'War hits', defaultVisible: true },
+  { key: 'lostWarScore', label: 'Lost war points', defaultVisible: true },
   { key: 'validOutside', label: 'Outside hits', defaultVisible: true },
   { key: 'invalidOutside', label: 'Other outside hits', defaultVisible: false },
   { key: 'defensiveHosps', label: 'Hospitalized teammates', defaultVisible: true },
@@ -62,10 +63,14 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
     const sortableMembers = [...members];
     if (sortConfig !== null) {
       sortableMembers.sort((a, b) => {
-        if (a[sortConfig.key] < b[sortConfig.key]) {
+        const aValue = a[sortConfig.key];
+        const bValue = b[sortConfig.key];
+        if (aValue === undefined) return bValue === undefined ? 0 : 1;
+        if (bValue === undefined) return -1;
+        if (aValue < bValue) {
           return sortConfig.direction === 'asc' ? -1 : 1;
         }
-        if (a[sortConfig.key] > b[sortConfig.key]) {
+        if (aValue > bValue) {
           return sortConfig.direction === 'asc' ? 1 : -1;
         }
         return 0;
@@ -132,7 +137,8 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
       <details className="mb-3 rounded border border-base-content/10 bg-base-100">
         <summary className={`cursor-pointer min-h-11 p-3 text-sm ${tableControlFocus}`}>How scores work</summary>
         <div className="p-3 pt-0 text-sm space-y-2">
-          <p>War hits are attacks in this war. Outside hits count when their chain has a war bonus hit. Other outside hits do not count toward score.</p>
+          <p>War hits count every attack marked as part of this war, including assists, losses, stalemates, escapes, timeouts, and interrupted attacks. Each counts once, even if the target was not beaten. Outside hits count when their chain has a war bonus hit. Other outside hits do not count toward score.</p>
+          <p>Lost war points shows the part of your score earned from war attacks with a Lost result. These points are already included in War hits and Score. This is separate from Hits taken. A dash means this breakdown was not saved; regenerate the report to see it. Payout managers can review these points before adjusting a member’s payout.</p>
           <p>Hospitalized teammates counts hits that put our own members in hospital. Our faction revives and Other faction revives count successful revives. Hits taken counts enemy war attacks against a member.</p>
           <p>Score adds war hits × {WAR_CONFIG.weights.inside}, outside hits × {WAR_CONFIG.weights.validOutside}, our revives × {WAR_CONFIG.weights.defensiveRevive}, other revives × {WAR_CONFIG.weights.offensiveRevive}, and hospitalized teammates × {WAR_CONFIG.weights.defensiveHosp}. Earned Shares uses the higher of your score tier and your rank’s minimum shares.</p>
         </div>
@@ -177,6 +183,9 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                   )}
                   {visibleCols.has('inside') && (
                     <td className="text-right whitespace-nowrap">{m.inside}</td>
+                  )}
+                  {visibleCols.has('lostWarScore') && (
+                    <td className="text-right whitespace-nowrap" title={m.lostWarAttacks === undefined ? 'Not recorded in this saved report; regenerate to see loss points' : `${m.lostWarAttacks} lost war attacks`}>{m.lostWarScore ?? '—'}{m.lostWarAttacks !== undefined && <small className="block text-xs font-normal text-base-content/70">{`${m.lostWarAttacks} ${m.lostWarAttacks === 1 ? 'attack' : 'attacks'}`}</small>}</td>
                   )}
                   {visibleCols.has('validOutside') && (
                     <td className="text-right whitespace-nowrap">{m.validOutside}</td>
@@ -255,6 +264,12 @@ export default function AttacksTable({ members, onExportCsv }: AttacksTableProps
                   <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
                     <span className="text-base-content/70">War hits:</span>
                     <span className="font-medium">{m.inside}</span>
+                  </div>
+                )}
+                {visibleCols.has('lostWarScore') && (
+                  <div className="flex justify-between items-center py-0.5 border-b border-base-content/5">
+                    <span className="text-base-content/70">Lost war points:</span>
+                    <span className="font-medium text-right" title={m.lostWarAttacks === undefined ? 'Not recorded in this saved report; regenerate to see loss points' : `${m.lostWarAttacks} lost war attacks`}>{m.lostWarScore ?? '—'}{m.lostWarAttacks !== undefined && <small className="block text-xs font-normal text-base-content/70">{`${m.lostWarAttacks} ${m.lostWarAttacks === 1 ? 'attack' : 'attacks'}`}</small>}</span>
                   </div>
                 )}
                 {visibleCols.has('validOutside') && (

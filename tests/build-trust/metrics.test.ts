@@ -2,7 +2,60 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildWarMetrics, classifyOutgoingAttacks, computeEffectiveShares, computeShareTier, tierToMultiplier, type RawAttack } from '../../src/lib/warMetrics';
 import { assignAccolades } from '../../src/lib/accolades';
+import { flattenAttackToDrizzle } from '../../src/lib/import-mappers';
 const attack=(id:number,chain:number,mod_war=1,result='Hospitalized',attacker_id=1):RawAttack=>({id,chain,mod_war,result,started:id,attacker_id,attacker_name:`Member ${attacker_id}`,attacker_faction_id:42,defender_id:99,defender_name:'Opponent',defender_faction_id:43,defender_faction_name:'Opponent',respect_gain:1,mod_fair_fight:2,mod_group:1,mod_retaliation:1,mod_overseas:1,mod_chain:1});
+test('every outgoing ranked-war result earns one point without respect, chain or a war multiplier',()=>{
+ const results=['Attacked','Mugged','Hospitalized','Assist','Lost','Stalemate','Escape','Timeout','Interrupted'];
+ const rows=results.map((result,index)=>flattenAttackToDrizzle({
+  id:index+1,started:index+1,
+  attacker:{id:1,name:'Helper',faction:{id:42}},
+  defender:{id:99,name:'Target',faction:{id:43,name:'War opponent'}},
+  result,is_ranked_war:true,is_interrupted:result==='Interrupted',chain:0,respect_gain:0,
+  modifiers:{war:1},
+ }));
+ const report=buildWarMetrics(rows,[],42,new Map([[1,'Leader']]));
+ assert.deepEqual(classifyOutgoingAttacks(rows,42).map(a=>a.category),Array(9).fill('inside'));
+ assert.equal(report.attacks.inside,9);
+ assert.equal(report.attacks.totalValid,9);
+ assert.equal(report.attacks.totalInvalid,0);
+ assert.equal(report.attacks.members[0].validScore,9);
+ assert.equal(report.attacks.members[0].lostWarAttacks,1);
+ assert.equal(report.attacks.members[0].lostWarScore,1,'loss points are already included in the total score');
+ assert.equal(report.attacks.members[0].total,9,'each attack earns credit once');
+ assert.equal(report.meta.opposingFactionName,'War opponent');
+});
+test('ranked-war credit excludes outside attempts and incoming assists while preserving enemy hits taken',()=>{
+ const rows=[
+  {...attack(1,0,1,'Lost'),is_ranked_war:true},
+  {...attack(2,0,1,'Assist'),is_ranked_war:false},
+  {...attack(3,0,1,'Lost'),is_ranked_war:false},
+  {...attack(4,0,1,'Assist',2),attacker_faction_id:43,defender_faction_id:42,defender_id:1,is_ranked_war:true},
+  {...attack(5,0,2,'Hospitalized',2),attacker_faction_id:43,defender_faction_id:42,defender_id:1,is_ranked_war:true},
+ ];
+ const report=buildWarMetrics(rows,[],42,new Map([[1,'Leader']]));
+ assert.equal(report.attacks.total,3);
+ assert.equal(report.attacks.totalValid,1);
+ assert.equal(report.attacks.totalInvalid,2);
+ assert.equal(report.attacks.members[0].validScore,1);
+ assert.equal(report.attacks.members[0].lostWarAttacks,1,'outside losses and incoming hits are separate');
+ assert.equal(report.attacks.members[0].lostWarScore,1);
+ assert.equal(report.attacks.members[0].losses,1,'incoming assists are not extra defeats');
+});
+test('legacy war multipliers still count and ranked-war losses cannot unlock outside chain credit',()=>{
+ const rows=[attack(1,1),{...attack(2,10,1,'Lost'),is_ranked_war:true},attack(3,11),attack(4,0,2),{...attack(5,0,2),is_ranked_war:false}];
+ assert.deepEqual(classifyOutgoingAttacks(rows,42).map(a=>a.category),['invalid_outside','inside','invalid_outside','inside','inside']);
+});
+test('ranked-war credit works with missing multipliers and null flags do not invent war credit',()=>{
+ const rows=[
+  {...attack(1,0,1,'Assist'),mod_war:null,is_ranked_war:true},
+  {...attack(2,0,1,'Lost'),is_ranked_war:null},
+  {...attack(3,0,2),is_ranked_war:null},
+ ];
+ assert.deepEqual(classifyOutgoingAttacks(rows,42).map(a=>a.category),['inside','invalid_outside','inside']);
+ const report=buildWarMetrics(rows,[],42,new Map([[1,'Leader']]));
+ assert.equal(report.attacks.members[0].validScore,2);
+ assert.equal(report.attacks.members[0].lostWarAttacks,0);
+});
 test('chain bonus validates only its own chain group and valid outside results',()=>{
  const rows=[attack(1,1),attack(2,9),attack(3,10,2),attack(4,11,1,'Lost'),attack(5,1),attack(6,9),attack(7,10,2,'Lost')];
  assert.deepEqual(classifyOutgoingAttacks(rows.reverse(),42).map(a=>[a.id,a.category]),[[1,'valid_outside'],[2,'valid_outside'],[3,'inside'],[4,'invalid_outside'],[5,'invalid_outside'],[6,'invalid_outside'],[7,'inside']]);

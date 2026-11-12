@@ -2,8 +2,62 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSnapshot, sealSnapshot, openSnapshot, readSnapshot, overrideOutcome } from '../../src/lib/report-snapshot';
 import { WAR_CONFIG } from '../../src/lib/warConfig';
+import { flattenAttackToDrizzle } from '../../src/lib/import-mappers';
 const source = { factionId: 55523, from: 100, to: 200, roster: [{ id: 7, name: 'Frozen Name', role: 'Recruit' }], rosterAt: 150, generatedAt: 200, warId: null, outcome: 'unknown' as const, outcomeSource: 'unspecified' as const, coverage: { status: 'unknown' as const, attacks: 0, revives: 0 } };
 const secret = new Uint8Array(32).fill(7);
+test('loss points use the scoring weight once and remain frozen after weights change',()=>{
+ const original=WAR_CONFIG.weights.inside;
+ let saved:any;
+ try{
+  Object.assign(WAR_CONFIG.weights,{inside:1.5});
+  const rows=['Lost','Assist'].map((result,index)=>flattenAttackToDrizzle({id:index+1,started:150+index,
+   attacker:{id:7,faction:{id:55523}},defender:{id:8,faction:{id:42}},result,is_ranked_war:true,chain:0,modifiers:{war:1}}));
+  saved=JSON.parse(JSON.stringify(generateSnapshot(rows,[],source)));
+  assert.equal(saved.attacks.members[0].validScore,3);
+  assert.equal(saved.attacks.members[0].lostWarAttacks,1);
+  assert.equal(saved.attacks.members[0].lostWarScore,1.5);
+ }finally{Object.assign(WAR_CONFIG.weights,{inside:original});}
+ assert.equal(readSnapshot(saved,55523,true).attacks.members[0].lostWarScore,1.5);
+});
+test('saved reports reject incomplete or invalid loss breakdowns',()=>{
+ const base=generateSnapshot([],[],source);
+ for(const fields of [
+  {lostWarAttacks:0},{lostWarScore:0},
+  {lostWarAttacks:-1,lostWarScore:0},{lostWarAttacks:0.5,lostWarScore:0},
+  {lostWarAttacks:1,lostWarScore:0},{lostWarAttacks:0,lostWarScore:-1},
+  {lostWarAttacks:0,lostWarScore:1},{lostWarAttacks:0,lostWarScore:Infinity},
+  {lostWarAttacks:0,lostWarScore:NaN},
+ ]) {
+  const invalid=structuredClone(base);
+  delete invalid.attacks.members[0].lostWarAttacks;
+  delete invalid.attacks.members[0].lostWarScore;
+  Object.assign(invalid.attacks.members[0],fields);
+  assert.throws(()=>readSnapshot(invalid,55523,true),{status:422});
+ }
+});
+test('new signed reports credit war assists and losses while saved v2 scores and payouts stay frozen',async()=>{
+ const rows=['Assist','Lost'].map((result,index)=>flattenAttackToDrizzle({
+  id:index+1,started:150+index,
+  attacker:{id:7,name:'Helper',faction:{id:55523}},
+  defender:{id:8,name:'Enemy',faction:{id:42,name:'Opponent'}},
+  result,is_ranked_war:true,chain:0,respect_gain:0,modifiers:{war:1},
+ }));
+ const old:any=generateSnapshot([],[],source);
+ old.provenance.scoring.version='war-metrics-v2';
+ delete old.attacks.members[0].lostWarAttacks;
+ delete old.attacks.members[0].lostWarScore;
+ old.payout={acceptedAt:'then',distribution:[{amount:99,paid:true}]};
+ const before=structuredClone(old);
+ const report=generateSnapshot(rows,[],source);
+ assert.equal(report.attacks.members[0].validScore,2);
+ assert.equal(report.attacks.totalValid,2);
+ assert.equal(report.attacks.members[0].lostWarAttacks,1);
+ assert.equal(report.attacks.members[0].lostWarScore,1);
+ assert.notEqual(report.provenance.scoring.version,'war-metrics-v2');
+ assert.deepEqual(await openSnapshot(await sealSnapshot(report,secret),55523,secret),report);
+ assert.deepEqual(readSnapshot(old,55523,true),before);
+ assert.deepEqual(old,before);
+});
 test('snapshot freezes roster/config/accolades and omits unbounded events', async () => {
   const report = generateSnapshot([], [], source);
   assert.equal(report.attacks.members[0].member, 'Frozen Name');
